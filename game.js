@@ -17,7 +17,7 @@ const $ = i => document.getElementById(i), V3 = THREE.Vector3, clamp = (v, a, b)
 const KEY = 'bears-trip-v1', TOTAL = 9910972;
 let LV = LEVELS[1231]; // level being played
 async function loadGLB(f, prog) { // models are GLB files stored as base64 text, so they also load on a public link
-  const r = await fetch('./' + f); if (!r.ok) throw new Error(f + ' ' + r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); prog(n += value.length); }
+  const r = await fetch('./' + f + (window.FILES?.[f] ? '?v=' + FILES[f] : '')); if (!r.ok) throw new Error(f + ' ' + r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); prog(n += value.length); }
   const s = atob(JSON.parse(await new Blob(parts).text()).join('')), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, '');
 }
 const save = Object.assign({ set: { music: .6, sfx: .8, cam: 1, q: 'auto', inv: false }, done: {}, run: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
@@ -239,9 +239,9 @@ addEventListener('keydown', e => {
   ({ Space: () => inp.jump = true, KeyE: interact, KeyQ: swap, KeyF: () => photo(true), KeyB: greet, KeyR: () => setRun(!sprint), Escape: () => mode === 'pause' ? resume() : pause(), KeyP: () => mode === 'pause' ? resume() : pause() })[e.code]?.();
 }); addEventListener('keyup', e => { delete keys[e.code]; upd(); if (mode === 'bite') bites.key(e.code, false); }); addEventListener('blur', () => { if (matchMedia('(pointer: coarse)').matches) return; /* phone browsers lose focus for a moment during a swipe: that is no reason to stop */ for (const k in keys) delete keys[k]; upd(); setTimeout(() => { if (mode === 'play' && S && !document.hasFocus()) pause(); }, 400); });
 // really leaving the page always pauses; a finger that was down is forgotten
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return; stickId = null; ptr.clear(); inp.x = inp.z = 0; nub.style.transform = ''; if (mode === 'play' && S) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(() => { if (!document.hidden) return; stickId = null; ptr.clear(); inp.x = inp.z = 0; nub.style.transform = ''; if (mode === 'play' && S) pause(); }, 700); });
 document.addEventListener('visibilitychange', () => A.suspend(document.hidden));
-canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // no long-press menus or page swipes while steering
+for (const k of ['touchstart', 'touchmove']) document.addEventListener(k, e => { if (e.cancelable && !$('hud').hidden && $('pause').hidden && (k === 'touchmove' || e.target === canvas || e.target.closest?.('#pad') && !e.target.closest('button'))) e.preventDefault(); }, { passive: false }); // no long-press menus or page swipes while steering
 const ptr = new Map(); let stickId = null, pinch = 0; const stick = $('stick'), nub = stick.firstElementChild;
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && mode === 'play' && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .4 && stickId === null) { stickId = e.pointerId; stickMove(e); return; } ptr.set(e.pointerId, [e.clientX, e.clientY]); });
 function stickMove(e) { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.x - r.width / 2) / 52, y = (e.clientY - r.y - r.height / 2) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } inp.x = x; inp.z = y; nub.style.transform = `translate(${x * 38}px,${y * 38}px)`; }
