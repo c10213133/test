@@ -56,6 +56,7 @@ export function play(k, a = 1) {
     count: () => tone(880, t, .18, .22, 'sine', sfx),
     breathe: () => { hiss(t, 1.1, .10, 700, sfx, 'bandpass'); for (let i = 0; i < 7; i++) { const o = tone(240 + Math.random() * 260, t + 1.0 + i * .09, .09, .05, 'sine', sfx); o.frequency.linearRampToValueAtTime(620, t + 1.08 + i * .09); } },
     launch: () => { const o = tone(500, t, .7, .035, 'sine', sfx); o.frequency.linearRampToValueAtTime(1500, t + .7); },
+    splash: () => { hiss(t, .5, .5 * a, 900, sfx, 'lowpass'); hiss(t + .04, .35, .22 * a, 3200); for (let i = 0; i < 5; i++) { const o = tone(300 + Math.random() * 300, t + .3 + i * .08, .1, .06, 'sine', sfx); o.frequency.linearRampToValueAtTime(760, t + .4 + i * .08); } },
     boom: () => { hiss(t, 1.1, .6 * a, 130, sfx, 'lowpass'); hiss(t + .15, .7, .09 * a, 3800); },
   })[k]?.();
 }
