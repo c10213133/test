@@ -24,7 +24,7 @@ REG.shore = { json: 'shore2.json', size: 663681, build: () => import('./nature.j
 REG.wild = { json: 'wild2.json', size: 950834, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // trees and wild plants
 REG.beasts = { json: 'fauna2.json', size: 551851, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // safari animals
 REG.reef2 = { json: 'sea2.json', size: 775043, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // reef rocks, corals and fish
-REG.wreck2 = { json: 'wreck2.json', size: 138279, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // hull and deck house
+REG.wreck2 = { json: 'wreck2.json', size: 137307, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // hull and deck house
 REG.morning8 = { json: 'wreck.json', size: 64418, needs: ['0105', 'wreck2'], build: () => import('./day8_dive.js').then(m => m.buildMorningDives) };
 import { LEVEL as L5, TALK as T5, FOOD as F5 } from './day5_data.js';
 addDay('0105', { json: 'day5.json', needs: ['shore', 'reef2'], size: 946427, build: () => import('./day5.js').then(m => m.buildDay5) }, { level: L5, talk: T5, food: F5 });

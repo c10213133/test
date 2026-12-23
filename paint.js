@@ -26,6 +26,7 @@ const KIND = {
   hair: `vec3 d=vPp-vec3(.03,.30,-.03);float a=atan(d.x,d.z);float st=pn(vec3(cos(a)*11.,sin(a)*11.,d.y*5.+length(d.xz)*4.)),fi=pn(vec3(cos(a)*34.,sin(a)*34.,d.y*9.+3.));gH=st*.36+fi*.22+.22;gT=mix(vec3(.9,.92,1.08),vec3(1.16,1.05,.9),pn(q*6.));`,
 };
 const FAR = 'float far=smoothstep(.12,.9,length(fwidth(q))*2.);gH=mix(gH,.5,far);vec3 sh_=diffuseColor.rgb*vec3(.60,.64,.80),hi_=min(diffuseColor.rgb*vec3(1.30,1.22,1.06)+.012,vec3(1.));diffuseColor.rgb=mix(sh_,hi_,smoothstep(.16,.84,gH))*mix(vec3(1.),gT,.8);';
+/* the pictures have 256 steps of height: seen from close by they would show as terraces, so the relief fades there */
 const known = u => { u.uPHi = paintU.hi; u.uAt = paintU.at; u.uAir = paintU.air; u.uLamp = paintU.lamp; };
 // Every surface kind is the same program: which picture, how large and how strong are numbers of the material
 function surface(m, kind, s, k) {
@@ -36,7 +37,7 @@ function surface(m, kind, s, k) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD + 'varying vec3 vSq;uniform vec4 uPs,uPa;uniform vec3 uPc;flat varying float vAx;' + SURF_F)
       .replace('#include <color_fragment>', '#include <color_fragment>\ngH=surf(diffuseColor.rgb,vSq,uPs.x,vAx,uPa,uPc);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gS;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5)normal=pbump(-vViewPosition,normal,gH,uPs.z);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5)normal=pbump(-vViewPosition,normal,gH,uPs.z*smoothstep(1.4,4.5,length(vViewPosition)));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+(.5-gH)*.35,.05,1.),.16,gW);');
   };
   m.customProgramCacheKey = () => 'surface'; FN.set(m, m.onBeforeCompile); return m;
@@ -103,7 +104,7 @@ export function paintTable(m, T) { // T: { a, b, c } three uniform arrays of vec
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vPn;', '') + 'flat varying vec4 vTa;flat varying vec4 vTb;flat varying vec4 vTc;flat varying vec4 vTd;flat varying vec3 vTe;' + SURF_F)
       .replace('#include <color_fragment>', `diffuseColor.rgb*=vTb.rgb;\n#include <color_fragment>\ngH=.5;gW=0.;gS=vec3(0.);if(vTa.x>-.5)gH=surf(diffuseColor.rgb,vPp,vTa.x,vTc.w,vTd,vTe);else diffuseColor.rgb*=vTn;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vTc.rgb+gS;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5&&vTa.x>-.5)normal=pbump(-vViewPosition,normal,gH,vTa.z);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5&&vTa.x>-.5)normal=pbump(-vViewPosition,normal,gH,vTa.z*smoothstep(1.4,4.5,length(vViewPosition)));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(vTa.w+(.5-gH)*.35,.05,1.),.16,gW);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vTb.w;');
   };

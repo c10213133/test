@@ -68,7 +68,7 @@ let AT = null;
 export function atlas(renderer, fine) { // 20 pictures of 512 x 512 in one texture, 28 MB with their smaller copies
   if (AT) return AT.texture; const n = LAYERS.length, rt = AT = new THREE.WebGLArrayRenderTarget(512, 512, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
   const m = new THREE.ShaderMaterial({ uniforms: { K: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PAINTER, depthTest: false, depthWrite: false, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), c = new THREE.Camera(), old = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; q.frustumCulled = false; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-  rt.texture.anisotropy = fine ? 4 : 1; for (let i = 0; i < n; i++) { m.uniforms.K.value = i; rt.texture.generateMipmaps = i === 0 || i === n - 1; renderer.setRenderTarget(rt, i); renderer.render(q, c); }
+  rt.texture.anisotropy = fine ? 4 : 1; if (!fine) rt.texture.minFilter = THREE.LinearMipmapNearestFilter; for (let i = 0; i < n; i++) { m.uniforms.K.value = i; rt.texture.generateMipmaps = i === 0 || i === n - 1; renderer.setRenderTarget(rt, i); renderer.render(q, c); }
   renderer.setRenderTarget(old); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; m.dispose(); q.geometry.dispose(); return rt.texture;
 }
 
@@ -112,7 +112,7 @@ uniform vec4 uAir[10];
 vec2 surfUv(vec3 q,float axis){float a=mod(axis,4.);vec2 u=a<.5?q.zy:a<1.5?q.xz:q.xy;return axis>3.5?u.yx:u;}
 float gW;vec3 gS;uniform vec4 uLamp[13];
 float surf(inout vec3 c,vec3 q,float l,float axis,vec4 pa,vec3 ac){
- vec4 t=texture(uAt,vec3(surfUv(q,axis),l));bool top=abs(vWq.w)>.72;vec4 m=texture(uAt,vec3((top?vWq.xz:vec2(vWq.x+vWq.z,vWq.y))*.077,0.));
+ vec4 t=texture(uAt,vec3(surfUv(q,axis),l));bool top=abs(vWq.w)>.72;vec4 m=textureLod(uAt,vec3((top?vWq.xz:vec2(vWq.x+vWq.z,vWq.y))*.077,0.),2.);
  if(l==9.){vec3 p=t.g<.25?vec3(.42,.74,.62):t.g<.5?vec3(.95,.50,.40):t.g<.75?vec3(.45,.62,.90):vec3(1.08,.86,.46);c=mix(c,mix(p,vec3(1.1,.9,.45),t.a)*(max(c.r,max(c.g,c.b))*.85+.03),t.b*.46);t.g=.5;}else c*=mix(vec3(1.),ac,t.b);
  c*=vTn;float v=(t.r-.5)*pa.x+(m.r-.5)*.27;c=mix(c*vec3(.50,.51,.62),min(c*vec3(1.46,1.36,1.16)+.010,vec3(1.)),smoothstep(-.62,.62,v));
  c*=mix(vec3(.87,.94,1.06),vec3(1.13,1.02,.86),clamp(.5+(t.g-.5)*pa.y+(m.g-.5)*.6,0.,1.));
