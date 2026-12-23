@@ -372,7 +372,7 @@ let table = false; const bitesHost = () => ({ world, scene, camera, big, cub, to
 // ---------- boot ----------
 const nearPeople = async () => { for (let i = 0; i < 4; i++) try { await wait(600 + i * 9000); return openPeople(await fetchModel('people_near.json')); } catch { /* until then the usual versions are shown */ } };
 async function boot() {
-  const got = {}, FIRST = { 'kit.json': 1624703, 'bears.json': 801747, 'nature2.json': 595526, 'people.json': 1442544 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
+  const got = {}, FIRST = { 'kit.json': 1624703, 'bears.json': 801747, 'nature2.json': 215839, 'people.json': 1454063 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
   const load = f => fetchModel(f, n => { got[f] = Math.min(n, FIRST[f]); bar(Object.values(got).reduce((a, b) => a + b, 0) / all * 80); });
   const fonts = Promise.race([(window.FONT || Promise.resolve()).then(() => document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123')).catch(() => { }), wait(Math.max(300, 3000 - performance.now()))]);
   let kit, bears, green, folk; for (;;) try { [kit, bears, green, folk] = await Promise.all([load('kit.json'), load('bears.json'), load('nature2.json'), load('people.json'), fonts]); break; } catch (e) { console.warn(e); await window.BOOT.again(navigator.onLine === false ? 'You are offline. Come back online and try again.' : 'The download stopped. Try again?'); }

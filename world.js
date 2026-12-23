@@ -97,9 +97,15 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     this.own = null;
     const Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), P = this.pend; this.pend = [];
     for (const { n, g, small, cast, list } of P) {
-      const src = this.get(n), mats = list.map(([x, y, z, r = 0, s = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s))), parts = [], sets = new Map(), one = new THREE.Matrix4(), ft = this.foot(n), lk = this.kit.children.find(o => o.name === n.replace('~warm', '') + '~lo'), low = lk ? {} : null; lk?.traverse(k => { if (k.isMesh) low[k.material.name] = k.geometry; }); if (ft) for (const q of mats) this.feet.add(g, q, ...ft); let top = g; while (top.parent && top.parent !== this.scene) top = top.parent;
-      src.traverse(k => { if (!k.isMesh) return; const m = k.material, nm = this.nightMats.find(q => q.m === m); if (nm) for (const q of mats) this.halos.add(g, m, nm.base, nm.min, k.geometry, q); const x = plain(k.geometry) && k.geometry.attributes.normal ? mixOf(top, m) : null; if (!x) { parts.push([k.geometry, m]); return; } const vc = m.vertexColors && !!k.geometry.attributes.color, mat = x[0].material(vc, m.side), L = sets.get(mat) || []; L.push({ g: k.geometry, m: one, j: 0, vc, aI: [x[1]], mn: m.name.replace('~warm', '') }); sets.set(mat, L); });
-      for (const [mat, L] of sets) { const f = q => join(q, { aI: 1 }, true), g = f(L); g.userData.parts = L; g.userData.fuse = f; if (low) { const l = L.filter(q => low[q.mn]).map(q => ({ ...q, g: low[q.mn] })); if (l.length) g.userData.low = f(l); } parts.push([g, mat]); }
+      const src = this.get(n), mats = list.map(([x, y, z, r = 0, s = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s))), parts = [], raw = [], sets = new Map(), one = new THREE.Matrix4(), ft = this.foot(n), lk = this.kit.children.find(o => o.name === n.replace('~warm', '') + '~lo'), low = lk ? {} : null; lk?.traverse(k => { if (k.isMesh) low[k.material.name] = k.geometry; }); if (ft) for (const q of mats) this.feet.add(g, q, ...ft); let top = g; while (top.parent && top.parent !== this.scene) top = top.parent;
+      src.traverse(k => { if (!k.isMesh) return; raw.push(k); const m = k.material, nm = this.nightMats.find(q => q.m === m); if (nm) for (const q of mats) this.halos.add(g, m, nm.base, nm.min, k.geometry, q); const x = plain(k.geometry) && k.geometry.attributes.normal ? mixOf(top, m) : null; if (!x) { parts.push([k.geometry, m]); return; } const vc = m.vertexColors && !!k.geometry.attributes.color, mat = x[0].material(vc, m.side), L = sets.get(mat) || []; L.push({ g: k.geometry, m: one, j: 0, vc, aI: [x[1]], mn: m.name.replace('~warm', '') }); sets.set(mat, L); });
+      // a place that asks for it (group.userData.pour): a handful of copies becomes plain meshes, which bake() pours into the one mesh of their
+      // corner of the place. No list of its own, no light version, but two or three draw calls less each.
+      if (top.userData.pour && g === top) { const t1 = raw.reduce((a, k) => a + (k.geometry.index || k.geometry.attributes.position).count / 3, 0), sum = t1 * list.length;
+        if ((sum <= top.userData.pour || list.length < 3 && t1 <= 3600) && raw.every(k => !k.material.transparent && plainPaint(k.material) && !k.children.length)) {
+          const b = new THREE.Box3().setFromObject(src), big = b.getSize(_v).length() * Math.max(...list.map(q => q[4] || 1)) > 2.6; // the smallest things keep only the soft shade under them
+          for (const q of mats) for (const k of raw) { const o = new THREE.Mesh(k.geometry, k.material); q.decompose(o.position, o.quaternion, o.scale); if (o.position.y < -300) continue; o.name = n; o.userData.pour = true; o.castShadow = cast && big; o.receiveShadow = true; if (small) o.layers.set(1); g.add(o); } continue; } }
+      for (const [mat, L] of sets) { const f = q => join(q, { aI: 1 }, true), g = f(L); g.userData.parts = L; g.userData.fuse = f; if (low) { const l = L.filter(q => low[q.mn]).map(q => ({ ...q, g: low[q.mn] })); if (l.length) g.userData.low = f(l); } const fk = !low && sets.size === 1 && !parts.length && this.kit.children.find(o => o.name === n + '_far'); if (fk) { const l = []; fk.traverse(k => { const q = k.isMesh && L.find(q => q.mn === k.material.name.replace('~warm', '')); if (q) l.push({ ...q, g: k.geometry }); }); g.userData.far = f(l); } /* a light version made for it in its file */ parts.push([g, mat]); }
       const M = parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, list.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.name = n; im.castShadow = cast; im.receiveShadow = true; if (small) im.layers.set(1); im.computeBoundingSphere(); g.add(im); return im; });
       if ((list.length > 2 || M[0].geometry.userData.far || parts.reduce((a, [q]) => a + (q.index || q.attributes.position).count / 3, 0) > 700) && M.every(p => p.material.name === 'mix' || p.material.userData.own || !p.material.transparent && plainPaint(p.material))) (g.userData.thick ||= []).push(new Thicket(M, g, mats, small));
     }
@@ -124,7 +130,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
 
   // ---- Bangkok riverfront ----
   *city() {
-    const g = this.cityG = new THREE.Group(); this.scene.add(g); const T = this.texs;
+    const g = this.cityG = new THREE.Group(); g.userData.cell = 160; /* long and thin: fewer, larger pieces */ this.scene.add(g); const T = this.texs;
     this.floor(g, 300, 75, 1300, 158, T.pave, 7.5, 0, { roughness: .82 });
     const wall = paint(this.std({ color: '#a79f90', roughness: .85 }), 'stone', { scale: .7 }); this.box(g, 300, -2, -4.3, 1300, 4.2, .8, wall, false); const cap = paint(this.std({ color: '#d8d0c2', roughness: .6 }), 'stone', { scale: 1.6 });
     // balustrade
@@ -149,7 +155,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     const palms = [], lamps = [], pl = [], be = []; for (let x = -114; x < 330; x += 13) { if (Math.abs(x + 88) > 1) palms.push([x + rnd(-1, 1), 0, x > -35 && x < 85 ? 11.5 : 12.6, rnd(0, 6), rnd(.85, 1.2)]); lamps.push([x + 6, 0, -2.5, 0, 1]); if (x < 150) { pl.push([x + 3, 0, 11.7, 0, 1]); be.push([x + 6.5, 0, 9.6, 0, 1]); } }
     this.scatter('palm', g, palms, false); this.scatter('lamp', g, lamps, false); this.scatter('planter', g, pl); this.scatter('bench', g, be); const hedge = []; for (const x of [85]) for (let z = -2.4; z < 16; z += 2.3) hedge.push([x, 0, z, PI / 2, 1]); this.scatter('planter', g, hedge);
     const fence = (z, x) => this.col(z, x, 6, 1.4, 22, 1.5);
-    let z; this.far(this.put('tuktuk', g, -50, 0, 8, .9), .09); this.far(this.put('tuktuk', g, -46, 0, 13.4, 1.9), .09);
+    let z; for (const [x, zz, r] of [[-50, 8, .9], [-46, 13.4, 1.9]]) this.far(this.put('tuktuk', g, x, 0, zz, r), .09).traverse(o => { if (o.material?.transparent) o.visible = false; }); /* seen from afar only: no panes */
     yield;
     // ICONSIAM
     z = this.zone('icon', { group: g, spawn: [66, 0, 2, -PI / 2], rects: [[-38, 84, -3.1, 17.8], [-29, 79, 14, 42.5]], label: 'ICONSIAM', water: 1, spots: { ferry: [77, 0, -2] }, lights: [[1, 5.6, 30, 70], [17, 5.6, 30, 70], [33, 5.6, 30, 70], [49, 5.6, 30, 70], [25, 5, 14, 40], [77, 3.4, -1, 25]] });
@@ -300,20 +306,20 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     for (const id in this.zones) { const g = this.zones[id].group; if (!g.userData.baked) { g.userData.baked = true; this.bakeGroup(g); yield; } } this.mir = null;
   }
   bakeGroup(G) {
-    G.updateMatrixWorld(true); const buckets = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), c = new THREE.Vector3(), O = THREE.Object3D.prototype, nodes = new Map(), W = G.userData.watch = [];
+    const cell = G.userData.cell || 48; G.updateMatrixWorld(true); const buckets = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), c = new THREE.Vector3(), O = THREE.Object3D.prototype, nodes = new Map(), W = G.userData.watch = [];
     const sig = g => { let s = g.index ? 'i' : 'n'; for (const k of Object.keys(g.attributes).sort()) { const a = g.attributes[k]; if (a.isInterleavedBufferAttribute) return null; s += k + a.itemSize + a.array.constructor.name[0] + a.array.BYTES_PER_ELEMENT + (a.normalized ? 'n' : ''); } return s; };
     const walk = (o, R) => {
       if ((!o.visible && o !== G) || o.userData.live || o.isWater) return; if (o.userData.rig) R = o;
       if (o.isMesh && o !== R && !o.children.length && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.renderOrder === 0 && o.frustumCulled && !o.morphTargetInfluences && !o.customDepthMaterial && o.onBeforeRender === O.onBeforeRender && o.onAfterRender === O.onAfterRender) {
         const m = o.material, g = o.geometry, s = !Array.isArray(m) && !m.transparent && m.depthWrite && m.isMeshStandardMaterial && plainPaint(m) && g.attributes.position && !Object.keys(g.morphAttributes).length && o.matrixWorld.determinant() > 0 ? sig(g) : null;
-        if (s) { const x = g.attributes.normal ? mixOf(G, m) : null, vc = m.vertexColors && !!g.attributes.color, mt = x ? x[0].material(vc, m.side) : null; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).applyMatrix4(inv.copy(R.matrixWorld).invert()); const big = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 30, key = R.id + '|' + (mt || m).uuid + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + o.layers.mask + '|' + (mt ? 'mix' : s) + '|' + (big ? 'L' : Math.floor(c.x / 48) + ',' + Math.floor(c.z / 48)); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push({ o, R, mt, vc, slot: x ? x[1] : 0, mesh: null, start: 0, count: 0, done: false }); }
+        if (s) { const x = g.attributes.normal ? mixOf(G, m) : null, vc = m.vertexColors && !!g.attributes.color, mt = x ? x[0].material(vc, m.side) : null; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).applyMatrix4(inv.copy(R.matrixWorld).invert()); const big = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 30, key = R.id + '|' + (mt || m).uuid + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + o.layers.mask + '|' + (mt ? 'mix' : s) + '|' + (big ? 'L' : Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell)); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push({ o, R, mt, vc, slot: x ? x[1] : 0, mesh: null, start: 0, count: 0, done: false }); }
       }
       for (const k of o.children) walk(k, R);
     };
     walk(G, G);
     const node = (o, q, mat) => { let n = nodes.get(o); if (!n) { n = { o, recs: [], mat, v: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z] }; nodes.set(o, n); W.push(n); } n.recs.push(q); };
     for (const list of buckets.values()) {
-      if (list.length < 2) continue; const R = list[0].R, mt = list[0].mt, painted = mt || !!list[0].o.material.userData.painted, geos = []; inv.copy(R.matrixWorld).invert(); let total = 0;
+      if (list.length < 2 && !(list[0].mt && list[0].o.userData.pour)) continue; /* a poured copy alone in its corner still takes the material of the place */ const R = list[0].R, mt = list[0].mt, painted = mt || !!list[0].o.material.userData.painted, geos = []; inv.copy(R.matrixWorld).invert(); let total = 0;
       for (const q of list) {
         const o = q.o, g = mt ? bare(o.geometry, q) : o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal;
         if (painted) { // the painted look is drawn in each object's own space: keep those coordinates beside the merged ones

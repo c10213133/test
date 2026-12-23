@@ -24,7 +24,7 @@ S.colorspace_fragment += '\n#ifdef TONE_MAPPING\n#ifdef OPAQUE\ngl_FragColor.rgb
 const L = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 { const parts = S.lights_fragment_begin.split(L); if (parts.length !== 4) console.error('gpu.js: three changed the light loop');
   const point = LITE ? `#ifdef STANDARD
-    if(directLight.visible){if(material.roughness<.55){${L}}else reflectedLight.directDiffuse+=saturate(dot(geometryNormal,directLight.direction))*directLight.color*BRDF_Lambert(material.diffuseColor);}
+    if(directLight.visible){if(material.roughness<.62){vec3 sp_=reflectedLight.directSpecular;${L}reflectedLight.directSpecular=mix(sp_,reflectedLight.directSpecular,smoothstep(.62,.40,material.roughness));/* fades out: a hard limit drew torn patches */}else reflectedLight.directDiffuse+=saturate(dot(geometryNormal,directLight.direction))*directLight.color*BRDF_Lambert(material.diffuseColor);}
     #else
     if(directLight.visible){${L}}
     #endif

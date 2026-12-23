@@ -10,7 +10,7 @@ export const NEWKINDS = { brick: ['roof', { bump: .02 }], brickdark: ['roof', { 
 // shared scene tools for this day and the next one
 export function tools(w) {
   const std = o => w.std(o), M = new THREE.Matrix4();
-  const at = z => { const g = new THREE.Group(); g.position.z = z; g.visible = false; w.scene.add(g); return g; };
+  const at = z => { const g = new THREE.Group(); g.position.z = z; g.visible = false; g.userData.pour = 4000; w.scene.add(g); return g; };
   // many boxes, one mesh per material
   const batch = g => { const by = new Map(); return { box(x, y, z, a, b, c, m, ry = 0, rx = 0) { const q = new THREE.BoxGeometry(a, b, c); if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); q.translate(x, y, z); (by.get(m) || by.set(m, []).get(m)).push(q); }, done(cast = true) { for (const [m, l] of by) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = cast; o.receiveShadow = true; g.add(o); } by.clear(); } }; };
   const mk = (z, l) => l.forEach(a => w.col(z, ...a));

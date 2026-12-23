@@ -13,7 +13,7 @@ export function kitTemples(w, root) { // the shared file (temples0) comes first;
   for (const o of [...root.children]) w.kit.add(o);
 }
 // copies of a small thing; one or two get company far below the ground, because light versions for the distance start at three
-const DARK = /^(wp_mural|wp_ceiling|bg|sprang|reed|lotus2|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
+const DARK = /^(shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
 const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? l : [...l, ...Array.from({ length: 3 - l.length }, () => [l[0][0], -400, l[0][2]])], small, !DARK.test(n));
 // ---- large single pieces: one mesh with the full model, one with its light version (name + '_far', made by build_temples2.py).
 // Only one of them is drawn, by the distance from the eye to the box around it; the light one throws the shadow of both.
@@ -68,9 +68,9 @@ export function watpho(w, g, z) {
 }
 // ---- Tha Tien: old shop fronts, the ferry pier, the other bank ----
 export function thatien(w, g, z) {
-  lay(w, 'prang_far', g, 0, .3, -182, 0, 1, false); sow(w, 'bghall0', g, [[-60, 0, -166, 0, .95], [104, 0, -170, .2, .9]], false); sow(w, 'bghall1', g, [[58, 0, -168, 0, 1], [-112, 0, -170, -.1, .9]], false);
-  trees(w, g, some(44, (i, a, b) => { const x = -230 + i * 10.6 + a * 5; return [x, -.4, Math.abs(x) < 34 ? -140 - b * 6 : -150 - b * 24, a * 6, (Math.abs(x) < 34 ? .6 : .9) + b * .7]; }));
-  for (let k = 0; k < 4; k++) { const l = []; for (let i = k; i < 30; i += 4) l.push([-92 + i * 5.12, 0, 21.2, PI, 1]); sow(w, 'shoph' + ((k * 3) % 4), g, l, false); }
+  lay(w, 'prang_far', g, 0, .3, -182, 0, 1, false); sow(w, 'bghall0', g, [[-60, 0, -166, 0, .95]], false); sow(w, 'bghall1', g, [[58, 0, -168, 0, 1]], false);
+  trees(w, g, some(36, (i, a, b) => { const x = -200 + i * 11.4 + a * 5; return [x, -.4, Math.abs(x) < 34 ? -140 - b * 6 : -150 - b * 24, a * 6, (Math.abs(x) < 34 ? .6 : .9) + b * .7]; }));
+  for (let k = 0; k < 4; k++) { const l = []; for (let i = k; i < 25; i += 4) l.push([-92 + i * 5.12, 0, 21.2, PI, 1]); sow(w, 'shoph' + ((k * 3) % 4), g, l, false); }
   lay(w, 'pierhall', g, -20, 0, 1.2); solid(w, z, [-6, -2, 2, 6].flatMap(x => [[-20 + x, 0, -1.8], [-20 + x, 0, 4.2]]), .4, .4); solid(w, z, [[-15.4, 0, -.4]], 2.4, 2); solid(w, z, [[-22.8, 0, .3], [-22.8, 0, 2.1]], 4.6, .7, .5);
   sow(w, 'longtail2', g, [[-20, -1.22, -8.6, 0], [-41, -1.22, -7.4, .05], [1, -1.22, -8, PI], [-62, -1.22, -16, .1]], false); const S = [[-54.6, 0, 15.6, PI]]; sow(w, 'spirit', g, S); solid(w, z, S, 1.2, 1.2);
   sow(w, 'parasol2', g, [[-9.4, 0, 12.8, 1], [-1.4, 0, 14.6, .4]]); sow(w, 'pots0', g, [[-43.4, 0, 18.4, PI], [-22.6, 0, 18.4, PI], [-2.4, 0, 18.3, PI]]); sow(w, 'pots1', g, [[-33, 0, 18.2, PI], [-12.4, 0, 18.4, PI], [-26.9, 0, 4.6, 1]]); sow(w, 'pots2', g, [[-49, 0, 18.3, PI], [-17.4, 0, 18.4, PI], [-13.2, 0, 4.7, 2]]);
