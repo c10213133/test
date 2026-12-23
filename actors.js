@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { LITE, ENV } from './gpu.js';
 import { thin, join } from './many.js';
 import { paint, paintByName, paintMix, KINDS } from './paint.js';
-import { personModel, holders, part } from './many.js';
-
+import { RIM, AIRDEF, AIR } from './look.js';
 // ---- one bear, three draw calls ----
 // A bear is a tree of joints (body, head, arms, bag, hat ...). Its hard parts are one mesh, its skin another, its coat a third; every
 // vertex knows its joint, and the joints' matrices go along as uniforms. Hiding a joint (hat.visible = false) folds its vertices away.
@@ -54,7 +53,7 @@ const LIGHT_V = `
 export function furMaterial(density, J, shared, uN) { // uN: live layer count
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0 });
   m.onBeforeCompile = s => {
-    s.uniforms.uDen = { value: density }; s.uniforms.uN = uN; s.uniforms.uWind = shared.wind; s.uniforms.uJ = J;
+    s.uniforms.uDen = { value: density }; s.uniforms.uAir = { value: AIR }; s.uniforms.uN = uN; s.uniforms.uWind = shared.wind; s.uniforms.uJ = J;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       ${JOINT.head}attribute vec2 aF;uniform float uN; uniform vec3 uWind; varying float vSh; varying float vF; varying vec3 vBase;`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + JOINT.normal)
@@ -72,9 +71,9 @@ export function furMaterial(density, J, shared, uN) { // uN: live layer count
       float streak=fh(floor(vec3(vBase.x*uDen*.5,vBase.y*uDen*.09,vBase.z*uDen*.5)));
       float sk=mix(smoothstep(.0,1.,vSh),.55+.35*vSh,vF); diffuseColor.rgb*=mix(vec3(.34,.36,.50),vec3(1.30,1.20,1.04),sk)*(mix(.80,.92,vF)+mix(.30,.14,vF)*r)*(.82+.24*clump+.16*streak);`)
       .replace('#include <opaque_fragment>', `
-      float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5); outgoingLight+=rim*vSh*(.05+diffuseColor.rgb*.55)*irradiance_hint();
+      float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5); outgoingLight+=rim*vSh*(.05+diffuseColor.rgb*.55)*irradiance_hint();outgoingLight+=uAir[3].rgb*(rim_(normal,-vViewPosition)*vSh*vSh*.55);
       #include <opaque_fragment>`)
-      .replace('void main() {', `vec3 irradiance_hint(){ return ambientLightColor*.5+vec3(.05); }\nvoid main() {`);
+      .replace('void main() {', `${AIRDEF}${RIM}vec3 irradiance_hint(){ return ambientLightColor*.5+vec3(.05); }\nvoid main() {`);
     if (LITE) {
       s.vertexShader = s.vertexShader.replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>\n' + LIGHT_V).replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n' + LIGHT_V2);
       s.fragmentShader = s.fragmentShader.replace('uniform float uDen;', 'varying vec3 vLit;uniform float uDen;').replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', 'reflectedLight.indirectDiffuse=vLit*diffuseColor.rgb;reflectedLight.indirectSpecular=vLit*.028;').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
@@ -82,6 +81,8 @@ export function furMaterial(density, J, shared, uN) { // uN: live layer count
   };
   m.customProgramCacheKey = () => 'bearfur'; return m;
 }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k), turn = (o, x, y, z, k) => { const r = o.rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
+const JOBTIME = [0, 2.2, 2.6, 2, 2.4, 1.7, 9, 4.6];
 const BKINDS = ['cloth', 'metal', 'plush', 'leather', 'weave', 'stitch', 'stitchring', 'wood', 'stone'];
 
 export class Bear {
@@ -97,6 +98,8 @@ export class Bear {
     this.maskModel = this.mask.clone(); this.weld(body, shared);
     this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };
     this.pos = this.root.position; this.vel = new THREE.Vector3(); this.yaw = 0; this.ph = 0; this.ground = true; this.idle = 0; this.wave = 0; this.eat = 0; this.land = 0;
+    this.five = 0; this.run = 0; this.f0 = 0; this.y0 = 0; this.vy0 = 0; this.l0 = 0; this.air0 = false; this.look = null; this.gaze = { x: 0, y: 0, w: 0 }; this.free = false; this.job = 0; this.jt = this.jw = this.jl = 0; this.wait = 4; this.wet = 0;
+    this.S = new Float32Array([0, 0, 95, 15, 0, 0, 80, 14, 0, 0, 330, 19, 0, 0, 130, 9, 0, 0, 90, 8, 0, 0, 210, 12]); // lean, roll, squash, hat, sway, flap
   }
   weld(body, shared) {
     const pre = this.pre, joints = [], parts = [], fur = [], patches = [], one = new THREE.Matrix4(); this.rig.updateMatrixWorld(true);
@@ -138,46 +141,63 @@ export class Bear {
     const d = Math.max(.3, cam.position.distanceTo(this.root.position) - 1.3 * this.scale), want = Math.min(this.furMax, Math.max(6, Math.ceil(this.furLen / d * px * 1.25) + 3)), n = this.furN.value, g = this.geos, c = this.furs[0], ppm = px / d, lim = LITE ? 420 : 150; if (c.geometry === g[0] ? ppm < lim : ppm > lim * 1.2) { const i = c.geometry === g[0] ? 1 : 0; c.geometry = g[i]; this.hard.geometry = this.hards[i]; } // pixels per metre
     if (want === n || (want < this.furMax && Math.abs(want - n) < 2)) return; this.furN.value = want; for (const f of this.furs) f.count = want;
   }
+  // ---- movement with weight. The controls move the bear in the same frame; everything here is only laid over that movement. ----
+  // Springs [value, speed, stiffness, damping] make things follow late: body lean, squash, hat, bag, backpack, ears.
+  spring(i, goal, dt) { const S = this.S, v = S[i], a = (goal - v) * S[i + 2] - S[i + 1] * S[i + 3]; S[i + 1] += a * dt; return S[i] = v + S[i + 1] * dt; }
   animate(dt, t) {
-    if (this.lying) { const s = this.scale, b = Math.sin(t * 1.3 + s * 4); this.rig.rotation.x = -Math.PI / 2; this.rig.position.y = .50 * s; this.rig.scale.set(s, s, s * (1 + b * .012)); this.p.armL.rotation.set(0, 0, .5); this.p.armR.rotation.set(0, 0, -.5); this.p.legL.rotation.set(0, 0, .1); this.p.legR.rotation.set(0, 0, -.1); this.p.head.rotation.set(0, b * .04, 0); return; }
-    const v = Math.hypot(this.vel.x, this.vel.z), P = this.p, R = this.rest, k = Math.min(1, v / 5), s = this.scale;
-    this.ph += dt * v * (2.1 / Math.sqrt(s)); this.idle = v > .2 ? 0 : this.idle + dt; this.land = Math.max(0, this.land - dt * 5); this.wave = Math.max(0, this.wave - dt); this.eat = Math.max(0, this.eat - dt);
-    const a = Math.sin(this.ph), b = Math.min(1, v / 1.6), L = (o, x, y, z) => { o.rotation.x += (x - o.rotation.x) * Math.min(1, dt * 14); o.rotation.y += (y - o.rotation.y) * Math.min(1, dt * 14); o.rotation.z += (z - o.rotation.z) * Math.min(1, dt * 14); };
-    const air = !this.ground, br = Math.sin(t * 1.9 + s * 5);
-    L(P.legL, air ? -.7 : a * .75 * b, 0, 0); L(P.legR, air ? .5 : -a * .75 * b, 0, 0);
-    let aL = [-a * .7 * b, 0, .06 + k * .1 + br * .015], aR = [a * .7 * b, 0, -.06 - k * .1 - br * .015];
-    if (air) { aL = [-.5, 0, 1.1]; aR = [-.5, 0, -1.1]; }
-    if (this.wave > 0) aR = [-2.7, 0, -.35 + Math.sin(t * 11) * .3];
-    if (this.eat > 0) { aL = [-1.9 + Math.sin(t * 12) * .15, -.5, 0]; aR = [-1.9 + Math.sin(t * 12) * .15, .5, 0]; }
-    if (this.bag?.visible) { aL[2] += .40; aL[0] *= .45; } // left arm holds the underarm bag
-    L(P.armL, ...aL); L(P.armR, ...aR);
-    this.rig.position.y = Math.abs(Math.cos(this.ph)) * .055 * b * s; this.rig.rotation.x = k * .10; this.rig.rotation.z = a * .055 * b;
-    const look = this.idle > 4 ? Math.sin(t * .5 + s * 9) * .5 : 0; L(P.head, br * .015 - k * .06 + (this.eat > 0 ? .15 + Math.sin(t * 12) * .06 : 0), look, -a * .04 * b);
-    const tw = Math.sin(t * .9 + s * 7) > .96 ? Math.sin(t * 40) * .16 : 0; P.earL.rotation.z = tw; P.earR.rotation.z = -tw;
-    const sq = 1 - this.land * .10 + br * .006; this.rig.scale.set(s * (2 - sq), s * sq, s * (2 - sq));
-    if (P.backpack) P.backpack.rotation.x = Math.abs(a) * .03 * b;
-    let d = this.yaw - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 11);
-  }
-}
-
-// ---- people: all of them are two draw calls (near and far), see Crowd in many.js. A person here is only a tree of joints and four colours. ----
-export class Person {
-  constructor(src, { shirt = '#fff', pants = '#2b3440', skin = '#b9794f', hair = '#15100e' }) {
-    this.model = personModel(src); this.root = src.clone(true); this.root.position.set(0, 0, 0); this.p = {}; this.tint = [shirt, pants, skin, hair].map(c => new THREE.Color(c));
-    this.joints = holders(this.root); for (const h of this.joints) for (const k of h.children.filter(part)) h.remove(k);
-    this.root.traverse(o => { if (/^p_/.test(o.name)) this.p[o.name.slice(2)] = o; if (o.isMesh) o.layers.set(1); });
-    this.p.head.scale.setScalar(1.14); this.off = Math.random() * 9; this.route = null; this.wai = 0; this.home = 0;
-  }
-  update(dt, t, near) {
-    const q = this.p, s = this.off, r = this.root;
-    if (this.route) {
-      const [x0, x1, sp] = this.route; r.position.x += sp * dt; if (r.position.x > x1 || r.position.x < x0) { this.route[2] *= -1; r.position.x = Math.min(x1, Math.max(x0, r.position.x)); }
-      r.rotation.y = sp > 0 ? Math.PI / 2 : -Math.PI / 2; const a = Math.sin(t * 5.2 + s) * .5; q.legL.rotation.x = a; q.legR.rotation.x = -a; q.armL.rotation.x = -a * .8; q.armR.rotation.x = a * .8;
-    } else {
-      const b = Math.sin(t * 1.4 + s); q.head.rotation.x = b * .03; q.head.rotation.y = Math.sin(t * .4 + s) * .25; q.armL.rotation.x = q.armR.rotation.x = 0; q.armL.rotation.z = .05 + b * .02; q.armR.rotation.z = -.05 - b * .02;
-      if (this.dance) { q.armL.rotation.x = -1.9 + Math.sin(t * 6.7 + s) * .5; q.armR.rotation.x = -1.9 - Math.sin(t * 6.7 + s) * .5; r.rotation.z = Math.sin(t * 6.7 + s) * .06; }
-      if (this.wai > 0) { this.wai -= dt; q.armL.rotation.set(-1.15, 0, -.62); q.armR.rotation.set(-1.15, 0, .62); q.head.rotation.x = .3; }
-      if (near) { let d = Math.atan2(near.x - r.position.x, near.z - r.position.z) - r.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); r.rotation.y += d * Math.min(1, dt * 4); }
+    const s = this.scale, P = this.p, rig = this.rig;
+    if (this.lying) { const b = Math.sin(t * 1.3 + s * 4); rig.rotation.x = -Math.PI / 2; rig.position.x = 0; rig.position.y = .50 * s; rig.scale.set(s, s, s * (1 + b * .012)); P.body.rotation.set(0, 0, 0); P.armL.rotation.set(0, 0, .5); P.armR.rotation.set(0, 0, -.5); P.legL.rotation.set(0, 0, .1); P.legR.rotation.set(0, 0, -.1); P.head.rotation.set(0, b * .04, 0); return; }
+    const h = Math.min(.034, Math.max(.001, dt)), vx = this.vel.x, vz = this.vel.z, v = Math.hypot(vx, vz), ease = Math.min(1, dt * 16), still = v < .2, B = this.pre === 'B';
+    // ---- what the body feels: pushing off, braking, turning, jumping, landing ----
+    const yaw = this.root.rotation.y, sy = Math.sin(yaw), cy = Math.cos(yaw); let dy = yaw - this.y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.y0 = yaw; if (Math.abs(dy) > 1) dy = 0;
+    const fwd = vx * sy + vz * cy, push = clamp((fwd - this.f0) / h, -40, 40), rate = dt > 0 ? clamp(dy / h, -7, 7) : 0; this.f0 = fwd;
+    const lean = this.spring(0, clamp(push * .012, -.2, .2), h), roll = this.spring(4, clamp(-rate * (.35 + v) * .02, -.24, .24), h), air = !this.ground, vy = this.vel.y;
+    if (air && !this.air0 && vy > 1.5) { this.S[8] = -.13; this.S[9] = 1.6 + vy * .12; } // gather, then stretch: both within the first instants of the leap
+    if (this.land > this.l0 + .3) { this.S[9] -= 1.1 + Math.min(9, -this.vy0) * .34; this.S[13] += 3.2; this.S[17] -= 3; } // the weight arrives
+    this.air0 = air; this.l0 = this.land; this.vy0 = vy; const q = this.spring(8, air ? clamp(Math.abs(vy) * .014 - .02, -.02, .07) : 0, h);
+    // ---- gait: a waddling walk, and a gallop of its own from a jog on ----
+    const run = this.run += ((v > 5 ? 1 : v < 3.9 ? 0 : (v - 3.9) / 1.1) - this.run) * Math.min(1, dt * 9), go = Math.min(1, v / 1.6);
+    this.ph += dt * v * (2.1 - .62 * run) / Math.sqrt(s); this.idle = still ? this.idle + dt : 0; this.land = Math.max(0, this.land - dt * 5); this.wave = Math.max(0, this.wave - dt); this.eat = Math.max(0, this.eat - dt); this.five = Math.max(0, this.five - dt);
+    const a = Math.sin(this.ph), c = Math.cos(this.ph), br = Math.sin(t * 1.9 + s * 5), swing = (.62 + .42 * run) * go;
+    // up and down twice per stride: low when a foot takes the weight, floating between the leaps of a run
+    let y = (Math.abs(c) * (.05 + .05 * run) - .012) * go * s, x = -a * .022 * go * (1 - run * .7) * s, pitch = (.05 * go + .15 * run) * (air ? .5 : 1) + lean + Math.sin(this.ph * 2 + .6) * .035 * run * go, bank = roll + a * (.075 - .035 * run) * go, sq = q + br * .006 + (Math.abs(c) - .6) * .03 * go;
+    let hx = -pitch * .7 + br * .018 - a * a * .03 * go, hy = clamp(rate * .11, -.45, .45), hz = -bank * .75; const tw = a * (.13 + .07 * run) * go; // shoulders turn against the hips
+    let lx = a * swing, rx = -a * swing, lz = .02, rz = -.02, ly = 0;
+    let ax = -a * (.55 + .5 * run) * go, bx = a * (.55 + .5 * run) * go, az = .08 + .10 * go + br * .02, bz = -az, ay = 0, by = 0;
+    if (air) { const up = clamp(vy / 4, -1, 1); lx = -.75 * up - .25; rx = .55 * up - .25; ax = -.6 - .5 * (1 - up); bx = ax; az = .95 + .35 * (1 - up); bz = -az; pitch += -.10 * up; hx += .12 * up; } // knees up on the way up, arms and feet reach for the ground on the way down
+    // ---- looking: at what is interesting nearby ----
+    const g = this.gaze; const L = this.free ? this.look : null; if (g.w > .01 || L) { g.w += ((L && v < 4.5 ? 1 : 0) - g.w) * Math.min(1, dt * 5); if (L) { const p = this.root.position, ex = L.x - p.x, ez = L.z - p.z, d = Math.hypot(ex, ez); let w = Math.atan2(ex, ez) - yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); const far = Math.abs(w) > 1.9 ? 0 : 1; g.y += (clamp(w, -.95, .95) * far - g.y) * Math.min(1, dt * 6); g.x += (clamp(-Math.atan2(L.y - p.y - 1.25 * s, Math.max(.4, d)), -.6, .4) * far - g.x) * Math.min(1, dt * 6); } hy += g.y * g.w; hx += g.x * g.w; }
+    else if (this.idle > 4) hy += Math.sin(t * .5 + s * 9) * .4 * Math.min(1, this.idle - 4);
+    // ---- with nothing to do: small acts, one at a time ----
+    const W = this.act(dt, h), k = this.job, u = this.jt, n = this.free && !(this.wave > 0 || this.eat > 0 || this.five > 0 || air) ? W : 0;
+    if (n > .001) switch (k) {
+      case 1: { const r = Math.sin(t * 24) * .13; bx = mix(bx, -2.55 + r, n); bz = mix(bz, .28 + r * .5, n); hz += -.26 * n; hx += .08 * n; hy *= 1 - n; bank += .035 * n; lz += .03 * n; break; } // scratch behind the ear
+      case 2: { const o = Math.sin(Math.min(1, u / 2.6) * Math.PI); ax = mix(ax, -2.5 * o, n); bx = mix(bx, -2.35 * o, n); az = mix(az, .5 + .3 * o, n); bz = mix(bz, -.5 - .3 * o, n); hx -= .42 * o * n; pitch -= .10 * o * n; sq += .055 * o * n; break; } // a yawn with the whole body
+      case 3: { const r = Math.sin(clamp((u - .5) / 1, 0, 1) * Math.PI * 4) * .07; ax = mix(ax, -2.72, n); bx = mix(bx, -2.72, n); az = mix(az, -.10, n); bz = mix(bz, .10, n); hx += (.10 + r) * n; if (this.hat) this.S[12] += r * n * .3; break; } // both paws at the hat
+      case 4: { const r = Math.sin(t * 15) * .03; pitch += .34 * n; hx += (.22 + r) * n; ax = mix(ax, .35, n); bx = mix(bx, .35, n); lx += -.10 * n; y -= .02 * s * n; hy *= 1 - n; break; } // down to a flower
+      case 5: { const f = Math.exp(-u * 1.6) * Math.sin(u * 34) * n; hy += f * .55; bank += f * .10; ax += .2 * n; az += Math.abs(f) * .8; bz -= Math.abs(f) * .8; this.S[17] += f * 2.2; y -= .015 * s * n; break; } // shake the water off
+      case 6: { y -= .37 * s * n; lx = mix(lx, -1.46, n); rx = mix(rx, -1.46, n); ly = .24 * n; ax = mix(ax, -.55, n); bx = mix(bx, -.55, n); az = mix(az, .16, n); bz = mix(bz, -.16, n); pitch -= .06 * n; hz += Math.sin(t * .7 + s) * .06 * n; break; } // sit down and wait
+      case 7: { bank += Math.sin(u * 1.3) * .07 * n; x += Math.sin(u * 1.3) * .035 * s * n; hz -= Math.sin(u * 1.3) * .05 * n; rx += Math.max(0, Math.sin(u * 13)) * -.22 * n * (u > 1.4 ? 1 : 0); break; } // from one foot to the other, and a tapping toe
     }
+    // ---- with the whole body: waving, eating, high five ----
+    if (this.wave > 0) { const w = Math.min(1, this.wave * 5), r = Math.sin(t * 10.5); bx = mix(bx, -2.75, w); bz = mix(bz, -.32 + r * .38, w); az = mix(az, .34 - r * .08, w); bank += (.07 + r * .045) * w; hz += (-.10 - r * .05) * w; y += Math.abs(Math.cos(t * 5.25)) * .022 * s * w * (1 - go); sq += r * .010 * w; hx -= .06 * w; }
+    if (this.eat > 0) { const r = Math.sin(t * 12); ax = bx = -1.9 + r * .15; ay = -.5; by = .5; az = bz = 0; hx += .15 + r * .06; sq += Math.max(0, r) * .008; }
+    if (this.five > 0) { const f = 1 - this.five / 1.1, r = f < .32 ? smooth(f / .32) : 1 - smooth((f - .32) / .68), hit = Math.exp(-Math.abs(f - .34) * 26); if (B) { bx = mix(bx, -2.9, r); bz = mix(bz, .05, r); sq += .05 * r; hx -= .3 * r; } else { bx = mix(bx, -1.25, r); bz = mix(bz, .10, r); pitch += .20 * r; y -= .03 * s * r; hx += .10 * r; } ax = mix(ax, .5, r); bank -= .06 * r; sq -= hit * .03; }
+    if (this.bag?.visible) { az += .40; ax *= .45; } // left arm holds the underarm bag
+    // ---- lay it on: legs and arms follow quickly, a wave or a landing never has to wait ----
+    turn(P.legL, lx, ly, lz, ease); turn(P.legR, rx, -ly, rz, ease); turn(P.armL, ax, ay, az, ease); turn(P.armR, bx, by, bz, ease); turn(P.head, hx, hy - tw * .8 * go, hz, Math.min(1, dt * 12));
+    P.body.rotation.y = tw; P.legL.rotation.y -= tw * .9 * ease; P.legR.rotation.y -= tw * .9 * ease; // the hips stay behind the shoulders
+    rig.position.x = x; rig.position.y = y; rig.rotation.x = pitch; rig.rotation.z = bank; const sh = clamp(sq, -.24, .16); rig.scale.set(s * (1 - sh * .62), s * (1 + sh), s * (1 - sh * .62));
+    // ---- what hangs on the bear comes along late ----
+    const jolt = Math.abs(c) * go, hat = this.spring(12, clamp(-push * .006 - pitch * .10, -.16, .16), h), sway = this.spring(16, clamp(-rate * .05 + a * .05 * go, -.3, .3), h), flap = this.spring(20, clamp(push * .012 + (air ? -vy * .05 : 0) + jolt * .10 * (1 + run), -.5, .5), h);
+    if (this.hat) { this.hat.rotation.x = hat; this.hat.rotation.z = sway * .35; } if (P.backpack) { P.backpack.rotation.x = flap * .28; P.backpack.rotation.z = -sway * .5; P.backpack.position.y = this.rest.backpack.y - jolt * .014 * go; } if (this.bag) { this.bag.rotation.x = flap * .8; this.bag.rotation.z = sway * 1.1; }
+    const te = Math.sin(t * .9 + s * 7) > .96 ? Math.sin(t * 40) * .16 : 0; P.earL.rotation.z = te - flap * .5 + sway * .5; P.earR.rotation.z = -te + flap * .5 + sway * .5; P.earL.rotation.x = P.earR.rotation.x = -flap * .55;
+    let d = this.yaw - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 11); this.free = false;
+  }
+  // which small act, and how much of it shows (0..1). A first step ends it at once.
+  act(dt, h) {
+    if (!this.free || this.idle < .05) { this.jw *= Math.exp(-dt * 20); if (this.jw < .02) { this.jw = 0; this.job = 0; } if (this.wet > 0 && this.free) this.wet -= dt * .2; this.wait = 5 + Math.random() * 4; return this.jw; }
+    if (!this.job) { this.wait -= dt; if (this.wait < 0) { const r = Math.random(); this.jt = 0; this.job = this.wet > 0 ? 5 : this.idle > 13 ? 6 : r < .2 ? 1 : r < .4 ? 2 : r < .6 && this.hat?.visible ? 3 : r < .75 ? 4 : 7; this.wet = 0; this.jl = JOBTIME[this.job]; } return 0; }
+    this.jt += dt; const on = this.jt < this.jl ? 1 : 0; this.jw += (on - this.jw) * Math.min(1, dt * (on ? 7 : 6)); if (!on && this.jw < .02) { this.jw = 0; this.job = 0; this.wait = 2 + Math.random() * 5; } return this.jw;
   }
 }

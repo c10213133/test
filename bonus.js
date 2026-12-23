@@ -105,7 +105,8 @@ export function installBonus({ scene, camera, renderer, api, save, store, big, c
     if (coin.visible) { for (let i = 0; i < N; i++) { const c = coins[i]; c.s = c.on ? Math.min(1, c.s + dt * 5) : 0; O.position.set(c.x, c.y + (e.id === 'trail' ? Math.sin(e.t * 2.6 + i * .6) * .07 : 0), c.z); O.rotation.set(0, e.t * 3.4 + i * .5, 0); O.scale.setScalar(c.s); O.updateMatrix(); coin.setMatrixAt(i, O.matrix); } coin.instanceMatrix.needsUpdate = true; }
     if (done) { stop(); next = t + rnd(32, 55); }
   }
-  // compile every program now, behind the loading picture, so nothing hitches later
-  try { for (const o of ALL) o.visible = true; for (const W of wear) for (const k in W) W[k].visible = true; renderer.compile(scene, camera); } catch { } for (const o of ALL) o.visible = false; for (const W of wear) for (const k in W) W[k].visible = false;
-  return { tick, dress, menu, go, stop, lead: () => ev && EV[ev.id].lead ? EV[ev.id].lead(ev) : null, get now() { return ev; }, pay, EV };
+  // every program of these things (and only of these) is made ready one at a time, just after the menu shows, so nothing hitches later
+  for (const o of ALL) o.visible = false;
+  async function ready(target) { for (const o of [...ALL, ...wear.flatMap(W => Object.values(W))]) { const old = renderer.getRenderTarget(); renderer.setRenderTarget(target); try { renderer.compile(o, camera, scene); } catch { } finally { renderer.setRenderTarget(old); } await new Promise(r => setTimeout(r, 30)); } }
+  return { ready, tick, dress, menu, go, stop, lead: () => ev && EV[ev.id].lead ? EV[ev.id].lead(ev) : null, get now() { return ev; }, pay, EV };
 }

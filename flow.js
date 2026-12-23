@@ -16,7 +16,7 @@ function burst(scene, x, y, z) { // one draw call; the stars move in the shader,
 // after a step. Returns how long the scene should stay before it changes (ms), so the last line of a place can be read.
 export function cheer(step, next, { scene, big, cub, zone, toast, calm }) {
   if (step.quiet || !next) return 0; // a quiet step ends quietly
-  if (!zone.drive && !zone.jeep && !zone.dive && !zone.pad && !zone.sea) for (const b of [big, cub]) if (b.ground && !b.lying && !zone.pool?.on) { b.vel.y = b === big ? 2.6 : 3.4; b.ground = false; }
+  if (!zone.drive && !zone.jeep && !zone.dive && !zone.pad && !zone.sea) { const dx = cub.l.x - big.l.x, dz = cub.l.z - big.l.z, near = Math.hypot(dx, dz) < 2.1 && !zone.fa && !zone.pool?.on; if (near) { big.yaw = Math.atan2(dx, dz); cub.yaw = big.yaw + Math.PI; big.wave = cub.wave = 0; big.five = cub.five = 1.1; } for (const b of [big, cub]) if (b.ground && !b.lying && !zone.pool?.on && !(near && b === big)) { b.vel.y = b === big ? 2.6 : 3.4; b.ground = false; } }
   const p = cub.root.position, q = big.root.position; if (!calm) burst(scene, (p.x + q.x) / 2, Math.max(p.y, q.y) + 1.1, (p.z + q.z) / 2);
   if (step.done) toast(step.done, 2600); return next.zone !== step.zone ? (step.done ? 900 : 450) : 0;
 }

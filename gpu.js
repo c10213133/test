@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import './look.js'; // the haze of the place comes in through three's fog text
 // What the graphics chip has to do for every pixel, kept small. Import this file before any material is drawn: it edits three's shader text.
 // LITE: phones, tablets and computers set to low. The picture goes straight to the screen in one pass, with the colour grade at the
 // end of every material, and lamps far away or switched off cost next to nothing.
@@ -15,7 +16,7 @@ S.tonemapping_fragment = S.fog_fragment.replace('fogColor', '\n#ifdef TONE_MAPPI
 // The renderer hands every material one number, toneMappingExposure: exposure * 1000 in the whole part, night (0..1) in the fraction.
 export const packExposure = (e, n) => Math.floor(e * 1000) + Math.min(.99, Math.max(0, n) * .99);
 rep('tonemapping_pars_fragment', 'toneMappingExposure', 'tmE'); rep('tonemapping_pars_fragment', 'uniform float tmE;', 'uniform float toneMappingExposure;\n#define tmE (floor(toneMappingExposure)*.001)');
-export const GRADE = `vec3 grade(vec3 c,float n,float k){float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.16);c=mix(c,c*c*(3.-2.*c),.30);return c+mix(vec3(-.006,.006,.030),vec3(.026,.010,-.020),smoothstep(.12,.75,l))*(1.-.35*n)*mix(smoothstep(0.,.05,l),1.,k);}`;
+export const GRADE = `vec3 grade(vec3 c,float n,float k){float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.13);c=mix(c,c*c*(3.-2.*c),.24);c*=1.+.42*(1.-smoothstep(0.,.24,l));return c+mix(vec3(-.002,.004,.020),vec3(.022,.009,-.018),smoothstep(.10,.70,l))*(1.-.35*n)*mix(smoothstep(0.,.05,l),1.,k);}`;
 S.tonemapping_pars_fragment += '\n' + GRADE;
 S.colorspace_fragment += '\n#ifdef TONE_MAPPING\n#ifdef OPAQUE\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),1.);\n#else\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),0.);\n#endif\n#endif\n'; // a glow that adds light must stay black where it is black
 
@@ -40,17 +41,20 @@ if (LITE) { // soft shadow edges from 9 reads of the map instead of 16
     ` + s.slice(b); }
 
 // ---- the picture through a buffer (computers): scene, glow, then one last pass for glow, tone mapping, colour grade and dark corners ----
+// dark corners: centre x, y, how tight, how dark. Photo mode draws them in round its frame.
+export const VIG = { value: new THREE.Vector4(.5, .5, 1, .34) };
 export class Post {
   constructor(renderer, bloom, night) {
-    this.r = renderer; this.night = night; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.bloom = bloom ? new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .55, .95) : null;
-    this.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, defines: bloom ? { GLOW: 1 } : {}, uniforms: { t: { value: this.rt.texture }, g: { value: this.bloom?.renderTargetsHorizontal[0].texture }, toneMappingExposure: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `uniform sampler2D t,g;varying vec2 u;
+    this.r = renderer; this.night = night; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.bloom = bloom ? new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .55, .95) : null; if (this.bloom) { const h = this.bloom.materialHighPassFilter; h.fragmentShader = h.fragmentShader.replace('void main() {', 'float sane(float c){return c>=0.&&c<64.?c:c>=64.?64.:0.;}\nvoid main() {').replace(/vec4 texel = texture2D\( tDiffuse, vUv \);/, 'vec4 texel = texture2D( tDiffuse, vUv ); texel = vec4(sane(texel.r),sane(texel.g),sane(texel.b),1.);'); if (!h.fragmentShader.includes('sane(texel')) console.error('gpu.js: three changed the high pass'); }
+    this.mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, defines: bloom ? { GLOW: 1 } : {}, uniforms: { vig: VIG, t: { value: this.rt.texture }, g: { value: this.bloom?.renderTargetsHorizontal[0].texture }, toneMappingExposure: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `uniform sampler2D t,g;uniform vec4 vig;varying vec2 u;
 ${S.tonemapping_pars_fragment.replace(/#ifndef saturate[\s\S]*?#endif/, '#define saturate(a) clamp(a,0.,1.)')}
-      void main(){vec3 c=texture2D(t,u).rgb;
+      vec3 sane(vec3 c){return vec3(c.r>=0.&&c.r<64.?c.r:c.r>=64.?64.:0.,c.g>=0.&&c.g<64.?c.g:c.g>=64.?64.:0.,c.b>=0.&&c.b<64.?c.b:c.b>=64.?64.:0.);} // one broken pixel must not spread through the glow
+      void main(){vec3 c=sane(texture2D(t,u).rgb);
       #ifdef GLOW
       c+=texture2D(g,u).rgb;
       #endif
-      c=ACESFilmicToneMapping(c);c=mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));c=grade(c,fract(toneMappingExposure),1.);float d=length((u-.5)*vec2(1.,.86));c*=1.-smoothstep(.42,.86,d)*.34;gl_FragColor=vec4(c,1.);}` });
+      c=ACESFilmicToneMapping(c);c=mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));c=grade(c,fract(toneMappingExposure),1.);float d=length((u-vig.xy)*vec2(1.,.86))*vig.z;c*=1.-smoothstep(.42,.86,d)*vig.w;gl_FragColor=vec4(c,1.);}` });
     this.quad = new FullScreenQuad(this.mat);
   }
   setSize(w, h) { this.rt.setSize(w, h); this.bloom?.setSize(w, h); }
@@ -66,7 +70,7 @@ ${S.tonemapping_pars_fragment.replace(/#ifndef saturate[\s\S]*?#endif/, '#define
 }
 // Without the buffer the dark corners are the last thing drawn in the scene: one quad that multiplies what is there.
 export function corners() {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;void main(){float d=length((u-.5)*vec2(1.,.86));gl_FragColor=vec4(vec3(1.-smoothstep(.42,.86,d)*.34),1.);}' }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { vig: VIG }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform vec4 vig;varying vec2 u;void main(){float d=length((u-vig.xy)*vec2(1.,.86))*vig.z;gl_FragColor=vec4(vec3(1.-smoothstep(.42,.86,d)*vig.w),1.);}' }));
   m.frustumCulled = false; m.renderOrder = 1e6; m.layers.set(1); m.userData.live = true; return m;
 }
 // Compile without blocking, then draw the place once with nothing culled: that sends every buffer and texture to the graphics chip.
@@ -75,7 +79,16 @@ export async function warm(renderer, scene, camera, group, extra, target, key, d
   if (ready.get(group) === key) return; ready.set(group, key); const old = renderer.getRenderTarget(), all = new Set(), P = renderer.properties, end = performance.now() + 9000;
   renderer.setRenderTarget(target); try { for (const g of [group, ...extra]) for (const m of renderer.compile(g, camera, scene)) all.add(m); } finally { renderer.setRenderTarget(old); }
   while (all.size && performance.now() < end) { for (const m of all) { const p = P.get(m).currentProgram; if (!p || p.isReady()) all.delete(m); } if (all.size) await sleep(16); }
-  draw(); const tex = new Set(), free = [], none = []; group.traverse(o => { if (o.isInstancedMesh && !o.visible && !o.count) { none.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { free.push(o); o.frustumCulled = false; } const m = o.material; if (m && !Array.isArray(m)) for (const k of ['map', 'normalMap', 'emissiveMap', 'bumpMap', 'roughnessMap', 'alphaMap']) if (m[k]?.isTexture && m[k].image) tex.add(m[k]); });
+  draw(); const tex = new Set(), free = [], none = []; for (const G of [group, ...extra]) G.traverse(o => { if (o.isInstancedMesh && !o.visible && !o.count) { none.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { free.push(o); o.frustumCulled = false; } const m = o.material; if (m && !Array.isArray(m)) for (const k of ['map', 'normalMap', 'emissiveMap', 'bumpMap', 'roughnessMap', 'alphaMap']) if (m[k]?.isTexture && m[k].image) tex.add(m[k]); });
   let t = performance.now(); for (const q of tex) { renderer.initTexture(q); if (performance.now() - t > 12) { await sleep(0); t = performance.now(); } }
   try { draw(); } finally { for (const o of free) o.frustumCulled = true; for (const o of none) if (!o.count) o.visible = false; }
+}
+// For the very first picture: only the programs of what the camera sees now, a few at a time, so the menu comes early and the loading
+// screen stays alive. The rest of the place follows in warm(), behind the first fade.
+export async function glimpse(renderer, scene, camera, target) {
+  const P = renderer.properties, eye = new THREE.Frustum(), seen = new Set(), made = [], end = performance.now() + 9000; camera.updateMatrixWorld(); eye.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const list = []; scene.traverseVisible(o => { const m = o.material; if (!m || Array.isArray(m) || !o.layers.test(camera.layers) || (o.frustumCulled && !o.isSprite && !eye.intersectsObject(o))) return; const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + o.receiveShadow; if (!seen.has(k)) { seen.add(k); list.push(o); } });
+  const par = renderer.extensions.has('KHR_parallel_shader_compile'); let t = performance.now();
+  for (const o of list) { const old = renderer.getRenderTarget(); renderer.setRenderTarget(target); try { for (const m of renderer.compile(o, camera, scene)) { const q = P.get(m).currentProgram; if (q) par ? made.push(q) : q.getUniforms(); } } finally { renderer.setRenderTarget(old); } if (performance.now() - t > 20) { await sleep(0); t = performance.now(); } }
+  while (made.some(q => !q.isReady()) && performance.now() < end) await sleep(16);
 }

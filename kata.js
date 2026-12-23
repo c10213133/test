@@ -5,10 +5,10 @@ import { rnd } from './world.js';
 // The hotel in Phuket: an open atrium, a rooftop with a crescent infinity pool, and a small starry pool.
 // Only the idea of the facilities is real. Layout, buildings and furniture are our own design.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export function ocean(w, g, y, day = '#1ea6b4', night = '#06141c') { // the game's water, in sea colours
+export function ocean(w, g, y, day = '#1ea6b4', night = '#06141c') { // the game's water, in sea colours (the phone's water takes its colour from mood.js)
   w.water2(g, 0, y); const [W, lo] = w.waters[w.waters.length - 1], a = C(day), b = C(night), c = W.material.uniforms.waterColor.value;
   c.copy = () => c.lerpColors(a, b, w.night); W.material.uniforms.size.value = 3.2; W.material.uniforms.distortionScale.value = 1.1;
-  const m = lo.material.clone(); m.color.set('#2a8794'); m.roughness = .2; lo.material = m; const set = m.color, dl = C('#2f93a0'), nl = C('#0d2530'); lo.onBeforeRender = () => { set.lerpColors(dl, nl, w.night); }; return [W, lo];
+  return [W, lo];
 }
 // a zone group that borrows shared scenery whenever it becomes visible. shared: one object, or a list of [object, height]
 export function borrow(w, gz, shared, hidden) { const g = new THREE.Group(), l = Array.isArray(shared) ? shared : [[shared, shared.position.y]]; g.position.z = gz; let on = false; Object.defineProperty(g, 'visible', { get: () => on, set: v => { if (on && !v) hidden?.(); on = v; if (v) for (const [s, y] of l) { s.position.y = y; if (s.parent !== g) g.add(s); } } }); w.scene.add(g); return g; }
@@ -43,7 +43,7 @@ export function* buildKata(w) {
   const poolMat = (color, op, em) => { const n = w.waterN.clone(); n.repeat.set(.16, .16); const m = std({ color, roughness: .06, metalness: .05, normalMap: n, normalScale: new THREE.Vector2(.3, .3), transparent: true, opacity: op, emissive: '#12a0b0', emissiveIntensity: em, depthWrite: false }); w.nightMats.push({ m, base: em, min: .25 }); return [m, n]; };
   const strips = (Z, x0, x1, f0, f1, dx = 1) => { for (let x = x0; x < x1 - .01; x += dx) { const a = f0(x + dx / 2), b = f1(x + dx / 2); if (b > a) Z.push([x, x + dx, a, b, 9]); } }, box9 = (Z, ...l) => l.forEach(([x, z, ww, d, top = 9]) => Z.push([x - ww / 2, x + ww / 2, z - d / 2, z + d / 2, top]));
   const food = (z, k, n, x, y, zz, p, s = 1.3, r = 0) => { (z.taste ||= {})[k] = { p, items: [w.put('hf_' + n, z.group, x, y, zz, r, s)] }; };
-  const sit = (g, x, z, r, look, y = -.28) => { const p = w.person(g, x, z, r, look, y); p.p.legL.rotation.x = p.p.legR.rotation.x = -PI / 2; return p; };
+  const sit = (g, x, z, r, look, y = -.28) => { const p = w.person(g, x, z, r, { job: 'guest', hands: ['relax', 'grip'], props: [], act: 'eat', ...look }, y); p.still = true; return p; };
   const land = valley(w), bears = []; const dress = on => { for (const b of bears) if (b.hat?.visible !== on || !on) b.gear(on ? {} : { land: false, mask: false }); };
 
   // ================= the rooftop =================
@@ -62,7 +62,7 @@ export function* buildKata(w) {
   const pots = [[-5.2, 11.6], [5.2, 11.6], [20.4, 8.6], [-27, 3.4], [14.2, 7.2]]; w.scatter('r_tree', R, pots.map((a, i) => [a[0], 0, a[1], i * 1.3, 1.05])); pots.forEach(a => box9(DECK, [a[0], a[1], 1.2, 1.2]));
   w.put('r_stair', R, 0, 0, 14.2, PI, 1, false); box9(DECK, [0, 14.2, 6.6, 4.2]);
   // swim-up bar
-  w.put('r_bar', R, 9.5, 0, -2.6, 0, 1, false); const barBox = [9.5, -2.62, 6.7, 3.6]; box9(DECK, barBox); box9(POOL, barBox); const st = [6.7, 8.55, 10.95, 12.8]; w.scatter('h_stool', R, [...st.map(x => [x, 0, -.2]), [8.6, -1.02, -5.15], [10.9, -1.02, -5.15]]); st.forEach(x => box9(DECK, [x, -.2, .4, .4, .78])); w.person(R, 9.5, -2.7, 0, { shirt: '#1f7f86', pants: '#25262a' }, .09);
+  w.put('r_bar', R, 9.5, 0, -2.6, 0, 1, false); const barBox = [9.5, -2.62, 6.7, 3.6]; box9(DECK, barBox); box9(POOL, barBox); const st = [6.7, 8.55, 10.95, 12.8]; w.scatter('h_stool', R, [...st.map(x => [x, 0, -.2]), [8.6, -1.02, -5.15], [10.9, -1.02, -5.15]]); st.forEach(x => box9(DECK, [x, -.2, .4, .4, .78])); w.person(R, 9.5, -2.7, 0, { job: 'bartender', seed: 4 }, .09);
   // restaurant: five vaults on slim posts
   const vx = [-25.2, -21.9, -18.6, -15.3, -12]; w.scatter('r_vault', R, vx.map(x => [x, 0, 11.4]), false); for (const z of [7.7, 15.1]) { w.box(R, -10.35, 1.5, z, .2, 3, .2, wood); box9(DECK, [-10.35, z, .3, .3]); for (const x of vx) box9(DECK, [x - 1.65, z, .4, .4]); } w.box(R, -10.35, 3.02, 11.4, .18, .2, 7.8, wood);
   yield;
@@ -116,11 +116,11 @@ export function* buildKata(w) {
   const camS = (x, y, z) => Math.abs(x) < 12.6 && z < 8.6 && z > -13 && y > .4 && !(Math.abs(x + 8.6) < 3.9 && z > 2.4) && stt.every(a => Math.hypot(x - a[0], z - a[1]) > 1.6 || y < 1.4);
 
   // ================= Day 9 =================
-  let z = atrium('hotel8', 14800, { spawn: [0, 0, -4.4, 0], label: 'Hillside hotel', rate: .3, capT: 1010, spots: { desk8: [0, 0, 5.7] }, lights: [[0, 2.7, 7.6, 7], [-8.6, 2.7, 0, 6], [8.6, 2.7, 0, 6]] }); z.npc = { desk8: w.person(z.group, 0, 8.1, PI, { shirt: '#1f7f86' }) }; w.scatter('suitcase', z.group, [[2.3, 0, 6.1, .3], [2.9, 0, 6.5, 1.2]]); w.stamps(z, [[-8.9, 0, 8.7], [8.8, 0, -8.6]]);
+  let z = atrium('hotel8', 14800, { spawn: [0, 0, -4.4, 0], label: 'Hillside hotel', rate: .3, capT: 1010, spots: { desk8: [0, 0, 5.7] }, lights: [[0, 2.7, 7.6, 7], [-8.6, 2.7, 0, 6], [8.6, 2.7, 0, 6]] }); z.npc = { desk8: w.person(z.group, 0, 8.1, PI, { job: 'desk', face: 'dao', hairdo: 'low', seed: 5 }) }; w.scatter('suitcase', z.group, [[2.3, 0, 6.1, .3], [2.9, 0, 6.5, 1.2]]); w.stamps(z, [[-8.9, 0, 8.7], [8.8, 0, -8.6]]);
   const barFood = (q, l) => l.forEach(([k, n], i) => food(q, k, n, [7.6, 9.75, 11.9][i], 1.11, -1.28, [[7.6, 9.75, 11.9][i], 0, .1], 1.3)), dinFood = (q, l) => l.forEach(([k, n], i) => food(q, k, n, D[i][0], .8, D[i][1] + .28, [D[i][0] + 1.55, 0, D[i][1] + 1.1], 1.3));
   z = roof('roof8', 15150, { spawn: [-1, 0, 5.6, PI], label: 'Rooftop pool', rate: .3, capT: 1086, aims: { sunset: ['Phuket sunset', V(0, 0, 0), 400] }, lights: EVE, lapse: { golden8: 1086 } }); barFood(z, [['p_sunset', 'sunset'], ['p_coconut', 'coconut'], ['p_satay', 'satay']]); w.stamps(z, [[-7.4, .8, 9.8], [27.3, 0, 2.2], [-12.4, 0, 14.6]]);
   z = roof('din8', 15500, { spawn: [-15.4, 0, 8.4, PI], label: 'Rooftop restaurant', rate: .3, capT: 1240, lights: EVE }); dinFood(z, [['d_fish', 'fish'], ['d_prawns', 'prawns'], ['d_salad', 'salad']]); w.stamps(z, [[-27.4, 0, 14.8], [.2, 0, -.6]]);
-  z = atrium('spa8', 15850, { spawn: [0, 0, -4.4, .5], label: 'The atrium', rate: .3, capT: 1300, spots: { spa: [8.1, 0, 4] }, lights: [[0, 2.7, 7.6, 4], [-8.6, 2.7, 0, 3.5], [7.6, 2.5, 4, 4], [0, 3, -6, 4], [0, 1.2, 0, 2.5]] }); w.person(z.group, 8.9, 6.2, -PI / 2, { shirt: '#e88aa6' });
+  z = atrium('spa8', 15850, { spawn: [0, 0, -4.4, .5], label: 'The atrium', rate: .3, capT: 1300, spots: { spa: [8.1, 0, 4] }, lights: [[0, 2.7, 7.6, 4], [-8.6, 2.7, 0, 3.5], [7.6, 2.5, 4, 4], [0, 3, -6, 4], [0, 1.2, 0, 2.5]] }); w.person(z.group, 8.9, 6.2, -PI / 2, { job: 'therapist', face: 'mali', shirt: '#c9788f', seed: 6 });
 
   // ================= Day 10 =================
   // a cloud that happens to look like two bears
@@ -129,7 +129,7 @@ export function* buildKata(w) {
   z = roof('day9', 16150, { spawn: [8.6, 0, 5, PI / 2 + .12], label: 'Rooftop pool', rate: .4, capT: 625, spots: { bed: [22.4, 0, 2.3] }, aims: { cloud: ['Two bears in a cloud', V(-62, 78, 15940), 400] } }); z.group.add(cloud); const caim = z.aims.cloud[1];
   [['b_fruit', 'fruit', -21.6], ['b_egg', 'egg', -20.2], ['b_coffee', 'coffee', -18.8]].forEach(([k, n, x]) => food(z, k, n, x, .98, 13.8, [x, 0, 12.6], 1.25, PI)); w.stamps(z, [[-13.6, .8, 11.4], [27.4, 0, 14.6], [4.9, 0, .4], [-27, 0, 6.6]]); let lying = false;
   z.tick = (dt, api, s) => { cloud.position.x = cpos.x + Math.sin(api.T() * .05) * 9; caim.x = cloud.position.x; if (s === 'bed9' && api.mode === 'cut') lying = true; else if (s !== 'bed9' && s !== 'cloud9' || api.mode === 'play' && Math.hypot(api.inp.x, api.inp.z) > .3) { if (lying) lying = false; if (api.big.lying) { api.big.lie(false); api.cub.lie(false); api.big.l.set(BED[0] - 2.6, 0, 1.9); api.cub.l.set(BED[0] - 1.2, 0, 1.9); } } if (!lying) return false;
-    const a = api.big, b = api.cub; a.l.set(BED[0] - .5, .6, BED[1] - .5); b.l.set(BED[0] + .7, .6, BED[1] - .1); if (!a.lying) { a.lie(true); b.lie(true); api.yaw = PI + .5; api.pitch = .34; } a.yaw = b.yaw = a.root.rotation.y = b.root.rotation.y = PI; api.walk(dt); a.l.set(BED[0] - .5, .6, BED[1] - .5); b.l.set(BED[0] + .7, .6, BED[1] - .1); api.place(); return true; };
+    const a = api.big, b = api.cub; a.l.set(BED[0] - .5, .6, BED[1] - .5); b.l.set(BED[0] + .7, .6, BED[1] - .1); if (!a.lying) { a.lie(true); b.lie(true); api.yaw = PI + .5; api.pitch = .34; } a.yaw = b.yaw = a.root.rotation.y = b.root.rotation.y = PI; api.walk(dt, true); a.l.set(BED[0] - .5, .6, BED[1] - .5); b.l.set(BED[0] + .7, .6, BED[1] - .1); api.place(); return true; };
   // Ring Flip (ringflip.js) in the infinity pool; the flowers only drift along
   z = swim('pool9', 16500, { spawn: [-12, -.7, -6.4, PI / 2 + .1], label: 'Infinity pool', rate: .5, capT: 760 }); { const fl = [[-15.6, -3.9], [-9.6, -10.4], [4.6, -10.6], [15.8, -3.7]].map(([x, q], i) => { const o = w.put(i % 2 ? 'r_flower2' : 'r_flower1', z.group, x, WY, q, i, 1.7); o.userData.live = true; return o; }), pool = z.tick; z.tick = (dt, api, st, S) => { const t = api.T(); fl.forEach((o, i) => { o.position.y = WY + .05 + Math.sin(t * 1.3 + i) * .03; o.rotation.y = t * .25 + i; }); return pool(dt, api, st, S); }; } installFlip(w, z, z.fa, z.fb, WY, 'float9');
   w.stamps(z, [[-18.2, -.6, -2.6], [13.4, -.6, -5.8]]);

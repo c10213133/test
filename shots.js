@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+// Opening shots and moments. The game plays on underneath: its own camera is worked out every frame as always, and a shot only lays
+// another camera over the finished frame. So the end of a shot is exactly the play camera, and the controls never wait for a shot.
+//
+// A place: { t: seconds, p: path, l: look points, lens: [degrees], ... }. Points are [right, up, forward] in metres, seen from the bears
+// when they arrive (0, 0, 0 is the ground under the leading bear). The play camera is added as the last point by itself; it is near [0, 2.6, -4.6].
+// p: at equal speed along the curve; l: spread evenly over the time. lens: height of view, a wide portrait screen adds 14 by itself.
+// tall: the same fields again for a portrait screen. ride: the frame moves with the bears. wave: when Middle Bear waves (0..1 of the time).
+// still: which moment stands for the whole shot when motion is reduced.
+export const SHOTS = {
+  hsr: { t: 4, p: [[-2.9, .9, 9], [-2.6, 1.2, 2]], l: [[-2, 1.5, 30], [-1, 1.5, 16]], lens: [40, 46], tall: { l: [[-3, .8, 30], [-1.4, 1, 16]], lens: [36, 44] } },
+  lounge: { t: 4, p: [[-3.5, 1.5, 8], [-2.5, 1.7, 1]], l: [[-16, 2, 12], [-6, 1.6, 12]], lens: [44, 48] },
+  hotel: { t: 4.2, p: [[-8, 10, -9], [-4, 6.5, -9]], l: [[6, 3, 14], [1, 2, 8]], lens: [44, 48] },
+  icon: { t: 4.6, p: [[15, -.2, 3], [9, 1.7, 1]], l: [[-3, 4, 27], [0, 2.4, 14]], lens: [42, 48] },
+  pier: { t: 4.2, p: [[-9, 1, 6], [-6, 1.6, -2]], l: [[-4, 3, 20], [0, 2, 12]], lens: [40, 48] },
+  boat: { t: 4.6, ride: 1, p: [[-11, -2, 8], [-7, 2.2, -1]], l: [[1, 1, 7], [0, 1.4, 6]], lens: [44, 48] },
+  palace: { t: 4.6, p: [[0, 1, -17], [0, 1.3, -9]], l: [[0, 6, 20], [0, 4, 14]], lens: [40, 48], tall: { p: [[-2.6, 1, -21], [-.8, 1.3, -11]], l: [[1.4, 6, 20], [0, 4, 14]], lens: [42, 48] } },
+  watpho: { t: 4.4, p: [[-1.5, 1.2, 16], [-1.2, 1.7, 6]], l: [[-9, 6, 24], [-4, 3, 16]], lens: [46, 50] },
+  tien: { t: 4.4, p: [[-12, 1.7, 5], [-7, 2, -1]], l: [[1, 3, 30], [1, 2, 14]], lens: [42, 48] },
+  canal: { t: 4.6, ride: 1, p: [[-7, .7, 2], [-6, 1.5, -5]], l: [[1.5, 1.2, 1], [1, 1.2, 4]], lens: [46, 50] },
+  arun: { t: 4.8, p: [[1.4, 2, 10], [1.3, 2.4, 3]], l: [[0, 44, 58], [0, 22, 48]], lens: [42, 48] },
+  dinner: { t: 4.4, p: [[-6, 1.3, 9], [-3, 1.6, 3]], l: [[-14, 18, 190], [-8, 10, 120]], lens: [30, 44] },
+  massage: { t: 3.6, p: [[-3.5, .5, 3], [-2.4, 1.2, 0]], l: [[2, .6, 4], [0, 1.2, 4]], lens: [40, 48] },
+  safari: { t: 4.4, p: [[9, 6.4, 0], [5.4, 5.2, -6]], l: [[-7, 1, 24], [-1.5, 1.4, 12]], lens: [42, 48] },
+  torkor: { t: 4, p: [[-6, 1.5, 6], [-4, 1.8, 0]], l: [[6, 1.2, 9], [2, 1.5, 7]], lens: [40, 48] },
+  chatu: { t: 4.6, p: [[0, 6.5, 17], [0, 6.6, 1], [0, 5.4, -6.6]], l: [[0, 3, 34], [0, 3, 22], [0, 1.8, 6]], lens: [44, 50, 52] },
+  talat: { t: 4.2, p: [[0, 4.6, 13], [0, 4, 4]], l: [[0, 3, 40], [0, 2.5, 24]], lens: [40, 48] },
+  yao: { t: 4.6, p: [[1.5, 9.5, 14], [.6, 6.5, 3]], l: [[0, 5, 40], [0, 3.5, 24]], lens: [44, 50] },
+  hotel3: { t: 3.8, p: [[1.7, 1.5, 4.4], [1.3, 1.7, .4]], l: [[4.4, .8, 7.6], [1.4, 1.3, 7]], lens: [40, 48] },
+  float: { t: 4.4, p: [[-10, -.3, 14], [-7.5, 1.2, 3]], l: [[-6, 2, 40], [-3, 2, 20]], lens: [42, 48] },
+  ayut: { t: 4.4, p: [[-7, .5, 6], [-4, 1.4, -1]], l: [[0, 9, 64], [0, 6, 40]], lens: [36, 46] },
+  skybar3: { t: 4.2, p: [[.5, 1.8, 8], [-1.1, 2, 2]], l: [[0, 6, 60], [0, 4, 40]], lens: [38, 46] },
+  dinner3: { t: 4.2, p: [[4, 8, -9], [1.5, 4.5, -7]], l: [[0, 1, 8], [0, 1.4, 6]], lens: [44, 50] },
+  cafe4: { t: 3.6, p: [[-3, 1, 5], [-2.4, 1.4, 0]], l: [[3, 1.4, 8], [1, 1.4, 7]], lens: [40, 48] },
+  pool4: { t: 4.2, p: [[8.4, .8, 13], [6.4, 1.3, 5]], l: [[13, 4, 50], [5, 3, 30]], lens: [44, 48] },
+  air4: { t: 4.6, p: [[9, 3.4, -20], [22, 4.6, -10]], l: [[4, 0, 8], [0, 0, 5]], lens: [40, 46] },
+  sea4: { t: 4.4, p: [[8.4, .3, 4.5], [6.6, 1.7, -1]], l: [[-2, 1.6, 9], [0, 1.6, 8]], lens: [42, 48] },
+  pier4: { t: 4.4, p: [[-10, -.3, 0], [-6, 1.6, -4]], l: [[-2, 3, 16], [0, 2, 10]], lens: [42, 48] },
+  deck: { t: 4.2, p: [[1.2, 1.5, 4.4], [1.15, 1.7, .6]], l: [[27, 4, 60], [6, 2, 30]], lens: [32, 48], tall: { l: [[30, 4, 60], [5, 2, 30]], lens: [26, 44] } },
+  eden: { t: 5, p: [[4, 5.5, 4], [3, 3.2, -2]], l: [[0, 0, 9], [0, .5, 5]], lens: [48, 54] },
+  numchai: { t: 4.2, p: [[-4, 1, 7], [-3.5, 1, 0]], l: [[0, 0, 2], [0, 0, 3]], lens: [44, 52] },
+  bon: { t: 4.6, p: [[5, -3, 6], [4, -.5, 0]], l: [[0, 1, 8], [0, .5, 6]], lens: [46, 54] },
+  rich: { t: 4.6, p: [[-6, .5, 8], [-4, 1, 1]], l: [[0, 0, 14], [0, .5, 8]], lens: [46, 54] },
+  tachai: { t: 4.6, p: [[5, 5, 4], [3, 2.8, -2]], l: [[0, -1, 10], [0, 0, 7]], lens: [46, 54] },
+  wreck: { t: 4.8, p: [[-5, 4, 8], [-3, 3, 0]], l: [[0, -1, 16], [0, 0, 10]], lens: [46, 54] },
+  deck8: { t: 4.4, p: [[4, -.6, -16], [1.5, .8, -9]], l: [[0, 1.5, 0], [0, 1.5, 4]], lens: [40, 48] },
+  pier8: { t: 4.4, p: [[9, .3, 4], [6, 1.7, -1]], l: [[-2, 3, 26], [0, 2, 14]], lens: [40, 48] },
+  roof8: { t: 4.4, p: [[-4, .5, 11], [-2, 1.5, 4]], l: [[-30, 4, 90], [-10, 3, 50]], lens: [40, 48] },
+  day9: { t: 4.2, p: [[9, 7, -7.4], [4.4, 4.6, -6.4]], l: [[0, 1, 6], [0, 1.5, 6]], lens: [44, 50] },
+  pool9: { t: 4.2, ride: 1, p: [[-3, 1.9, 6], [-2.6, 2, 0]], l: [[1, 1.2, 14], [0, 1.2, 8]], lens: [44, 50] },
+  eve9: { t: 4.2, ride: 1, p: [[-3.4, 1.8, 7], [-3, 1.9, 1]], l: [[1, 1.4, 20], [0, 1.2, 10]], lens: [42, 50] },
+  star9: { t: 4.6, p: [[1.7, 1, 4], [1.6, 1.6, 0]], l: [[0, 16, 22], [0, 5, 16]], lens: [48, 50] },
+  morn10: { t: 4, p: [[1.5, 1.6, 9], [1.2, 1.7, 2]], l: [[-10, 2, 60], [0, 2, 30]], lens: [40, 48] },
+  cab1: { t: 4, p: [[-.3, 1.6, -1], [-.25, 1.75, -2.2]], l: [[-6, 1, 3], [-2, 1.2, 5]], lens: [36, 48] },
+  cab2: { t: 4, p: [[-.3, 1.6, -1], [-.25, 1.75, -2.2]], l: [[-6, 1, 3], [-2, 1.2, 5]], lens: [36, 48] },
+  home10: { t: 4, p: [[3.5, 1.5, 3], [2, 1.5, 0]], l: [[7, 1.8, 8], [2, 1.4, 5]], lens: [42, 48] },
+};
+
+// Highlights inside a place: the first time the subject of this step is within `near` metres. lens: height of view, push: metres closer.
+export const MOMENTS = {
+  '0101sunset': { near: 400, t: 2.2, lens: 24, turn: 1 }, // the great prang against the evening
+  '0102giraffe': { near: 36, t: 2, lens: 34, push: 1.5 },
+  '0105whale': { near: 44, t: 2.4, lens: 42, push: 1, turn: 1 },
+};
+const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = k => k * k * (3 - 2 * k), $ = i => document.getElementById(i);
+// slow in, steady, slow out: the speed rises along a cosine for the first part and falls the same way at the end
+const A_ = .34, NORM = 1 - A_, ease = s => { const r = x => x / 2 - Math.sin(Math.PI * x / A_) * A_ / (2 * Math.PI); return s <= 0 ? 0 : s >= 1 ? 1 : (s < A_ ? r(s) : s > 1 - A_ ? NORM - r(1 - s) : A_ / 2 + s - A_) / NORM; };
+
+export function installShots({ camera, calm, save, store, bears, inp, onLook }) {
+  const pos = new V3(), quat = new THREE.Quaternion(), P = new V3(), L = new V3(), E = new V3(), base = new V3(), d0 = new V3(), dir = new V3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), M = new THREE.Matrix4(), up = new V3(0, 1, 0), W = new THREE.Euler(), T = new V3();
+  const path = new THREE.CatmullRomCurve3([new V3(), new V3()], false, 'centripetal'), eye = new THREE.CatmullRomCurve3([new V3(), new V3()], false, 'centripetal'); path.arcLengthDivisions = 60;
+  let fov = 50, on = null, laid = false, k = 0, len = 4, yaw = 0, lens = [], end = null, armed = false, out = 0, veil = null, title = null, waved = false;
+  const O = { x: 0, z: 0 };
+  const css = document.createElement('style'); css.textContent = `#film{position:fixed;left:calc(clamp(22px,5vw,60px) + var(--sl));right:22px;bottom:calc(clamp(34px,9vh,84px) + var(--sb));z-index:4;color:#fff;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .7s,transform 1.1s cubic-bezier(.2,.7,.2,1);text-shadow:0 1px 14px #0009,0 0 3px #0006}#film.on{opacity:1;transform:none}#film small{display:block;font-size:15px;font-weight:700;letter-spacing:.02em}#film b{display:block;font-size:clamp(34px,6.4vw,64px);font-weight:900;line-height:1.08;letter-spacing:-.015em}#film span{display:block;margin-top:6px;font-size:16px;font-weight:500}#veil{position:fixed;inset:0;background:var(--deep);z-index:4;pointer-events:none;opacity:0}.film #hud{opacity:0}.film :is(#hud,#hud *){pointer-events:none!important}#hud{transition:opacity .22s}`; document.head.append(css);
+  title = document.createElement('div'); title.id = 'film'; title.innerHTML = '<small></small><b></b><span></span>'; document.body.append(title); veil = document.createElement('div'); veil.id = 'veil'; veil.hidden = true; document.body.append(veil);
+  const at = (a, o) => o.set(base.x + a[2] * Math.sin(yaw) - a[0] * Math.cos(yaw), base.y + a[1], base.z + a[2] * Math.cos(yaw) + a[0] * Math.sin(yaw)); // [right, up, forward] to the world
+  const key = (list, u) => { const n = list.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return list[i] + (list[i + 1] - list[i]) * smooth(f); };
+  const put = (p, q, f) => { camera.position.copy(p); camera.quaternion.copy(q); if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); };
+  const face = (from, to, o) => { M.lookAt(from, to, up); return o.setFromRotationMatrix(M); };
+  const stop = () => { if (!on) return; on = null; onLook?.(null); out = 0; document.body.classList.remove('film'); title.classList.remove('on'); if (!veil.hidden) veil.hidden = true; };
+
+  // the first look at a place. name, line: what the picture says
+  function open(id, zone, name, line, day) {
+    let s = SHOTS[id]; const seen = save.shots ||= {}; if (!s || seen[id]) return false; seen[id] = 1; store(true); const tall = innerWidth < innerHeight; if (tall && s.tall) s = { ...s, ...s.tall };
+    const lead = bears()[0].root.position; stop(); base.copy(lead); if (zone.floor) base.y = zone.floor; yaw = zone.spawn[3]; path.points = s.p.map(a => at(a, new V3())); eye.points = s.l.map(a => at(a, new V3())); path.points.push(new V3()); eye.points.push(new V3()); end = null; d0.copy(lead);
+    lens = [...(s.lens || [46]), 0]; if (tall) for (let i = 0; i < lens.length - 1; i++) lens[i] += s.wide ?? 14; len = calm.matches ? 2.4 : s.t; on = s; k = 0; out = 0; waved = false; armed = !(Math.hypot(inp.x, inp.z) > .1);
+    title.children[0].textContent = day || ''; title.children[1].textContent = name || ''; title.children[2].textContent = line || ''; title.classList.remove('on'); document.body.classList.add('film'); if (calm.matches) { veil.hidden = false; veil.style.opacity = 0; } return true;
+  }
+  // a short accent: the camera turns to something, comes a little closer, and goes back. The bears can walk on; steering or looking ends it softly.
+  function moment(s) { if (on?.p || calm.matches) return false; stop(); on = s; k = 0; out = 0; len = s.t || 1.8; armed = !(Math.hypot(inp.x, inp.z) > .1); return true; }
+
+  const before = () => { // the play camera comes back before the game works out its next frame
+    if (laid) { put(pos, quat, fov || camera.fov); laid = false; } if (on?.p && !armed) { O.x = inp.x; O.z = inp.z; if (Math.hypot(O.x, O.z) < .1) armed = true; else inp.x = inp.z = 0; } };
+  let hand = 0, tired = 0; // photo mode: the slow breathing of two paws round a camera, calmer while the subject is in the frame
+  const hold = (dt, aimed) => { hand += dt; if (calm.matches) return; tired += ((aimed ? .45 : 1) - tired) * Math.min(1, dt * 3); const A = tired * camera.fov / 50, t = hand; pos.copy(camera.position); quat.copy(camera.quaternion); fov = 0; laid = true; W.set(A * (.0052 * Math.sin(t * 1.45) + .0016 * Math.sin(t * 3.7 + 1)), A * (.0038 * Math.sin(t * .83 + 2) + .0014 * Math.sin(t * 2.9)), A * .0035 * Math.sin(t * .61)); camera.quaternion.multiply(Q.setFromEuler(W)); camera.updateMatrixWorld(); };
+  const after = (dt, mode) => {
+    if (!on) return; if (on.p && !armed) { inp.x = O.x; inp.z = O.z; } if (on.p ? mode !== 'play' : !(on.modes || 'play').includes(mode)) return stop();
+    pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const lead = bears()[0], steer = armed && Math.hypot(inp.x, inp.z) > .1; if (!armed && Math.hypot(inp.x, inp.z) < .1) armed = true;
+    if (!on.p) { // a moment
+      k += dt; if (steer && !on.keep) out = Math.max(out, .001); if (out) out += dt; const w = smooth(clamp(k / (len * (on.hold ? .9 : .38)), 0, 1)) * (on.hold ? 1 : smooth(clamp((len - k) / (len * .42), 0, 1))) * (1 - smooth(clamp(out / .3, 0, 1))); if (k >= len && !on.hold || out > .3) { laid = false; return stop(); }
+      T.copy(on.at); T.y += on.up || 0; dir.copy(T).sub(pos); const far = dir.length(); dir.normalize(); face(pos, T, Q); P.copy(pos).addScaledVector(dir, Math.min(on.push || 0, far * .3) * w); P.y += (on.lift || 0) * w; R.copy(quat).slerp(Q, w * (on.turn ?? .9)); put(P, R, fov + ((!on.lens ? fov : innerWidth < innerHeight ? on.tall || on.lens + 14 : on.lens) - fov) * w); return; }
+    if (steer) return cut(); k += dt; if (k >= len) { laid = false; return stop(); }
+    if (k > .35 && !title.classList.contains('on') && k < len - 1) title.classList.add('on'); if (k > len - .9) title.classList.remove('on'); if (on.wave && !waved && k > on.wave * len) { waved = true; bears()[1].wave = 1.1; }
+    if (calm.matches) { const u = on.still ?? .25; frame(u, lead); veil.style.opacity = clamp((k - len + .35) / .3, 0, 1).toFixed(2); if (k > len - .03) { veil.hidden = true; } return; }
+    frame(ease(k / len), lead);
+  };
+  function frame(u, lead) { // u: 0..1 along the way, 1 is the play camera
+    if (on.ride) { d0.subVectors(lead.root.position, d0); if (d0.lengthSq() < 4) { for (let i = 0; i < path.points.length; i++) path.points[i].add(d0); for (let i = 0; i < eye.points.length; i++) eye.points[i].add(d0); base.add(d0); if (end) end.add(d0); } d0.copy(lead.root.position); }
+    dir.set(0, 0, -1).applyQuaternion(quat); const n = path.points.length - 1, D = Math.max(2, Math.hypot(pos.x - lead.root.position.x, pos.z - lead.root.position.z) + 1.5);
+    if (!end) { end = E.copy(pos); path.points[n].copy(pos); eye.points[eye.points.length - 1].copy(pos).addScaledVector(dir, D); path.updateArcLengths(); }
+    path.getPointAt(u, P); eye.getPoint(u, L); P.addScaledVector(T.subVectors(pos, end), u); // the play camera may have moved on a little since the start
+    face(P, L, Q); const w = smooth(clamp((u - .72) / .28, 0, 1)); if (w) Q.slerp(quat, w); lens[lens.length - 1] = fov; put(P, Q, key(lens, u)); onLook?.(P);
+  }
+  // a tap or a key: at once in the play camera; from nearby it glides over within a blink
+  function cut() { const near = P.distanceTo(pos) < 5; if (!on?.p) return stop(); T.copy(P); stop(); if (!near) { put(pos, quat, fov); laid = false; return; } glide.p.copy(T); glide.k = .22; }
+  const glide = { p: new V3(), k: 0 };
+  return { open, moment, fresh: id => !!SHOTS[id] && !save.shots?.[id], before, stop, get on() { return !!on; }, get film() { return !!on?.p; }, get u() { return k / len; }, get k() { return k; },
+    after(dt, mode, aimed) { after(dt, mode); if (mode === 'photo') hold(dt, aimed); if (glide.k > 0) { glide.k -= dt; if (!on && glide.k > 0 && mode === 'play') { pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const w = smooth(glide.k / .22); P.copy(pos).lerp(glide.p, w); put(P, quat, fov); } } },
+    skip() { if (!on) return false; if (on.p) { if (laid) cut(); else stop(); return true; } if (!out) out = .001; return false; } };
+}

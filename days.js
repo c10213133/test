@@ -15,7 +15,7 @@ export const ahead = id => { for (const n of chain(id)) if (REG[n]?.json && !up.
 // ---- everything a tree holds on the graphics chip ----
 const maps = (m, f) => { for (const k in m) { const t = m[k]; if (t?.isTexture) f(t); } for (const k in m.uniforms || {}) { const t = m.uniforms[k].value; if (t?.isTexture) f(t); } };
 function holds(root, f) {
-  root.traverse(o => { for (const q of o.userData.mix || []) Object.values(q.mats || {}).forEach(f); for (const t of o.userData.thick || []) for (const s of [t.hi, t.lo, t.sh]) for (const m of s?.list || []) { f(m); f(m.geometry); }
+  root.traverse(o => { for (const q of o.userData.mix || []) Object.values(q.mats || {}).forEach(f); for (const t of o.userData.thick || []) for (const s of [t.hi, t.lo, t.fa, t.sh]) for (const m of s?.list || []) { f(m); f(m.geometry); }
     if (o.geometry && !o.isSprite) f(o.geometry); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) { f(m); maps(m, f); } for (const k of ['customDepthMaterial', 'customDistanceMaterial']) if (o[k]) f(o[k]); if (o.isInstancedMesh || o.isLight) f(o); });
 }
 // Shared models stay, but their copies on the graphics chip go; what is used again is sent again. Merged meshes cannot be (world.bake drops
