@@ -4,7 +4,7 @@ import { rnd } from './world.js';
 import { borrow, valley } from './kata.js';
 // Day 11: hotel room, Phuket airport, two flights, Bangkok airport, a lounge, and home.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export function buildDay7(w, extra) {
+export function* buildDay7(w, extra) {
   extra.traverse(o => { if (o.isMesh && o.material.name === 'mix') paint(o.material, 'skin', { scale: .9, bump: .01 }); }); extra.children.forEach(o => { if (o.name.startsWith('f_')) o.name = 'g' + o.name; });
   w.addKit(extra, { winglow: [1.5, .5] });
   const T = w.texs, std = o => w.std(o), wood = paint(std({ color: '#7a4d2e', roughness: .6 }), 'wood'), wall = c => paint(std({ color: c, roughness: .9 }), 'skin', { scale: .6, bump: .01 }), frame = std({ color: '#3b4248', roughness: .5 }), white = wall('#ebe5d8'), glow = std({ color: '#fff4dc', emissive: '#ffe9c4', emissiveIntensity: 1.2 });
@@ -33,6 +33,7 @@ export function buildDay7(w, extra) {
   const flowBoard = (g, t, x, y, z, r = 0) => w.sign(g, t, x, y, z, .55, { bg: '#16242a', fg: '#ffc76b', r, glow: .9 });
   const walk = (g, x0, x1, z0, z1, n) => { for (let i = 0; i < n; i++) { const p = w.person(g, rnd(x0, x1), rnd(z0, z1), 0, { shirt: ['#c94f4f', '#4f8a8b', '#e0b04c', '#6b6fa8', '#dfe5e0'][i % 5], skin: ['#d6a27c', '#b9794f', '#8f5a39'][i % 3], hair: i % 2 ? '#4a2f1c' : '#15100e' }); p.route = [x0, x1, rnd(.9, 1.5) * (i % 2 ? 1 : -1)]; } };
 
+  yield;
   // ---- Phuket airport ----
   g = at(18350); hall(g, 22, 8, 5.4, '#e3ddcf'); w.box(g, 0, 5.4, 0, 44, .2, 16.4, white, false); const st = []; for (let x = -20; x <= 20; x += 4) st.push([x, 5.26, -2], [x, 5.26, 3]); many(g, new THREE.BoxGeometry(2.6, .08, .4), glow, st);
   w.scatter('plane', g, [[-14, -.6, -36, .3, .9], [16, -.6, -34, -.2, .9]], false); w.scatter('palm', g, [[-30, -4, -20, 0, 1.2], [34, -4, -22, 2, 1.1]], false);
@@ -62,6 +63,7 @@ export function buildDay7(w, extra) {
   const pc = [], p2 = new THREE.Group(); for (let i = 0; i < 18; i++) pc.push([-420 + i * 46, rnd(-60, -34), rnd(-300, -120), rnd(0, 6), rnd(1.6, 3.2)]); w.scatter('a_cloud', p2, pc, false); G.add(p2); const aim2 = c2.aims.lights;
   c2.wait = (s, S) => s === 'lights' && S.clock < 1322; c2.play = (dt, api) => { const S = api.S; if (S.clock < 1362 && api.mode !== 'cut') S.clock += dt * 17; const k = clamp((S.clock - 1270) / 60, 0, 1), e = k * k * (3 - 2 * k); city.visible = k > 0; city.position.x = (1 - e) * 620; p2.position.x = -((api.T() * 22) % 184); aim2[1].x = city.position.x; const near = nook(api); aim2[2] = S.clock >= 1322 && near ? 700 : 0; if (api.step.id === 'lights') api.hint(!near ? 'Walk to the open window, half way down the cabin' : S.clock < 1322 ? `Wait by the window. Landing at 22:55, now ${api.hhmm(S.clock)}` : 'There it is. Raise the camera'); return false; }; w.stamps(c2, [[-8.2, 0, 0]]);
 
+  yield;
   // ---- Bangkok airport ----
   g = at(19050); hall(g, 26, 9, 7.8, '#d9dde0'); w.scatter('a_rib', g, [-24, -16, -8, 0, 8, 16, 24].map(x => [x, 0, 0]), false); const sk = std({ color: '#cfe3ea', roughness: .5, side: 2, emissive: '#bcd6e2', emissiveIntensity: .35 }), va = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 52, 26, 1, true, PI * .5, PI).rotateZ(PI / 2).scale(1, .62, 1).translate(0, 2.4, 0), sk); g.add(va);
   w.scatter('plane', g, [[-18, -.4, -36, .2, 1], [14, -.4, -38, -.15, 1], [48, -.4, -44, .3, 1]], false);
@@ -71,6 +73,7 @@ export function buildDay7(w, extra) {
   bk.npc = { check840: w.person(g, 16, 6.2, PI, { shirt: '#3f5c9a' }) }; w.person(g, 8.4, 6.2, PI, { shirt: '#3f5c9a' }); w.scatter('a_post', g, [[6.4, 0, 2.2], [7.9, 0, 2.2], [9.4, 0, 2.2]]); cols(bk, [[8.5, 2.2, 4.4, .3, 1]]); w.scatter('seatrow', g, [[-18, 0, -6.6, 0], [-14, 0, -6.6, 0], [2, 0, -6.6, 0], [6, 0, -6.6, 0]]); for (const x of [-18, -14, 2, 6]) w.col(bk, x, -6.6, 3.3, .9, .52);
   w.scatter('planter', g, [[-1, 0, 6.6], [2, 0, 6.6], [24.4, 0, -4, PI / 2], [-6, 0, -6.8], [14, 0, -6.8]]); cols(bk, [[-1, 6.6, 2.5, 1.2, 1.1], [2, 6.6, 2.5, 1.2, 1.1], [24.4, -4, 1.2, 2.5, 1.1], [-6, -6.8, 2.5, 1.2, 1.1], [14, -6.8, 2.5, 1.2, 1.1]]); w.scatter('suitcase', g, [[17.8, 0, 3.4, .5], [10.6, 0, 3.4, 1]]); walk(g, -24, 24, -4.6, -1.6, 6); w.stamps(bk, [[-24.6, 0, 6.8], [6, .52, -6.6], [24.2, 0, 6.6]]);
 
+  yield;
   // ---- lounge ----
   g = at(19400); w.floor(g, 0, 0, 28, 17, T.planks, 4.6, 0, { roughness: .35 }); const lw = wall('#d9c3a5'), dk = wall('#25444c'); w.box(g, 0, 2.5, 8.4, 28, 5, .3, dk, false); w.box(g, -14, 2.5, 0, .3, 5, 17, lw, false); w.box(g, 14, 2.5, 0, .3, 5, 17, lw, false); w.box(g, 0, 5.05, 0, 28, .2, 17, white, false); const sl = []; for (let x = -13; x <= 13; x += .8) sl.push([x, 4.78, 0]); many(g, new THREE.BoxGeometry(.14, .3, 16.6), wood, sl);
   const lm = []; for (let x = -14; x <= 14; x += 3.5) lm.push([x, 2.5, -8.2]); many(g, new THREE.BoxGeometry(.14, 5, .2), frame, lm); w.box(g, 0, .2, -8.2, 28, .4, .25, frame, false); w.box(g, 0, 4.8, -8.2, 28, .5, .25, frame, false); for (const [x, zz, r] of [[-7, -4.4, 3], [6, -4.4, 3]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 30).rotateX(-PI / 2), std({ color: x < 0 ? '#2f6f76' : '#9a5a34', roughness: .95 })); m.position.set(x, .012, zz); m.receiveShadow = true; g.add(m); }

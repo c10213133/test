@@ -4,9 +4,7 @@ import { rnd } from './world.js';
 import { ocean, buildKata } from './kata.js';
 // 8 and Day 10: lunch on the dive boat and Khao Lak pier. The hotel in Phuket is in kata.js.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-let done = false;
-export function buildDay6(w, extra) {
-  if (done) return; done = true;
+export function* buildDay6(w, extra) {
   const PK = { mix: ['skin', { scale: .9, bump: .010 }], thatch: ['wood', { scale: .8, bump: .05 }], hullw: ['plaster', { scale: .6, bump: .01 }] };
   extra.traverse(o => { if (o.isMesh && PK[o.material.name]) paint(o.material, ...PK[o.material.name]); }); extra.children.forEach(o => { if (o.name.startsWith('f_')) o.name = 'h' + o.name; });
   w.addKit(extra, { winglow: [.7, .1], torchglow: [1.7, .4] });
@@ -16,6 +14,7 @@ export function buildDay6(w, extra) {
   const M = new THREE.Matrix4();
   let g, z;
 
+  yield;
   // ---- lunch on the dive deck ----
   g = at(14000); ocean(w, g, .001, '#1590ae'); w.put('h_boat', g, 0, 0, 0, 0, 1, false);
   const isl = new THREE.Group(); g.add(isl); w.scatter('h_islet1', isl, [[70, -1, -190, .4, 2.6], [-190, -1, -150, 2, 2.2], [150, -1, 210, 1, 2.4]], false); w.scatter('h_islet2', isl, [[-60, -1, -230, 0, 2.6], [220, -1, -120, 1.2, 2], [-90, -1, 240, 3, 2.4]], false);
@@ -29,6 +28,7 @@ export function buildDay6(w, extra) {
   [['#1d3566', -.3], ['#cc6a8f', .25]].forEach(([c, q]) => { const m = std({ color: c, roughness: .35 }), o = new THREE.Mesh(new THREE.TorusGeometry(.13, .035, 7, 16).scale(1.3, .8, 1), m); o.rotation.x = -PI / 2; o.position.set(-10.6 + q, 2.06, 1.8); g.add(o); z.taste.r_masks.items.push(o); for (const e of [0, .2]) { const f = w.box(g, -9.55 + e, 1.55, 2.25 + q * .6, .16, .5, .04, m); f.rotation.x = -.15; z.taste.r_fins.items.push(f); } });
   w.person(g, -2.4, -1.9, -1.2, { shirt: '#1f6f78', pants: '#1d3145' }, 1.3); w.col(z, -2.4, -1.9, .5, .5, 9); w.stamps(z, [[-2.1, 1.3, 2.3], [-11.3, 1.3, -2.2], [-6.2, 1.3, -2.3]]);
 
+  yield;
   // ---- Khao Lak pier ----
   g = at(14450); ocean(w, g, -1.3, '#2b7a78'); const plank = std({ ...T.planks, roughness: .75 });
   w.floor(g, -4, 0, 44, 8, T.planks, 4.6, 0, { roughness: .7 }); w.box(g, -4, -.42, 0, 44, .8, 7.9, wood, false); w.floor(g, 38, 6, 44, 50, T.pave, 8, .02, { color: '#d9cfba' }); w.box(g, 38, -1.6, 6, 44, 3.2, 50, conc, false); const pile = []; for (let x = -24; x <= 14; x += 6) for (const s of [-3.7, 3.7]) pile.push([x, s]);
@@ -44,5 +44,5 @@ export function buildDay6(w, extra) {
   w.sign(g, 'Khao Lak Pier', 17.2, 4.1, 0, .9, { bg: '#1d3566', r: -PI / 2 }); for (const s of [-3.4, 3.4]) w.box(g, 17.3, 2.2, s, .2, 4.4, .2, wood); w.box(g, 17.3, 4.1, 0, .12, .2, 6.9, wood); w.scatter('lamp', g, [[-18, 0, 3.5], [-4, 0, 3.5], [10, 0, 3.5], [24, 0, 16]], false); w.stamps(z, [[8, .9, -3], [-23.5, 0, 2.6], [42, 0, 15], [18.6, 0, -5.6]]);
 
   // ---- the hotel: atrium, rooftop and starry pool, for both days ----
-  buildKata(w);
+  yield* buildKata(w);
 }

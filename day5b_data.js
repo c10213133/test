@@ -13,7 +13,7 @@ export const FOOD = {
   l_fins: ['fins', 'Fins on board. Four big ones, four small paws.'], l_suits: ['wetsuits', 'Wetsuits on board. They are snug over fur.'], l_masks: ['masks', 'Masks on board. Middle Bear checked them twice.'], l_snacks: ['snack bag', 'Snacks on board. The most important bag.'],
 };
 export const LEVEL = {
-  stamps: 12, day: 'Day 5', intro: '8:00 AM, breakfast on the terrace', end: 'Level 5 complete', next: 'Next stop, Day 6: good night from the sea. Three days of diving begin in the morning.',
+  stamps: 12, day: 'Day 5', intro: '8:00 AM, breakfast on the terrace', end: 'Level 5 complete', next: 'Good night from the sea. Next stop, Day 6: three days of diving.',
   steps: [
     { id: 'break4', zone: 'morn4', at: T(8), task: 'Have breakfast', hint: 'Three things on the garden terrace', target: 'taste', count: ['m_noodle', 'm_mango', 'm_tea'] },
     { id: 'treats4', zone: 'cafe4', at: T(9), task: 'Try three cafe treats', hint: 'On the counter and the tables', target: 'taste', count: ['c_latte', 'c_croissant', 'c_cake'] },

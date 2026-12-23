@@ -1,58 +1,65 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { Grade, paintU } from './paint.js';
+import { LITE, Post, corners, packExposure, warm } from './gpu.js';
+import { Pace, firstGuess } from './pace.js';
+import { paintU } from './paint.js';
 import { DAYS, LEVELS, TALK, FOOD, REG, useFood } from './levels.js';
 import { World, rnd } from './world.js';
+import { fetchModel, openModel, prefetch, breathe as slice } from './models.js';
+import * as D from './days.js';
 import { Bear } from './actors.js';
 import { canalZ } from './day2.js';
 import { installBites } from './bites.js';
 import { installBonus } from './bonus.js';
 import * as A from './audio.js';
+import { fast, view, mark, guide, buzz, calm } from './hud.js';
+import { cheer, dayDone } from './flow.js';
+import { installLife } from './life.js';
 
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wait = ms => new Promise(r => setTimeout(r, ms));
-const KEY = 'bears-trip-v1', TOTAL = 9910972;
+const KEY = 'bears-trip-v1';
 let LV = LEVELS[1231]; // level being played
-async function loadGLB(f, prog) { // models are GLB files stored as base64 text, so they also load on a public link
-  const r = await fetch('./' + f + (window.FILES?.[f] ? '?v=' + FILES[f] : '')); if (!r.ok) throw new Error(f + ' ' + r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); prog(n += value.length); }
-  const s = atob(JSON.parse(await new Blob(parts).text()).join('')), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, '');
-}
 const save = Object.assign({ set: { music: .6, sfx: .8, cam: 1, q: 'auto', inv: false }, done: {}, run: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const OLD = { 鄭王廟: 'Wat Arun', 拉瑪八世橋: 'Rama VIII Bridge', 跨年煙火: 'New Year fireworks', 旅途隨拍: 'Travel snap' }; if (save.run && save.run.v !== 2) save.run = null; /* the trip got shorter, so old step numbers no longer fit */ save.run?.album?.forEach(p => { p.n = OLD[p.n] || p.n; });
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
+let storeT = 0; const store = later => { clearTimeout(storeT); if (later === true) { storeT = setTimeout(store, 400); return; } try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } }; // while playing the album is written a moment later, not in the frame of the tap
+addEventListener('pagehide', () => store());
 const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.classList.add('touch');
 
 // ---------- renderer ----------
 const canvas = $('c'); let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { $('ltxt').textContent = 'This browser has WebGL turned off. Try another browser, or turn on hardware acceleration.'; throw new Error('no webgl'); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, stencil: false, powerPreference: 'high-performance' }); } catch { window.BOOT?.stop('This browser has WebGL turned off. Try another browser, or turn on hardware acceleration.'); throw new Error('no webgl'); }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, .08, 3200); camera.layers.enable(1);
-let composer, bloom, Q = {}, autoLvl = touch ? 1 : 2, world, big, cub, act, fol;
+let post = null, Q = {}, qKey = '', world, big, cub, act, fol; const dark = corners(); scene.add(dark);
+// detail per level; pr: the most pixels per point. Between that and the least the pixel ratio follows the frame rate (pace.js)
+const LEVELS_Q = touch ? [{ pr: 1.35, fur: 7, sh: 1024 }, { pr: 2, fur: 10, sh: 1024 }, { pr: 2, fur: 16, sh: 2048, water: true, bloom: true }] : [{ pr: 1, fur: 7, sh: 1024 }, { pr: 1.35, fur: 12, sh: 1024, water: true, bloom: true }, { pr: 2, fur: 26, sh: 2048, water: true, bloom: true }];
+const guess = firstGuess(renderer.getContext(), touch); let autoLvl = save.pace?.lvl ?? guess.lvl;
+const pace = new Pace({ touch, apply: pr => { renderer.setPixelRatio(pr); resize(); }, level: d => { const l = clamp(autoLvl + d, 0, touch ? 1 : 2); if (l !== autoLvl) { autoLvl = l; save.pace = { lvl: l }; store(); applyQuality(); } }, keep: pr => { save.pace = { lvl: autoLvl, pr: +pr.toFixed(3) }; } });
 function applyQuality() {
-  const l = save.set.q === 'auto' ? autoLvl : { low: 0, mid: 1, high: 2 }[save.set.q]; Q = [{ pr: 1, fur: 7, sh: 1024, water: false, bloom: false }, { pr: 1.35, fur: 12, sh: 1024, water: !touch, bloom: true }, { pr: 2, fur: 26, sh: 2048, water: true, bloom: true }][l];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); world.reflect(Q.water); world.sun.shadow.mapSize.set(Q.sh, Q.sh); world.sun.shadow.map?.dispose(); world.sun.shadow.map = null; big.setLayers(Q.fur); cub.setLayers(Q.fur);
-  composer?.dispose(); composer = null;
-  if (Q.bloom) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .55, .95); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(new ShaderPass(Grade)); } paintU.hi.value = l > 0 ? 1 : 0;
+  const auto = save.set.q === 'auto', l = auto ? autoLvl : { low: 0, mid: 1, high: 2 }[save.set.q], css = innerWidth * innerHeight / 1e6; Q = LEVELS_Q[l]; const top = Math.min(devicePixelRatio, Q.pr);
+  pace.on = auto; pace.set(auto ? save.pace?.pr ?? Math.sqrt(guess.mp / css) : touch && l < 2 ? Math.min(top, 1.35) : top, touch ? .8 : Math.min(.75, top), top); renderer.setPixelRatio(pace.pr);
+  const sh = world.sun.shadow; world.reflect(!!Q.water); if (sh.mapSize.x !== Q.sh) { sh.mapSize.set(Q.sh, Q.sh); sh.map?.dispose(); sh.map = null; } big.setLayers(Q.fur); cub.setLayers(Q.fur); paintU.hi.value = l > 0 ? 1 : 0;
+  const want = !LITE || Q.bloom ? (Q.bloom ? 2 : 1) : 0; if (want !== (post ? post.bloom ? 2 : 1 : 0)) { post?.dispose(); post = want ? new Post(renderer, want === 2, paintU.night) : null; } dark.visible = !post; qKey = `${l}${want}`;
   resize();
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } if (world) world.fire.u.px.value = renderer.getPixelRatio() * h / 760; }
-addEventListener('resize', resize);
+function resize() { const w = innerWidth, h = innerHeight; FR = null; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post?.setSize(canvas.width, canvas.height); if (world) world.fire.u.px.value = renderer.getPixelRatio() * h / 760; }
+addEventListener('resize', resize); addEventListener('orientationchange', () => { for (const t of [120, 500]) setTimeout(() => dispatchEvent(new Event('resize')), t); });
 const busy = b => b.root.visible && (b.vel.x * b.vel.x + b.vel.y * b.vel.y + b.vel.z * b.vel.z > 1e-4 || b.wave > 0 || b.eat > 0 || b.land > 0);
-function render() { if (mode === 'photo' && S) { fitLens(lensNew ? -1 : 1 / 60); lensNew = false; } if (busy(big) || busy(cub) || mode === 'cut' || mode === 'spa' || mode === 'bite') world.stir = .5; world.pre(); { const px = canvas.height / 2 / Math.tan(camera.fov * Math.PI / 360); big.lod(camera, px); cub.lod(camera, px); } renderer.toneMappingExposure = world.exposure * (world.zone_.indoor ? 1.1 : 1); if (bloom) bloom.strength = .12 + .34 * world.night; composer ? composer.render() : renderer.render(scene, camera); }
+function render() { if (mode === 'photo' && S) { fitLens(lensNew ? -1 : 1 / 60); lensNew = false; } if (busy(big) || busy(cub) || mode === 'cut' || mode === 'spa' || mode === 'bite') world.stir = .5; world.pre(); { const px = canvas.height / 2 / Math.tan(camera.fov * Math.PI / 360); big.lod(camera, px); cub.lod(camera, px); } renderer.toneMappingExposure = packExposure(world.exposure * (world.zone_.indoor ? 1.1 : 1), world.night); post ? post.render(scene, camera) : renderer.render(scene, camera); }
+// behind the dark screen: programs, textures and buffers of the place that comes next, so that nothing is left to prepare while playing
+let hold = 0, lost = false; const prepare = () => window.__hold ? null : warm(renderer, scene, camera, world.zone_.group, [big.root, cub.root], post?.rt || null, qKey, render);
 
 // ---------- state ----------
+let FR = null; const frR = () => FR ||= $('fr').getBoundingClientRect(); // photo frame, measured once
 let mode = 'load', S = null, step = null, zone = null, camYaw = 0, camPit = .22, camD = 4.6, fov = 52, cutFn = null, back = 'menu', capture = null, boomAt = -9, fwOn = false, nextFw = 0, T = 0;
 const off = new V3(), camP = new V3(), inp = { x: 0, z: 0, run: false, jump: false };
 const loc = b => b.l;
 const setOff = () => zone.rel ? off.copy(world.boat.position).setY(0) : off.set(zone.off?.[0] || 0, 0, zone.off?.[1] || 0);
+// the page is written to only when something changed
+let clkM = -1; const clockUI = () => { const m = Math.floor(S.clock) % 1440; if (m !== clkM) { clkM = m; $('clk').textContent = hhmm(m); } }, putAt = (e, x, y) => { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; if (e.px_ !== x) e.style.left = (e.px_ = x) + 'px'; if (e.py_ !== y) e.style.top = (e.py_ = y) + 'px'; };
 const hhmm = m => { m = Math.floor(m) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const show = (...ids) => { for (const i of ['menu', 'days', 'setup', 'hud', 'pause', 'end', 'photo', 'talk', 'skip', 'spa', 'bite']) $(i).hidden = !ids.includes(i); };
+const show = (...ids) => { for (const i of ['menu', 'days', 'setup', 'hud', 'pause', 'end', 'photo', 'talk', 'skip', 'spa', 'bite']) $(i).hidden = !ids.includes(i); for (const [c, k] of [['shot', 'photo'], ['relax', 'spa'], ['chat', 'talk']]) document.body.classList.toggle(c, ids.includes(k)); };
 let toastT; function toast(s, ms = 2600) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
-async function fade(a, b, fn) { $('f1').textContent = a || ''; $('f2').textContent = b || ''; $('fade').classList.add('on'); await wait(480); await fn?.(); await wait(a ? 1100 : 150); $('fade').classList.remove('on'); }
+async function fade(a, b, fn) { $('f1').textContent = a || ''; $('f2').textContent = b || ''; $('fade').classList.add('on'); await wait(260); hold++; try { pace.dark(); await fn?.(); await prepare(); } finally { hold--; } await wait(a ? 850 : 60); $('fade').classList.remove('on'); }
 
 function enter(id) {
   zone = world.zones[id]; world.show(id); setOff(); const [x, y, z, r] = zone.spawn; for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.root.visible = true; b.yaw = b.root.rotation.y = r; } act.l.set(x, y, z); fol.l.set(x - Math.sin(r) * 1.3 + Math.cos(r) * .5, y, z - Math.cos(r) * 1.3 - Math.sin(r) * .5);
@@ -61,15 +68,15 @@ function enter(id) {
 }
 const place = () => { for (const b of [big, cub]) b.root.position.copy(b.l).add(off); };
 function begin(i) {
-  S.step = i; step = LV.steps[i]; for (const k of step.gives || []) if (!S.eaten.includes(k)) S.eaten.push(k); if (step.at) S.clock = LV.multi ? step.at : Math.max(step.at, S.clock); if (step.zone !== zone?.id || mode === 'menu') enter(step.zone); hud(); S.tasteDone = S.tasteDone || [];
-  save.run = { ...S, v: 2 }; store();
+  S.step = i; step = LV.steps[i]; S.sid = step.id; for (const k of step.gives || []) if (!S.eaten.includes(k)) S.eaten.push(k); if (step.at) S.clock = LV.multi ? step.at : Math.max(step.at, S.clock); if (step.zone !== zone?.id || mode === 'menu') enter(step.zone); hud(); S.tasteDone = S.tasteDone || [];
+  save.run = { ...S, v: 2 }; store(true); if (i >= LV.steps.length - 3) fetchAhead(nextDay(S.lv)); // close to the end: tomorrow can start without a wait
 }
 function hud() { $('tt').textContent = step.task + (step.count ? ` (${step.count.filter(k => S.eaten.includes(k)).length}\u00a0/\u00a0${step.count.length})` : ''); $('th').textContent = step.hint; $('loc').textContent = zone.label || ''; $('sc').textContent = `${S.stamps.length} / ${LV.stamps}`; }
 async function finish() {
-  const s = step; A.play('task'); if (s.by && S.clock > s.by && !st.relax) { S.late++; toast('A little late, but you made it'); } const n = LV.steps[S.step + 1]; mode = 'cut'; big.wave = cub.wave = 1.2;
+  const s = step; A.play('task'); if (s.by && S.clock > s.by && !st.relax) { S.late++; toast('A little late, but you made it'); } const n = LV.steps[S.step + 1]; mode = 'cut'; big.wave = cub.wave = 1.2; const stay = cheer(s, n, { scene, big, cub, zone, toast, calm: matchMedia('(prefers-reduced-motion:reduce)').matches }); if (stay) await wait(stay);
   if (s.id === 'train') await trainLeaves(world.train, 600, -7); if (s.id === 'bts') await trainLeaves(world.bts, 1250, -13.7); if (s.id === 'gate') { await fly(); }
   if (s.id === 'dress') { big.wrap(true); cub.wrap(true); toast('Sarongs on. Very smart.'); }
-  if (s.quiet) { await fade(...s.quiet, () => wait(1500)); }
+  if (s.quiet) { await fade(...s.quiet, () => wait(900)); }
   if (!n) return ending();
   if (n && n.zone !== s.zone) { const cap = LV.caps[n.zone]; await fade(cap[0], cap[1], () => { begin(S.step + 1); show('hud'); }); mode = 'play'; }
   else if (n) { begin(S.step + 1); show('hud'); mode = 'play'; }
@@ -82,8 +89,8 @@ async function fly() {
 }
 
 // ---------- dialogue and interaction ----------
-let say = null; function talk(k, done) { const [n, lines] = TALK[k]; let i = -1; mode = 'talk'; const go = () => { i++; if (i >= lines.length) { $('talk').hidden = true; say = null; mode = 'play'; done(); return; } $('tn').textContent = n; $('tx').textContent = lines[i]; $('talk').hidden = false; A.play('talk'); }; say = go; $('pr').hidden = true; go(); $('talk').focus({ preventScroll: true }); }
-$('talk').onclick = () => say?.();
+let say = null; function talk(k, done) { const [n, lines] = TALK[k]; let i = -1; mode = 'talk'; const go = () => { i++; if (i >= lines.length) { $('talk').hidden = true; document.body.classList.remove('chat'); say = null; mode = 'play'; done(); return; } $('tn').textContent = n; $('tx').textContent = lines[i]; $('talk').hidden = false; document.body.classList.add('chat'); A.play('talk'); }; sayT0 = performance.now(); say = go; $('pr').hidden = true; go(); $('talk').focus({ preventScroll: true }); }
+let sayT0 = 0; const next = () => { if (performance.now() - sayT0 > 160) say?.(); }; $('talk').onclick = next; // a double tap on Talk does not skip the first line
 let near = null; const tmp = new V3();
 function targetPos() { if (step.count) { let b = null, d = 1e9; for (const k of step.count) if (!S.eaten.includes(k)) { const p = zone.taste[k].p, q = Math.hypot(p[0] - act.l.x, p[2] - act.l.z); if (q < d) { d = q; b = { k, p, d: q }; } } return b; } if (step.photo || step.drive) return null; const p = zone.spots[step.target]; return { k: step.target, p, d: Math.hypot(p[0] - act.l.x, p[2] - act.l.z) }; }
 function interact() {
@@ -92,7 +99,7 @@ function interact() {
   else if (step.prompt || k === 'door') finish(); else talk(k, () => { if (step.spa) return spa(); if (k === 'buffet') { big.eat = cub.eat = 2.2; A.play('eat'); } finish(); });
 }
 function eat(k) {
-  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1700); }
+  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(true); buzz(14); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1000); }
 }
 
 // ---------- photo mode ----------
@@ -102,21 +109,22 @@ const SIZE = { arun: 40, bridge: 62, fire: 70, chedi: 15, buddha: 13, prang: 40,
 let lens = 46, zm = 1, lensNew = false; const lv = new V3();
 function fitLens(dt) { // vertical field of view for this subject, distance and frame
   const k = step?.photo, at = k && (k === 'fire' ? world.fire.lastAt : aim(k)?.[1]), size = SIZES[S.lv + k] || SIZE[k]; let want = 50;
-  if (at && size) { const d = Math.max(.6, lv.copy(at).sub(camera.position).length()), r = $('fr').getBoundingClientRect(), fh = r.height / innerHeight || .6; want = 2 * Math.atan(size / d / .74 / fh) * 180 / Math.PI; }
+  if (at && size) { const d = Math.max(.6, lv.copy(at).sub(camera.position).length()), r = frR(), fh = r.height / innerHeight || .6; want = 2 * Math.atan(size / d / .74 / fh) * 180 / Math.PI; }
   want = clamp(want * zm, 9, 88); lens = dt < 0 ? want : lens + (want - lens) * Math.min(1, dt * 7); fov = lens; camera.fov = lens; camera.updateProjectionMatrix();
 }
-function photo(on) { if (on && mode === 'play') { mode = 'photo'; show('hud', 'photo'); document.body.classList.add('shot'); $('task').hidden = true; zm = 1; lensNew = true; $('pr').hidden = true; camPit = -.05; fov = 46; aimAt(); $('keys').hidden = $('pad').hidden = true; $('pS').focus({ preventScroll: true }); } else if (!on && mode === 'photo') { document.body.classList.remove('shot'); mode = 'play'; show('hud'); $('task').hidden = false; camPit = .2; fov = 52; act.root.visible = fol.root.visible = true; $('keys').hidden = $('pad').hidden = false; } }
+function photo(on) { if (on && mode === 'play') { mode = 'photo'; show('hud', 'photo'); FR = null; guides.done('photo'); guides.drop(); $('toast').classList.remove('on'); $('task').hidden = true; zm = 1; lensNew = true; $('pr').hidden = true; camPit = -.05; fov = 46; aimAt(); $('keys').hidden = $('pad').hidden = true; $('pS').focus({ preventScroll: true }); } else if (!on && mode === 'photo') { document.body.classList.remove('shot'); mode = 'play'; show('hud'); $('task').hidden = false; camPit = .2; fov = 52; act.root.visible = fol.root.visible = true; $('keys').hidden = $('pad').hidden = false; } }
 function aimAt() { // raise the camera already facing the subject
   const a = step.photo && (aim(step.photo)?.[1] || world.fire.lastAt); if (!a) return; const p = act.root.position, x = a.x - p.x, z = a.z - p.z; camYaw = Math.atan2(-x, -z); camPit = -Math.atan2(a.y - p.y - 1.6, Math.hypot(x, z));
 }
-function checkAim() {
-  aimed = null; const dir = camera.getWorldDirection(tmp), v = new V3(), lim = Math.max(.07, Math.atan(Math.tan(fov * Math.PI / 360) * ($('fr').getBoundingClientRect().height / innerHeight || .6)) * .62); if (zone.id === 'boat') { for (const k in AIM) { v.copy(AIM[k][1]).sub(camera.position); if (v.length() < 330 && v.normalize().angleTo(dir) < lim) aimed = k; } if (T - boomAt < 2.2 && act.l.x > -5 && v.copy(world.fire.lastAt).sub(camera.position).normalize().angleTo(dir) < lim * 1.5) aimed = 'fire'; }
+const aimV = new V3(); function checkAim() {
+  aimed = null; const dir = camera.getWorldDirection(tmp), v = aimV, lim = Math.max(.07, Math.atan(Math.tan(fov * Math.PI / 360) * (frR().height / innerHeight || .6)) * .62); if (zone.id === 'boat') { for (const k in AIM) { v.copy(AIM[k][1]).sub(camera.position); if (v.length() < 330 && v.normalize().angleTo(dir) < lim) aimed = k; } if (T - boomAt < 2.2 && act.l.x > -5 && v.copy(world.fire.lastAt).sub(camera.position).normalize().angleTo(dir) < lim * 1.5) aimed = 'fire'; }
   for (const k in zone.aims || {}) { const [, p, far] = zone.aims[k]; v.copy(p).sub(camera.position); if (v.length() < far && v.normalize().angleTo(dir) < lim) aimed = k; }
-  $('fr').classList.toggle('ok', !!aimed); $('fl2').textContent = aimed ? (aimed === 'fire' ? 'New Year fireworks' : aim(aimed)[0]) : (step.photo ? (step.photo === 'fire' && act.l.x <= -5) ? 'The awning is in the way. Walk to the front deck.' : 'Find: ' + (step.photo === 'fire' ? 'fireworks' : aim(step.photo)[0]) : '');
+  let far = 0; const want = !aimed && zone.aims?.[step.photo]; if (want && v.copy(want[1]).sub(camera.position).length() >= want[2]) far = want[2] ? `Go closer: ${Math.round(v.length())} m, ${want[2]} m is near enough` : $('th').textContent;
+  $('fr').classList.toggle('ok', !!aimed); $('fl2').textContent = aimed ? (aimed === 'fire' ? 'New Year fireworks' : aim(aimed)[0]) : (step.photo ? (step.photo === 'fire' && act.l.x <= -5) ? 'The awning is in the way. Walk to the front deck.' : far || 'Find: ' + (step.photo === 'fire' ? 'fireworks' : aim(step.photo)[0]) : '');
 }
-function shoot() { if (mode !== 'photo' || capture) return; const a = aimed; A.play('shutter'); capture = url => { const f = $('fl'); f.style.transition = 'none'; f.style.opacity = .85; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); const name = a ? (a === 'fire' ? 'New Year fireworks' : aim(a)[0]) : 'Travel snap'; S.album = S.album.filter(p => !a || p.n !== name); S.album.push({ n: name, u: url }); if (S.album.length > 6) S.album.splice(Math.max(0, S.album.findIndex(p => p.n === 'Travel snap')), 1); toast('Saved to album: ' + name); if (a && a === step.photo && !S.over) { setTimeout(() => { photo(false); if (a === 'fire') setTimeout(ending, 4200); else finish(); }, 900); } }; }
+function shoot() { if (mode !== 'photo' || capture) return; const a = aimed; A.play('shutter'); buzz(25); capture = url => { const f = $('fl'); f.style.transition = 'none'; f.style.opacity = .85; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); const name = a ? (a === 'fire' ? 'New Year fireworks' : aim(a)[0]) : 'Travel snap'; S.album = S.album.filter(p => !a || p.n !== name); S.album.push({ n: name, u: url }); if (S.album.length > 6) S.album.splice(Math.max(0, S.album.findIndex(p => p.n === 'Travel snap')), 1); toast('Saved to album: ' + name); if (a && a === step.photo && !S.over) { setTimeout(() => { photo(false); if (a === 'fire') setTimeout(ending, 4200); else finish(); }, 600); } }; }
 function grab() { // exactly what is inside the frame
-  const f = $('fr').getBoundingClientRect(), kx = canvas.width / innerWidth, ky = canvas.height / innerHeight, c = document.createElement('canvas'), land = f.width > f.height; c.width = land ? 480 : 320; c.height = Math.round(c.width * f.height / f.width) || 320; c.getContext('2d').drawImage(canvas, f.left * kx, f.top * ky, f.width * kx, f.height * ky, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82);
+  const f = frR(), kx = canvas.width / innerWidth, ky = canvas.height / innerHeight, c = document.createElement('canvas'), land = f.width > f.height; c.width = land ? 480 : 320; c.height = Math.round(c.width * f.height / f.width) || 320; c.getContext('2d').drawImage(canvas, f.left * kx, f.top * ky, f.width * kx, f.height * ky, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82);
 }
 
 // ---------- finale ----------
@@ -124,13 +132,13 @@ async function countdown() { fwOn = 'count'; S.clock = 1439; toast('Almost midni
 function ending() {
   $('eT').textContent = LV.end; $('eP').textContent = LV.next; $('eF').hidden = S.lv !== '1231';
   if (!S || S.over) return; S.over = true; const stars = [true, S.stamps.length >= 10, S.late === 0], n = stars.filter(Boolean).length; mode = 'end'; show('end'); const star = o => `<svg class="${o ? '' : 'off'}" viewBox="0 0 24 24" fill="#d9430d"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z"/></svg>`;
-  $('st').innerHTML = stars.map(star).join(''); $('res').innerHTML = [['Tasks done', `${LV.steps.length} / ${LV.steps.length}`], ['Travel stamps', `${S.stamps.length} / ${LV.stamps}`], [LV.star3?.[0] || 'On time', LV.star3 ? (S.late ? `${S.late} ${LV.star3[2]}` : LV.star3[1]) : S.late ? 'Late ' + S.late + (S.late > 1 ? ' times' : ' time') : 'Always on time']].map(r => `<div>${r[0]}<b>${r[1]}</b></div>`).join('');
-  $('alb').replaceChildren(...S.album.slice(-6).map(p => { const f = document.createElement('figure'), i = new Image(); i.src = p.u; i.alt = p.n; f.append(i, p.n); return f; })); { const o = save.done[S.lv]; save.done[S.lv] = { stars: Math.max(n, o?.stars || 0), stamps: Math.max(S.stamps.length, o?.stamps || 0) }; } save.run = null; store(); $('eD').focus({ preventScroll: true }); $('end').scrollTop = 0;
+  $('st').innerHTML = stars.map(star).join(''); $('res').innerHTML = [['Tasks done', `${LV.steps.length} / ${LV.steps.length}`], ['Travel stamps', `${S.stamps.length} / ${LV.stamps}`], [LV.star3?.[0] || 'On time', LV.star3 ? (S.late ? `${S.late} ${LV.star3[2]}` : LV.star3[1]) : S.late ? 'Late ' + S.late + (S.late > 1 ? ' times' : ' time') : 'Always']].map(r => `<div>${r[0]}<b>${r[1]}</b></div>`).join('');
+  $('alb').replaceChildren(...S.album.slice(-6).map(p => { const f = document.createElement('figure'), i = new Image(); i.src = p.u; i.alt = p.n; f.append(i, p.n); return f; })); { const o = save.done[S.lv]; save.done[S.lv] = { stars: Math.max(n, o?.stars || 0), stamps: Math.max(S.stamps.length, o?.stamps || 0) }; } save.run = null; dayDone(S.lv, { save, S, DAYS, LEVELS, start }).focus({ preventScroll: true }); store(); $('end').scrollTop = 0;
 }
 
 // ---------- movement ----------
 function move(b, dt, wx, wz, speed, jump) {
-  const l = b.l, r = b === big ? .36 : .23, k = Math.min(1, dt * (b.ground ? 11 : 4)); b.vel.x += (wx * speed - b.vel.x) * k; b.vel.z += (wz * speed - b.vel.z) * k; if (Math.hypot(wx, wz) > .1) b.yaw = Math.atan2(wx, wz);
+  const l = b.l, r = b === big ? .36 : .23, going = Math.hypot(wx, wz) > .1, k = Math.min(1, dt * (b.ground ? (going ? 21 : 15) : 6)); if (going && b.ground && Math.hypot(b.vel.x, b.vel.z) < .3) { b.vel.x = wx * speed * .3; b.vel.z = wz * speed * .3; } /* the first frame already takes a step */ b.vel.x += (wx * speed - b.vel.x) * k; b.vel.z += (wz * speed - b.vel.z) * k; if (going) b.yaw = Math.atan2(wx, wz);
   if (jump && b.ground) { b.vel.y = b === big ? 5.3 : 6.75; b.ground = false; A.play('jump'); } b.vel.y -= 14.5 * dt;
   const ox = l.x, oz = l.z; l.x += b.vel.x * dt; l.z += b.vel.z * dt; let inside = false; for (const [a, c, d, e] of zone.rects) if (l.x > a + r && l.x < c - r && l.z > d + r && l.z < e - r) inside = true;
   if (!inside) { const f = (x, z) => zone.rects.some(([a, c, d, e]) => x > a + r && x < c - r && z > d + r && z < e - r); if (f(l.x, oz)) l.z = oz; else if (f(ox, l.z)) l.x = ox; else { l.x = ox; l.z = oz; } }
@@ -143,24 +151,36 @@ function follow(dt) {
   const b = fol, dx = act.l.x - b.l.x, dz = act.l.z - b.l.z, d = Math.hypot(dx, dz), gap = 1.35; b.blocked = Math.max(0, (b.blocked || 0) - dt); if (d > 15) { b.l.copy(act.l); b.l.x -= Math.sin(act.yaw); b.l.z -= Math.cos(act.yaw); return; }
   const go = d > gap + (b.going ? 0 : .7); b.going = go; const sp = go ? clamp((d - gap) * 3.2, 1.2, inp.run ? 10 : 7.4) : 0; move(b, dt, go ? dx / d : 0, go ? dz / d : 0, sp, go && b.blocked > 0 && b.ground && Math.random() < .1); if (!go && b.idle > .6) b.yaw = Math.atan2(dx, dz);
 }
-function swap() { if (mode !== 'play') return;[act, fol] = [fol, act]; act.wave = .7; A.play('ui'); toast(act === big ? 'Big Bear: runs faster' : 'Middle Bear: jumps higher', 1500); }
+function swap() { if (mode !== 'play') return;[act, fol] = [fol, act]; act.wave = .7; A.play('ui'); guides.done('swap'); toast(act === big ? 'Big Bear: runs faster' : 'Middle Bear: jumps higher', 1500); }
 function greet() { if (mode !== 'play') return; act.wave = 1.4; A.play('growl', act === big ? 1 : 2); setTimeout(() => { fol.wave = 1.2; A.play('growl', fol === big ? 1 : 2); }, 420); }
 
 // ---------- camera ----------
-function camOk(p) { const x = p.x - off.x, z = p.z - off.z; if (zone.camOk) return zone.camOk(x, p.y, z); if (zone.id === 'hsr') return z < 6.6 && z > -4.4 && p.y < 5.6; if (zone.id === 'hotel') return z > -6.6 && Math.abs(x) < 28.5 && (z < 6.8 || (z < 18.3 && x > -12.4 && x < 20.4 && p.y < 5.5)); if (zone.id === 'lounge') return Math.abs(x) < 16.6 && z < 7.6 && z > -7.6 && p.y < 4.9; if (zone.id === 'boat') return !(x < -5.6 && p.y > 6.2) && x > -16.4 && (Math.abs(z) < 4.1 || p.y > zone.floor + 1.5); if (zone.id === 'icon' && z > 15.5) return p.y < 6.5 && z < 43.4 && x > -29.5 && x < 79.5; if (zone.id === 'palace') return Math.abs(x) < 37 && z < 29 && z > -31 && !(x > 12.5 && x < 35.5 && z < 14.5 && z > -27); if (zone.id === 'watpho') return Math.abs(x) < 33.4 && z > -11.6 && z < 12.7 && !(z < 2 && z > -5.3 && x > -23 && x < 26); if (zone.id === 'tien') return z < 17 && x > -59 && x < 11; if (zone.id === 'dinner') return z < 11 && (z < 3.6 || p.y < 6.2) && x > 10 && x < 38; if (zone.id === 'arun') return z < 26 && Math.abs(x) < 44; if (zone.id === 'massage') return Math.abs(x) < 5.8 && Math.abs(z) < 4.8 && p.y < 3.6; return z < 17 || p.y > 30; }
-function camGoal(o) { const h = 1.0 + .55 * act.scale, f = tmp.set(act.root.position.x, act.root.position.y + h, act.root.position.z); let d = camD; const e = clamp(camPit, -.25, 1.15); for (; d > .9; d -= .2) { o.set(f.x + Math.sin(camYaw) * Math.cos(e) * d, f.y + Math.sin(e) * d, f.z + Math.cos(camYaw) * Math.cos(e) * d); if (camOk(o) && o.y > act.root.position.y - act.l.y + (zone.floor || 0) + .25) break; } return f; }
-const look = new V3(), goal = new V3(); function snapCam() { const f = camGoal(camP); look.copy(f); camera.position.copy(camP); camera.lookAt(look); }
+function camOk(p) { const x = p.x - off.x, z = p.z - off.z; if (zone.camOk) return zone.camOk(x, p.y, z); if (zone.id === 'deck') return x < -2.35 && (p.y < 3.85 || x < -13) && Math.abs(z) < 5; if (zone.id === 'hsr') return z < 6.6 && z > -4.4 && p.y < 5.6; if (zone.id === 'hotel') return z > -6.6 && Math.abs(x) < 28.5 && (z < 6.8 || (z < 18.3 && x > -12.4 && x < 20.4 && p.y < 5.5)); if (zone.id === 'lounge') return Math.abs(x) < 16.6 && z < 7.6 && z > -7.6 && p.y < 4.9; if (zone.id === 'boat') return !(x < -5.6 && p.y > 6.2) && x > -16.4 && (Math.abs(z) < 4.1 || p.y > zone.floor + 1.5); if (zone.id === 'icon' && z > 15.5) return p.y < 6.5 && z < 43.4 && x > -29.5 && x < 79.5; if (zone.id === 'palace') return Math.abs(x) < 37 && z < 29 && z > -31 && !(x > 12.5 && x < 35.5 && z < 14.5 && z > -27); if (zone.id === 'watpho') return Math.abs(x) < 33.4 && z > -11.6 && z < 12.7 && !(z < 2 && z > -5.3 && x > -23 && x < 26); if (zone.id === 'tien') return z < 17 && x > -59 && x < 11; if (zone.id === 'dinner') return z < 11 && (z < 3.6 || p.y < 6.2) && x > 10 && x < 38; if (zone.id === 'arun') return z < 26 && Math.abs(x) < 44; if (zone.id === 'massage') return Math.abs(x) < 5.8 && Math.abs(z) < 4.8 && p.y < 3.6; return z < 17 || p.y > 30; }
+// The lens orbits a smoothed point above the bear. Turning is applied at once; only distance and lift are eased, so a finger never waits for the picture.
+const look = new V3(), goal = new V3(), camLast = new V3(), camFrom = new V3(), co = new V3(), shift = new V3(), aimP = new V3(); let camR = 4.6, camSide = 0, camLift = 0, camMix = 0, spin = 0;
+const pivot = o => { const p = act.root.position; return o.set(p.x, p.y + 1 + .55 * act.scale + (view.w < view.h ? .22 : 0), p.z); };
+const orbit = (o, f, e, d) => o.set(f.x + Math.sin(camYaw) * Math.cos(e) * d, f.y + Math.sin(e) * d, f.z + Math.cos(camYaw) * Math.cos(e) * d);
+const lensOk = o => o.y > act.root.position.y - act.l.y + (zone.floor || 0) + .25 && camOk(o);
+function reach(f, e) { const max = camD * (view.w < view.h ? 1.1 : 1); let ok = 0; for (let d = .7; d <= max + .01; d += .2) { if (!lensOk(orbit(co, f, e, d))) break; ok = d; } if (ok < .9) for (let d = max; d > .9; d -= .2) if (lensOk(orbit(co, f, e, d))) return d; return ok || .9; }
+function frameCam(f, dt) { // dt < 0: no easing
+  const e0 = clamp(camPit, -.25, 1.15); let best = reach(f, e0), up = 0; if (best < 2.2) for (let k = .2; k <= .7 && best < 2.2; k += .15) { const r = reach(f, Math.min(1.3, e0 + k)); if (r > best + .25) { best = r; up = k; } } // in a corner the camera rises instead of pressing into the fur
+  if (dt < 0) { camLift = up; camR = best; } else { camLift += (up - camLift) * (1 - Math.exp(-dt * (up > camLift ? 6 : 1.6))); const e = Math.min(1.3, e0 + camLift); best = reach(f, e); camR += (best - camR) * (1 - Math.exp(-dt * (best < camR ? 18 : 2.6))); }
+  const e = Math.min(1.3, e0 + camLift); orbit(camP, f, e, camR); for (let i = 0; i < 12 && camR > .9 && !lensOk(camP); i++) { camR -= .15; orbit(camP, f, e, camR); }
+  const near = clamp((2.2 - camR) / 1, 0, 1) * act.scale * .85, tight = !lensOk(camP); let want = 0; if (near) for (const s of [camSide < 0 ? -1 : 1, camSide < 0 ? 1 : -1]) if (tight || lensOk(co.set(camP.x + Math.cos(camYaw) * near * s, camP.y + near * .3, camP.z - Math.sin(camYaw) * near * s))) { want = near * s; break; } // very close: look past the shoulder, not at the hat
+  camSide += (want - camSide) * (dt < 0 ? 1 : 1 - Math.exp(-dt * 7)); shift.set(Math.cos(camYaw) * camSide, Math.abs(camSide) * .3, -Math.sin(camYaw) * camSide); if (lensOk(co.copy(camP).add(shift)) || tight) camP.copy(co); else shift.set(0, 0, 0);
+}
+function snapCam() { pivot(look); frameCam(look, -1); camLast.copy(camP); camMix = 0; camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); }
 let lookT = -9; // last time the player turned the camera by hand
 function autoCam(dt) { // swing in behind the bear while it moves; walking toward the lens leaves the view alone
-  if (st.auto === false || mode !== 'play' || ptr.size || T - lookT < 1.1) return; const v = Math.hypot(act.vel.x, act.vel.z); if (v < .6) return;
+  if (st.auto === false || mode !== 'play' || ptr.size || T - lookT < 1.3) return; const ease = Math.min(1, (T - lookT - 1.3) / .9); dt *= ease; const v = Math.hypot(act.vel.x, act.vel.z); if (v < .6) return;
   let d = Math.atan2(act.vel.x, act.vel.z) + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const k = Math.min(1, v / 5);
   camYaw += Math.sin(Math.abs(d) > 2.6 ? 0 : d) * dt * (1.1 + 1.1 * k); camPit += (.2 - camPit) * Math.min(1, dt * 1.4 * k);
 }
 function cam(dt) {
-  autoCam(dt);
+  if (spin) { if (!ptr.size) camYaw += spin * dt; spin *= Math.exp(-dt * 9); if (Math.abs(spin) < .03) spin = 0; } autoCam(dt);
   if (mode === 'photo') { const h = act === big ? 1.62 : 1.05; act.root.visible = false; fol.root.visible = false; camera.position.set(act.root.position.x, act.root.position.y + h, act.root.position.z); const p = clamp(-camPit, -.6, 1.2); camera.rotation.order = 'YXZ'; camera.rotation.set(p, camYaw, 0); }
-  else { const f = camGoal(goal), k = 1 - Math.exp(-dt * 12); camP.lerp(goal, k); look.lerp(f, 1 - Math.exp(-dt * 16)); camera.position.copy(camP); camera.lookAt(look); }
-  const w = innerWidth < innerHeight ? 14 : 0, g = (mode === 'photo' ? fov : 52 + Math.hypot(act.vel.x, act.vel.z) * .6) + w; if (Math.abs(camera.fov - g) > .05) { camera.fov += (g - camera.fov) * Math.min(1, dt * 8); camera.updateProjectionMatrix(); }
+  else { if (camLast.distanceToSquared(camP) > 1e-4) { camFrom.copy(camP); camMix = 1; } /* another camera was here: glide over */ pivot(goal); { const k = 1 - Math.exp(-dt * 16); look.x += (goal.x - look.x) * k; look.z += (goal.z - look.z) * k; look.y += (goal.y - look.y) * (1 - Math.exp(-dt * 9)); } frameCam(look, dt); if (camMix > 0) { camMix = Math.max(0, camMix - dt * 2.4); camP.lerp(camFrom, camMix * camMix * (3 - 2 * camMix)); } camLast.copy(camP); camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); for (const b of [act, fol]) { const q = b.root.position, h = 1.5 * b.scale + .15, y = clamp(camP.y, q.y, q.y + h); b.root.visible = Math.hypot(camP.x - q.x, camP.y - y, camP.z - q.z) > .5 * b.scale + .2; } } // a bear that would fill the lens steps out of the picture
+  const w = innerWidth < innerHeight ? 14 : 0, g = (mode === 'photo' ? fov : 52 + (calm.matches ? 0 : Math.hypot(act.vel.x, act.vel.z) * .6)) + w; if (Math.abs(camera.fov - g) > .05) { camera.fov += (g - camera.fov) * Math.min(1, dt * 8); camera.updateProjectionMatrix(); }
 }
 
 // ---------- what a day's own mechanic can use: zone.play(dt, api) returns true when it handled the frame ----------
@@ -171,12 +191,12 @@ const api = {
   target: () => mode === 'play' && step ? targetPos() : null,
   THREE, get S() { return S; }, get step() { return step; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, get fol() { return fol; }, get big() { return big; }, get cub() { return cub; }, inp, camera, camP, look, touch, T: () => T, world: () => world,
   get yaw() { return camYaw; }, set yaw(v) { camYaw = v; }, get pitch() { return camPit; }, set pitch(v) { camPit = v; }, dragging: () => ptr.size > 0 || T - lookT < 1.1, off, st: save.set,
-  finish: () => finish(), walk: dt => walk(dt), toast, hud, place: () => place(), play: (k, a) => A.play(k, a), clamp, hhmm, marker: () => marker(), checkAim: () => checkAim(), stamp(s) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); store(); },
-  swap: () => { [act, fol] = [fol, act]; }, hint: s => { if ($('th').textContent !== s) $('th').textContent = s; }, clock: () => { $('clk').textContent = hhmm(S.clock); }, prompt(s) { const p = $('pr'); p.hidden = !s; if (s && p.textContent !== s) p.textContent = s; }, fade: (a, b, f) => fade(a, b, f), show,
+  finish: () => finish(), walk: dt => walk(dt), toast, hud, place: () => place(), play: (k, a) => A.play(k, a), clamp, hhmm, marker: () => marker(), way: (p, s) => { camera.updateMatrixWorld(); mark(camera, p, s); }, fast, view, checkAim: () => checkAim(), stamp(s) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); store(true); buzz(18); },
+  swap: () => { [act, fol] = [fol, act]; }, hint: s => { if ($('th').textContent !== s) $('th').textContent = s; }, clock: () => { clockUI(); }, prompt(s) { const p = $('pr'); p.hidden = !s; if (s && p.textContent !== s) p.textContent = s; }, fade: (a, b, f) => fade(a, b, f), show,
 };
 // ---------- driving the longtail boat ----------
 function drive(dt) {
-  const D = zone.drive, b = zone.boat, go = mode === 'play'; const th = go ? -inp.z : 0, st_ = go ? inp.x : 0; const top = inp.run ? 13 : 9.5; D.v += ((th > .1 ? top * th : th < -.1 ? -2.5 : 0) - D.v) * Math.min(1, dt * .9);
+  const D = zone.drive, b = zone.boat, go = mode === 'play'; const th = go ? -inp.z : 0, st_ = go ? inp.x : 0; const top = inp.run ? 13 : 9.5; D.v += ((th > .1 ? top * th : th < -.1 ? -2.5 : 0) - D.v) * Math.min(1, dt * 1.7);
   const dir = Math.atan2(canalZ(D.x + 3) - canalZ(D.x - 3), 6); D.yaw += (st_ * .95 * Math.min(1, .35 + Math.abs(D.v) / 7) + (st.auto === false ? 0 : (dir - D.yaw) * (st_ ? .25 : .9))) * dt; D.yaw = clamp(D.yaw, dir - .9, dir + .9); // the current nudges the bow downstream
   let wz = canalZ(D.x) + D.off; D.x = Math.max(-6, D.x + Math.cos(D.yaw) * D.v * dt); wz += Math.sin(D.yaw) * D.v * dt; D.off = wz - canalZ(D.x); D.bump = Math.max(0, D.bump - dt);
   if (Math.abs(D.off) > D.half) { D.off = Math.sign(D.off) * D.half; D.v *= Math.exp(-dt * 2.5); if (!D.bump && Math.abs(D.v) > 3) { D.bump = 1.2; A.play('boom', .15); toast('Mind the bank!', 1000); } }
@@ -189,8 +209,8 @@ function drive(dt) {
   S.clock = Math.max(S.clock, 870 + clamp(D.x / D.len, 0, 1) * 80);
   if (mode === 'photo') { const h = 1.7; act.root.visible = fol.root.visible = false; camera.position.set(act.root.position.x, act.root.position.y + h, act.root.position.z); camera.rotation.order = 'YXZ'; camera.rotation.set(clamp(-camPit, -.6, 1.2), camYaw, 0); }
   else { if (!ptr.size && T - lookT > 1.1) { let d = -Math.PI / 2 - D.yaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 2.4); camPit += (.24 - camPit) * Math.min(1, dt * 1.5); } const R = 11.5, e = clamp(camPit, .05, 1), f = tmp.set(D.x + c * 1.5, 1.5, 3100 + wz + s * 1.5); goal.set(f.x + Math.sin(camYaw) * Math.cos(e) * R, f.y + Math.sin(e) * R, f.z + Math.cos(camYaw) * Math.cos(e) * R); const k = 1 - Math.exp(-dt * 7); camP.lerp(goal, k); look.lerp(f, k); camera.position.copy(camP); camera.lookAt(look); }
-  $('pr').hidden = true; near = null; world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); $('clk').textContent = hhmm(S.clock);
-  const w = $('way'); w.hidden = mode !== 'play'; if (mode === 'play') { pv.set(D.x + 45, 2.6, 3100 + canalZ(D.x + 45)); camera.updateMatrixWorld(); pv.project(camera); w.style.left = clamp((pv.x + 1) / 2 * innerWidth, 40, innerWidth - 40) + 'px'; w.style.top = clamp((1 - pv.y) / 2 * innerHeight, innerHeight * .26, innerHeight * .6) + 'px'; const s = Math.max(0, Math.round(D.len - D.x)) + ' m'; if (w.textContent !== s) w.textContent = s; }
+  $('pr').hidden = true; near = null; world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); clockUI();
+  if (mode !== 'play') $('way').hidden = true; else { pv.set(D.x + 45, 2.6, 3100 + canalZ(D.x + 45)); camera.updateMatrixWorld(); mark(camera, pv, Math.max(0, Math.round(D.len - D.x)) + ' m'); }
   if (D.x >= D.len && mode === 'play') { toast(`Lotus flowers: ${D.got} / ${zone.lotus.length}`); finish(); }
 }
 // ---------- massage: breathe out when the ring closes ----------
@@ -200,12 +220,13 @@ function breathe() { const q = spaS; if (!q || q.wait > 0) return; const e = Mat
 function spaTick(dt) {
   const q = spaS; big.animate(dt, T); cub.animate(dt, T); const t = zone.npc.therapist.p; world.update(dt, T, act.root.position); for (const p of [zone.npc.therapist, zone.helper]) { p.p.armL.rotation.x = -1.2 + Math.sin(T * 2.2) * .22; p.p.armR.rotation.x = -1.2 + Math.sin(T * 2.2 + 1.5) * .22; p.p.head.rotation.x = .35; }
   const a = Math.sin(T * .12) * .25; camera.position.set(Math.sin(a) * 3.6, 2.5, 4100 + 1.9); camera.lookAt(0, .35, 4100 - 1.9); if (Math.abs(camera.fov - 50) > .1) { camera.fov = 50 + (innerWidth < innerHeight ? 14 : 0); camera.updateProjectionMatrix(); }
-  if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0 && q.n >= 6) { spaS = null; big.lie(false); cub.lie(false); $('keys').hidden = $('pad').hidden = false; S.clock = 1260; mode = 'cut'; toast(`Relaxed ${q.good} breaths out of 6`); show('hud'); setTimeout(finish, 1200); return; } }
-  else { q.k += dt / q.dur; if (q.k > 1.25) breathe(); } $('ring').style.transform = `scale(${q.wait > 0 ? 2.6 : 1 + (1 - q.k) * 1.6})`; $('ring').style.opacity = q.wait > 0 ? 0 : 1; $('spN').textContent = `${Math.min(6, q.n + (q.wait > 0 ? 0 : 1))} / 6`; world.setTime(S.clock / 60); $('clk').textContent = hhmm(S.clock);
+  if (q.wait > 0) { q.wait -= dt; if (q.wait <= 0 && q.n >= 6) { spaS = null; big.lie(false); cub.lie(false); $('keys').hidden = $('pad').hidden = false; S.clock = 1260; mode = 'cut'; toast(`Relaxed ${q.good} breaths out of 6`); show('hud'); setTimeout(finish, 800); return; } }
+  else { q.k += dt / q.dur; if (q.k > 1.25) breathe(); } $('ring').style.transform = `scale(${q.wait > 0 ? 2.6 : 1 + (1 - q.k) * 1.6})`; $('ring').style.opacity = q.wait > 0 ? 0 : 1; $('spN').textContent = `${Math.min(6, q.n + (q.wait > 0 ? 0 : 1))} / 6`; world.setTime(S.clock / 60); clockUI();
 }
 
 // ---------- main loop ----------
-let last = 0, slow = 0, cnt = 0; const pv = new V3();
+let last = 0, beat = 0, hudC = null; const pv = new V3(), guides = guide({ save, store, toast });
+const RATE = { hsr: .16, lounge: .55, hotel: .5, icon: .42, pier: .5 }, CAPT = { hsr: 370, lounge: 612, hotel: 1015, icon: 1138, pier: 1238 };
 function tick(dt) {
   A.special(mode === 'bite' ? 'cook' : S && mode !== 'menu' && mode !== 'end' ? zone?.guard?.on ? 'guard' : zone?.flip?.on ? 'sneak' : fwOn === true && zone?.id === 'boat' ? 'party' : step?.id === 'whale' ? 'whale' : null : null);
   T += dt; bonus?.dress(!zone?.dive && mode !== 'spa' && !big.lying); if (mode === 'pause' || !$('setup').hidden && S) return; const live = mode === 'play' || mode === 'photo' || mode === 'talk';
@@ -214,30 +235,32 @@ function tick(dt) {
   if (mode === 'menu') { world.update(dt, T, big.root.position); big.animate(dt, T); cub.animate(dt, T); const a = Math.sin(T * .07) * .16, port = innerWidth < innerHeight; camera.position.set(262.6 + Math.sin(a) * 6 + (port ? 0 : -.9), 1.35, 3.4 + (port ? 1.6 : 0)); camera.lookAt(port ? 263.4 : 261.9, port ? 1.6 : 1.75, -4); return; }
   if (!S || !step) return;
   if (zone.id === 'boat') { const b = world.boat.position, lim = S.step < 11 ? 262 : S.step === 11 ? 330 : 415, sp = b.x < lim ? 5.2 * Math.min(1, (lim - b.x) / 12 + .06) : 0; b.x += sp * dt; b.z += (-62 - b.z) * Math.min(1, dt * .07); b.y = Math.sin(T * .8) * .05; if (!fwOn) S.clock = Math.max(S.clock, Math.min(1430, 1245 + (b.x - 128) / 287 * 185)); setOff(); if (step.photo === 'fire' && !fwOn && live) countdown(); }
-  else if (live && mode !== 'talk') S.clock = Math.min(S.clock + dt * ({ hsr: .16, lounge: .55, hotel: .5, icon: .42, pier: .5 }[zone.id] || zone.rate || .4), { hsr: 370, lounge: 612, hotel: 1015, icon: 1138, pier: 1238 }[zone.id] || zone.capT || 1439);
+  else if (live && mode !== 'talk') S.clock = Math.min(S.clock + dt * (RATE[zone.id] || zone.rate || .4), CAPT[zone.id] || zone.capT || 1439);
   if (fwOn === true && T > nextFw) { nextFw = T + rnd(.22, .75); const n = rnd() > .8 ? 3 : 1; for (let i = 0; i < n; i++) world.fire.launch({ x: world.boat.position.x + rnd(-75, 85), z: rnd(-175, -120) }, () => { boomAt = T; A.play('boom', rnd(.5, 1)); }); A.play('launch'); }
+  if (mode === 'play') { const f = zone.flip?.on || zone.guard?.on; guides.tick(dt, { step, S, near, dist: wayD, moving: Math.hypot(inp.x, inp.z) > .15, run: inp.run, dive: !!zone.sea, busy: f || step.stop || step.glow, solo: !!zone.drive }); const c = (zone.drive || step.zone === 'safari' && step.id !== 'jeep' ? 'ride' : '') + (step.photo ? ' snap' : ''); if (c !== hudC) { $('hud').classList.remove('ride', 'snap'); for (const k of c.split(' ')) if (k) $('hud').classList.add(k); hudC = c; } }
   if (mode === 'spa') return spaTick(dt); if (zone.drive) return drive(dt); if (zone.play && zone.play(dt, api)) { world.stir = .5; return; } // a day's own mechanic may move anything: shadows every frame
   walk(dt);
 }
 function walk(dt) {
   let x = 0, z = 0; if (mode === 'play') { const s = Math.sin(camYaw), c = Math.cos(camYaw), m = Math.min(1, Math.hypot(inp.x, inp.z)); if (m > .08) { const n = Math.hypot(inp.x, inp.z); x = (inp.x * c + inp.z * s) / n * m; z = (-inp.x * s + inp.z * c) / n * m; } }
-  const run = inp.run || (touch && Math.hypot(inp.x, inp.z) > .92); move(act, dt, x, z, act === big ? (inp.run ? 8.8 : run ? 6.4 : 3.7) : (inp.run ? 7.6 : run ? 5.6 : 3.4), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); bonus?.tick(dt); big.animate(dt, T); cub.animate(dt, T);
-  for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(); break; } }
+  const push = touch ? clamp((Math.hypot(inp.x, inp.z) - .72) / .28, 0, 1) : 0; /* the last quarter of the stick goes from walk to jog */ move(act, dt, x, z, act === big ? (inp.run ? 8.8 : 3.7 + 2.7 * push) : (inp.run ? 7.6 : 3.4 + 2.2 * push), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); { const d = act.yaw - act.root.rotation.y; act.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); } bonus?.tick(dt); big.animate(dt, T); cub.animate(dt, T);
+  for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(true); buzz(18); break; } }
   near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
-  cam(dt); world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); marker(); $('clk').textContent = hhmm(S.clock);
+  cam(dt); world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); marker(); clockUI();
 }
-function marker() {
-  const w = $('way'), t = mode === 'play' && (step.photo ? (aim(step.photo) ? { at: aim(step.photo)[1], n: aim(step.photo)[0] } : null) : targetPos()); if (!t || (t.d !== undefined && t.d < 2.7)) { w.hidden = true; return; } w.hidden = false; camera.updateMatrixWorld();
-  if (t.at) pv.copy(t.at); else pv.set(t.p[0], t.p[1] + 2.5, t.p[2]).add(off); pv.project(camera); let x = pv.x, y = pv.y; if (pv.z > 1) { x = -x; y = -.6; const m = Math.max(Math.abs(x), .001); x = x / m * .9; } const W = innerWidth, H = innerHeight; w.style.left = clamp((x + 1) / 2 * W, 40, W - 40) + 'px'; w.style.top = clamp((1 - y) / 2 * H, H * .26, H * .7) + 'px'; const s = t.n || Math.round(t.d) + ' m'; if (w.textContent !== s) w.textContent = s;
+let wayD = 1e9; function marker() {
+  const at = step.photo && aim(step.photo), t = mode !== 'play' ? null : step.photo ? (at ? { at: at[1], n: at[0], d: Math.hypot(at[1].x - act.root.position.x, at[1].z - act.root.position.z) } : null) : targetPos(); wayD = t ? t.d : 1e9; if (!t || (!t.at && t.d < 2.7)) { $('way').hidden = true; return; }
+  if (t.at) pv.copy(t.at); else pv.set(t.p[0], t.p[1] + 2.5, t.p[2]).add(off); camera.updateMatrixWorld(); mark(camera, pv, (t.n ? t.n + '\n' : '') + Math.round(t.d) + ' m');
 }
 function frame(ms) {
-  requestAnimationFrame(frame); const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold) return; tick(dt); render(); if (capture) { const f = capture; capture = null; f(grab()); }
-  if (save.set.q === 'auto' && mode === 'play' && raw < .4) { slow += raw; if (++cnt === 90) { if (slow / 90 > 1 / 34 && autoLvl > 0) { autoLvl--; applyQuality(); } cnt = 0; slow = 0; } }
+  requestAnimationFrame(frame); pace.beat((ms - beat) / 1000 || 0); beat = ms; if (pace.skip(ms)) return;
+  const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold || lost) return; tick(dt); if (hold) return; render(); if (capture) { const f = capture; capture = null; f(grab()); }
+  if (mode === 'play' || mode === 'bite') pace.frame(raw, act.idle > .3 || mode === 'bite');
 }
 
 // ---------- input ----------
 const keys = {}; const upd = () => { inp.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); inp.z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); inp.run = !!(keys.ShiftLeft || keys.ShiftRight || sprint); };
-let sprint = false; const setRun = on => { sprint = on; $('bR').setAttribute('aria-pressed', on); upd2(); }, upd2 = () => { inp.run = !!(keys.ShiftLeft || keys.ShiftRight || sprint); };
+let sprint = false; const setRun = on => { sprint = on; $('bR').setAttribute('aria-pressed', on); upd2(); if (on) guides.done('run'); }, upd2 = () => { inp.run = !!(keys.ShiftLeft || keys.ShiftRight || sprint); };
 addEventListener('keydown', e => {
   if (e.target.matches?.('input,select')) return; if (['menu', 'end', 'load'].includes(mode)) { if (e.code === 'Escape' && !$('days').hidden) go('menu'); return; } if (/Arrow|Space/.test(e.code) && mode !== 'pause') e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; upd(); if (mode === 'bite') { bites.key(e.code, true); return; }
   if (mode === 'spa') { if (['Space', 'KeyE', 'Enter'].includes(e.code)) breathe(); return; }
@@ -245,22 +268,38 @@ addEventListener('keydown', e => {
   ({ Space: () => inp.jump = true, KeyE: interact, KeyQ: swap, KeyF: () => photo(true), KeyB: greet, KeyR: () => setRun(!sprint), Escape: () => mode === 'pause' ? resume() : pause(), KeyP: () => mode === 'pause' ? resume() : pause() })[e.code]?.();
 }); addEventListener('keyup', e => { delete keys[e.code]; upd(); if (mode === 'bite') bites.key(e.code, false); }); addEventListener('blur', () => { if (matchMedia('(pointer: coarse)').matches) return; /* phone browsers lose focus for a moment during a swipe: that is no reason to stop */ for (const k in keys) delete keys[k]; upd(); setTimeout(() => { if (mode === 'play' && S && !document.hasFocus()) pause(); }, 400); });
 // really leaving the page always pauses; a finger that was down is forgotten
-document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(() => { if (!document.hidden) return; stickId = null; ptr.clear(); inp.x = inp.z = 0; nub.style.transform = ''; if (mode === 'play' && S) pause(); }, 700); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(() => { if (!document.hidden) return; letGo(); ptr.clear(); if (mode === 'play' && S) pause(); }, 700); });
 document.addEventListener('visibilitychange', () => A.suspend(document.hidden));
 for (const k of ['touchstart', 'touchmove']) document.addEventListener(k, e => { if (e.cancelable && !$('hud').hidden && $('pause').hidden && (k === 'touchmove' || e.target === canvas || e.target.closest?.('#pad') && !e.target.closest('button'))) e.preventDefault(); }, { passive: false }); // no long-press menus or page swipes while steering
-const ptr = new Map(); let stickId = null, pinch = 0; const stick = $('stick'), nub = stick.firstElementChild;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && mode === 'play' && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .4 && stickId === null) { stickId = e.pointerId; stickMove(e); return; } ptr.set(e.pointerId, [e.clientX, e.clientY]); });
-function stickMove(e) { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.x - r.width / 2) / 52, y = (e.clientY - r.y - r.height / 2) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } inp.x = x; inp.z = y; nub.style.transform = `translate(${x * 38}px,${y * 38}px)`; }
-canvas.addEventListener('pointermove', e => { if (e.pointerId === stickId) return stickMove(e); const p = ptr.get(e.pointerId); if (!p) return; if (ptr.size === 2) { const o = [...ptr.entries()].find(q => q[0] !== e.pointerId)[1], d = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (pinch) zoom((pinch - d) * .01); pinch = d; } else { const k = .0052 * save.set.cam * (mode === 'photo' ? .6 * fov / 46 : 1); lookT = T; camYaw -= (e.clientX - p[0]) * k; camPit = clamp(camPit + (e.clientY - p[1]) * k * (save.set.inv ? -1 : 1), mode === 'photo' ? -1.2 : -.2, mode === 'photo' ? .6 : 1.1); } p[0] = e.clientX; p[1] = e.clientY; });
-const up = e => { if (e.pointerId === stickId) { stickId = null; inp.x = inp.z = 0; nub.style.transform = ''; } ptr.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+const ptr = new Map(); let stickId = null, pinch = 0, sx = 0, sy = 0, hx = 0, hy = 0, moveT = 0; const stick = $('stick'), nub = stick.firstElementChild, REACH = 54, DEAD = 7;
+// the stick appears where the thumb lands; its resting place is measured only when the screen changes, never while a finger moves
+const rest = () => { if (stick.offsetWidth) { hx = stick.offsetLeft + stick.offsetWidth / 2; hy = stick.offsetTop + stick.offsetHeight / 2; } }; new ResizeObserver(rest).observe($('pad'));
+function press(e) {
+  canvas.setPointerCapture(e.pointerId); if (mode === 'talk') return next();
+  if (e.pointerType !== 'mouse' && mode !== 'photo' && stickId === null && e.clientX < view.w * .45 && e.clientY > view.h * (view.w < view.h ? .38 : .25)) { stickId = e.pointerId; sx = e.clientX; sy = e.clientY; inp.x = inp.z = 0; if (!hx) rest(); stick.classList.add('on'); stick.style.transform = `translate3d(${sx - hx}px,${sy - hy}px,0)`; return; }
+  spin = 0; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+}
+canvas.addEventListener('pointerdown', press); $('fade').addEventListener('pointerdown', press); // a thumb that is already down when a scene opens just keeps steering
+function stickMove(e) {
+  let dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy); if (l > REACH * 1.3) { const k = 1 - REACH * 1.3 / l; sx += dx * k; sy += dy * k; dx -= dx * k; dy -= dy * k; l = REACH * 1.3; stick.style.transform = `translate3d(${sx - hx}px,${sy - hy}px,0)`; } // the base follows a thumb that wanders off
+  const m = clamp((l - DEAD) / (REACH - DEAD), 0, 1), k = l ? m / l : 0; inp.x = dx * k; inp.z = dy * k; const n = Math.min(1, 44 / (l || 1)); nub.style.transform = `translate3d(${dx * n}px,${dy * n}px,0)`;
+}
+const letGo = () => { stickId = null; inp.x = inp.z = 0; nub.style.transform = stick.style.transform = ''; stick.classList.remove('on'); };
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId === stickId) return stickMove(e); const p = ptr.get(e.pointerId); if (!p) return;
+  if (ptr.size === 2) { const o = [...ptr.entries()].find(q => q[0] !== e.pointerId)[1], d = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (pinch) zoom((pinch - d) * .01); pinch = d; spin = 0; }
+  else { const f = save.set.cam * (mode === 'photo' ? .6 * fov / 46 : 1), t = e.pointerType !== 'mouse', dx = e.clientX - p[0], d = -dx * (t ? .0078 : .0052) * f; lookT = T; camYaw += d; camPit = clamp(camPit + (e.clientY - p[1]) * (t ? .006 : .0052) * f * (save.set.inv ? -1 : 1), mode === 'photo' ? -1.2 : -.2, mode === 'photo' ? .6 : 1.1); const dt = Math.max(4, e.timeStamp - moveT); moveT = e.timeStamp; if (t && mode === 'play' && !calm.matches) spin += (clamp(d / dt * 1000, -6, 6) - spin) * .5; if (Math.abs(dx) > 6) guides.done('look'); }
+  p[0] = e.clientX; p[1] = e.clientY;
+});
+const up = e => { if (e.pointerId === stickId) letGo(); if (ptr.delete(e.pointerId) && e.timeStamp - moveT > 50) spin = 0; pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 const zoom = d => { if (mode === 'photo') zm = clamp(zm * (1 + d * .16), .35, 1.9); else camD = clamp(camD + d, 2.4, 8); }; canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.sign(e.deltaY) * .4); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const on = (i, f) => $(i).addEventListener('click', () => { A.initAudio(); A.play('ui'); f(); $(i).blur(); });
-on('pr', interact); on('bR', () => setRun(!sprint)); on('bQ', swap); on('bF', () => photo(true)); on('bB', greet); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); inp.jump = true; }); on('spa', breathe); on('pX', () => photo(false)); on('pS', shoot);
+on('pr', interact); on('bR', () => setRun(!sprint)); on('bQ', swap); on('bF', () => photo(true)); on('bB', greet); $('bJ').addEventListener('click', () => { inp.jump = true; }); for (const i of ['pr', 'bR', 'bQ', 'bF', 'bB', 'bJ', 'pX', 'pS', 'talk']) fast(i); fast('spa', 0); $('talk').addEventListener('contextmenu', e => e.preventDefault()); on('spa', breathe); on('pX', () => photo(false)); on('pS', shoot);
 
 // ---------- screens ----------
 function pause() { if (!['play', 'photo'].includes(mode)) return; photo(false); mode = 'pause'; back = 'play'; bonus?.menu($('wO')); $('pT').textContent = 'Paused'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = false; $('pR').textContent = 'Resume'; show('hud', 'pause'); $('pR').focus(); }
 function resume() { store(); if (back === 'menu') { mode = 'menu'; go('menu'); } else { mode = 'play'; show('hud'); } }
-function menuScene() { S = null; step = null; fwOn = false; $('cnt').hidden = true; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); act = big; fol = cub; world.lights.forEach((l, i) => { l.visible = i < 2; l.userData.a = [[260.4, 2.7, 4.4, 7.5], [265, 2.2, 3.4, 5]][i]; }); big.l.set(262.1, 0, 0); cub.l.set(263.35, 0, .25); for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.ground = true; b.root.visible = true; } big.yaw = .12; cub.yaw = -.18; place(); world.setTime(18.12, true); camera.fov = innerWidth < innerHeight ? 62 : 50; camera.updateProjectionMatrix(); }
+function menuScene() { S = null; step = null; fwOn = false; $('cnt').hidden = true; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); act = big; fol = cub; world.light([[260.4, 2.7, 4.4, 7.5], [265, 2.2, 3.4, 5]]); big.l.set(262.1, 0, 0); cub.l.set(263.35, 0, .25); for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.ground = true; b.root.visible = true; } big.yaw = .12; cub.yaw = -.18; place(); world.setTime(18.12, true); camera.fov = innerWidth < innerHeight ? 62 : 50; camera.updateProjectionMatrix(); }
 function go(s) { mode = 'menu'; show(s); if (s === 'menu') { $('mCont').hidden = !save.run; $('mNew').textContent = save.run ? 'Start over' : 'Start trip'; $('mNew').classList.toggle('alt', !!save.run); (save.run ? $('mCont') : $('mNew')).focus({ preventScroll: true }); } if (s === 'days') days(); }
 function days() { $('dl').innerHTML = DAYS.map(d => { const r = save.done[d.id]; return `<${d.open ? 'button' : 'div'} class="day ${d.open ? 'go' : 'lock'}" ${d.open ? `data-go="${d.id}"` : ''}><b>${d.d}</b><span><strong>${d.title}</strong><em>${d.place}</em>${d.plan.join('<br>')}<br><u>${d.open ? (r ? `Complete: ${r.stars} of 3 stars, ${r.stamps} / ${LEVELS[d.id]?.stamps} stamps` : 'Ready to play') : 'Coming soon'}</u></span></${d.open ? 'button' : 'div'}>`; }).join(''); $('dl').querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { A.initAudio(); setup(b.dataset.go, 'days'); }; }); }
 let setLv = 1231, setBack = 'days';
@@ -268,16 +307,26 @@ function setup(id, from) { // choose where in the day to begin, and how strict t
   setLv = id; setBack = from; const d = DAYS.find(q => q.id === id); if (from !== 'pause') mode = 'menu'; show('setup'); $('uT').textContent = `${d.d}  ${d.title}`; $('uR').checked = !!st.relax; $('uGl').hidden = id !== '0105'; $('uG').value = st.temper || 'normal'; $('uK').checked = st.keep !== false; $('uF').checked = st.bites !== false; const f = save.found?.[id]?.length || 0; $('uN').textContent = `${f} / ${LEVELS[id].stamps} found`;
   $('uL').replaceChildren(...LEVELS[id].chapters.map(([i, n, t, note], k) => { const b = document.createElement('button'); b.className = 'chap'; b.innerHTML = `<b>${t}</b><span><strong>${n}</strong>${note}</span>`; b.onclick = () => { A.initAudio(); A.play('ui'); start(false, id, i); }; return b; })); $('uL').firstChild.focus({ preventScroll: true });
 }
-const built = { 1231: true }; async function ensure(id) { // later days load their own scenes and models the first time they are opened
-  if (built[id]) return; for (const n of REG[id].needs || []) await ensure(n); const R = REG[id], t = $('f2').textContent, pct = p => { $('f2').textContent = `Loading this day  ${Math.min(99, Math.round(p / R.size * 100))}%`; }; pct(0);
-  const [build, g] = await Promise.all([R.build(), R.json ? loadGLB(R.json, pct) : null]); await wait(30); build(world, g?.scene); built[id] = true; world.bake(); world.reflect(Q.water); $('f2').textContent = t;
+// ---------- loading a day ----------
+const goodLine = () => { const c = navigator.connection; return !c || !(c.saveData || /2g|3g/.test(c.effectiveType || '')); }; // Safari does not say, so it counts as good
+const nextDay = id => DAYS.filter(d => d.open)[DAYS.filter(d => d.open).findIndex(d => d.id === String(id)) + 1]?.id;
+const fetchAhead = id => { if (id && goodLine()) D.ahead(String(id)); };
+const TIPS = ['Tip: Middle Bear jumps higher, Big Bear runs faster.', 'Tip: every day hides a few travel stamps.', 'Tip: wave at people. Some wave back.', 'Tip: photos fill the album at the end of the day.', 'Tip: you can start from any scene in Choose a day.'];
+function park() { S = null; step = null; fwOn = false; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); } // nothing of the old day may be on show while it is taken down
+async function ensure(id) { // the scenes of day id, built when it starts; the day before it makes room
+  id = String(id); const t = $('f2').textContent; let shown = -1; const slow = performance.now() + 700, pct = p => { const n = Math.min(99, Math.round(p * 100)); if (n !== shown && performance.now() > slow) { $('f2').textContent = `Loading this day  ${n}%`; shown = n; } if ($('f3').textContent === '' && performance.now() > slow) $('f3').textContent = TIPS[Math.random() * TIPS.length | 0]; };
+  for (;;) try { await D.open(id, pct, park); break; } catch (e) { console.warn(e); if (await outdated()) return new Promise(() => { }); if (e.broken || !await askRetry()) throw new Error('back to the menu'); }
+  $('f2').textContent = t; $('f3').textContent = ''; world.reflect(Q.water);
 }
+// a page left open over a release asks for files that have changed since: start afresh with the new version
+const outdated = async () => { if (!window.FILES) return false; try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.build === BUILD) return false; location.replace(location.pathname + '?v=' + v.build); return true; } catch { return false; } };
+const askRetry = () => new Promise(done => { const box = $('f4'), t = $('f2').textContent; $('f3').textContent = ''; $('f2').textContent = navigator.onLine === false ? 'You are offline. This day is not on your phone yet.' : 'The download stopped. Nothing is lost.'; box.hidden = false; const go = v => () => { box.hidden = true; $('f2').textContent = t; removeEventListener('online', yes); done(v); }, yes = go(true); $('f4y').onclick = yes; $('f4n').onclick = go(false); addEventListener('online', yes); });
 async function start(cont, id = 1231, at = 0) {
   bites.abort();
   if (mode === 'spa') { spaS = null; big.lie(false); cub.lie(false); } $('keys').hidden = $('pad').hidden = false;
   mode = 'cut'; const r = cont && save.run; if (r) id = save.run.lv || '1231'; id = String(id); LV = LEVELS[id]; useFood(id); const ch = LV.chapters.find(c => c[0] === at), kept = st.keep !== false ? [...(save.found?.[id] || [])] : [];
-  const f = { lv: id, step: at, clock: 0, stamps: kept, eaten: LV.steps.slice(0, at).flatMap(s => s.count || []), album: [], late: 0, over: false };
-  await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { await ensure(id); zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 415][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); mode = 'play'; if (!r) toast(touch ? 'Use the stick to move. The camera follows you.' : 'Use WASD to move. The camera follows you.', 4000);
+  const f = { v: 2, lv: id, step: at, clock: 0, stamps: kept, eaten: LV.steps.slice(0, at).flatMap(s => s.count || []), album: [], late: 0, over: false };
+  let failed = false; await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { try { await ensure(id); } catch (e) { failed = true; menuScene(); go('menu'); return; } zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; if (r) { const k = LV.steps.findIndex(s => s.id === r.sid); S.step = k >= 0 ? k : Math.min(S.step, LV.steps.length - 1); } /* the plan of a day may have changed since */ const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 415][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); if (failed) return; mode = 'play'; if (goodLine() && st.bites !== false && S.lv !== '1231') setTimeout(() => { if (!table) prefetch('bites.json').catch(() => { }); }, 6000);
 }
 on('mNew', () => start(false)); on('mCont', () => start(true)); on('mDays', () => go('days')); on('mSet', () => { bonus?.menu($('wO')); back = 'menu'; mode = 'menu'; $('pT').textContent = 'Settings'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = true; $('pR').textContent = 'Done'; show('pause'); }); document.querySelector('[data-back]').onclick = () => go('menu');
 on('bP', () => { if (stickId === null && !ptr.size) pause(); }); /* not while a thumb is steering or looking */ on('pR', resume); on('pN', () => start(false, S.lv)); on('pJ', () => setup(S.lv, 'pause')); on('pM', () => { menuScene(); go('menu'); }); on('eD', () => { menuScene(); go('days'); }); on('eN', () => setup(S.lv, 'end')); on('uB', () => { if (setBack === 'pause') { mode = 'pause'; back = 'play'; show('hud', 'pause'); } else { if (S) menuScene(); go('days'); } }); on('eF', () => { mode = 'play'; show('hud'); });
@@ -285,16 +334,22 @@ const st = save.set; for (const [i, k] of [['sM', 'music'], ['sS', 'sfx'], ['sC'
 
 // ---------- food games (bites.js) ----------
 let bites = null;
-const bitesHost = () => ({ world, scene, camera, big, cub, touch, play: (k, a) => A.play(k, a), show, fade, T: () => T, clock: () => S.clock, setMode: v => { mode = v; near = null; if (v === 'bite') $('pr').hidden = $('way').hidden = true; }, pixels: () => canvas.height, load: f => loadGLB(f, () => { }).then(g => g.scene) });
+let table = false; const bitesHost = () => ({ world, scene, camera, big, cub, touch, play: (k, a) => A.play(k, a), show, fade, T: () => T, clock: () => S.clock, setMode: v => { mode = v; near = null; if (v === 'bite') $('pr').hidden = $('way').hidden = true; }, pixels: () => canvas.height, load: f => fetchModel(f).then(openModel).then(g => { table = true; return g; }) });
 
 // ---------- boot ----------
-(async () => {
-  try {
-    const got = {}; const prog = () => { $('bar').style.width = Math.min(96, Object.values(got).reduce((a, b) => a + b, 0) / TOTAL * 100) + '%'; }; const load = f => loadGLB(f, n => { got[f] = n; prog(); });
-    const fonts = Promise.race([document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123').catch(() => { }), wait(3500)]);
-    const [kit, bears] = await Promise.all([load('kit.json'), load('bears.json'), fonts]); $('ltxt').textContent = 'Setting up Bangkok'; await wait(30);
-    world = new World(scene, renderer, kit.scene, camera); const sh = { wind: world.wind }; big = new Bear(bears.scene, 'A', .95, sh, 26); cub = new Bear(bears.scene, 'B', .40, sh, 26); for (const b of [big, cub]) { b.l = new V3(); scene.add(b.root); for (const f of b.furs) f.layers.set(1); }
-    act = big; fol = cub; bites = installBites(bitesHost()); bonus = installBonus({ scene, camera, renderer, api, save, store, big, cub, play: (k, a) => A.play(k, a), button: bonusButton, free: freeAt }); applyQuality(); menuScene(); tick(.016); render(); $('bar').style.width = '100%'; $('load').hidden = true; go('menu'); requestAnimationFrame(t => { last = t; frame(t); });
-    window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get bonus() { return bonus; }, freeAt, api, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
-  } catch (e) { console.error(e); $('ltxt').textContent = 'Could not load the game. Please refresh the page. (' + (e.message || e) + ')'; }
-})();
+async function boot() {
+  const got = {}, FIRST = { 'kit.json': 1685869, 'bears.json': 801747 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
+  const load = f => fetchModel(f, n => { got[f] = Math.min(n, FIRST[f]); bar(Object.values(got).reduce((a, b) => a + b, 0) / all * 80); });
+  const fonts = Promise.race([(window.FONT || Promise.resolve()).then(() => document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123')).catch(() => { }), wait(Math.max(300, 3000 - performance.now()))]);
+  let kit, bears; for (;;) try { [kit, bears] = await Promise.all([load('kit.json'), load('bears.json'), fonts]); break; } catch (e) { console.warn(e); await window.BOOT.again(navigator.onLine === false ? 'You are offline. Come back online and try again.' : 'The download stopped. Try again?'); }
+  $('ltxt').textContent = 'Packing the bags'; bar(84); await wait(0); kit = await openModel(kit); await slice(); bears = await openModel(bears); bar(88); await wait(0);
+  world = new World(scene, renderer, kit, camera); for (const f of world.make()) { f(); await slice(); } bar(94); await wait(0);
+  const sh = { wind: world.wind }; big = new Bear(bears, 'A', .95, sh, 26); await slice(); cub = new Bear(bears, 'B', .40, sh, 26); for (const b of [big, cub]) { b.l = new V3(); scene.add(b.root); world.skins.push(b.skin.material); }
+  act = big; fol = cub; bites = installBites(bitesHost()); installLife(world, big, cub); bonus = installBonus({ scene, camera, renderer, api, save, store, big, cub, play: (k, a) => A.play(k, a), button: bonusButton, free: freeAt }); D.installDays(world, big, cub); applyQuality(); menuScene(); tick(.016); bar(97); await wait(0); await prepare(); render(); bar(100); $('load').hidden = true; go('menu'); window.BOOT.done(); requestAnimationFrame(t => { last = t; frame(t); });
+  window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get bonus() { return bonus; }, freeAt, api, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
+  if (sessionStorage.getItem('carry-on')) { sessionStorage.removeItem('carry-on'); if (save.run) start(true); addEventListener('pointerdown', () => A.initAudio(), { once: true }); } // back from a lost picture
+  setTimeout(() => { if (mode !== 'menu') return; const id = save.run?.lv || DAYS.find(d => d.open && !save.done[d.id])?.id; fetchAhead(id === '1231' ? '0101' : id); }, 2500);
+}
+// The phone took the graphics memory away: three.js cannot rebuild everything, a fresh page can.
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; if (S && !S.over) { save.run = { ...S, v: 2 }; store(); } const go = () => { try { sessionStorage.setItem('carry-on', '1'); } catch { } location.reload(); }; $('lostB').onclick = go; $('lost').hidden = false; $('lostB').focus({ preventScroll: true }); });
+boot().catch(e => { console.error(e); window.BOOT?.stop('Could not start the game. (' + (e.message || e) + ')'); });

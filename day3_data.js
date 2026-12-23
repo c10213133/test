@@ -2,10 +2,10 @@
 const T = (h, m = 0) => h * 60 + m;
 export const LEVEL = {
   stamps: 14, day: 'Day 3', intro: '8:20 AM, a safari morning', end: 'Level 3 complete', next: 'Next stop, Day 4: a floating market and the old city of Ayutthaya.',
-  star3: ['Gentle driving', 'Every animal happy', 'gentle reminders'],
+  star3: ['Gentle driving', 'All calm', 'gentle reminders'],
   steps: [
     { id: 'jeep', zone: 'safari', at: T(8, 20), task: 'Meet the safari ranger', hint: 'At the thatched hut by the track', target: 'ranger' },
-    { id: 'giraffe', zone: 'safari', task: 'Photograph the giraffes', hint: 'Follow the track. Press the camera when you are close', photo: 'giraffe' },
+    { id: 'giraffe', zone: 'safari', task: 'Photograph the giraffes', hint: 'Follow the track. {photo} when you are close', photo: 'giraffe' },
     { id: 'rhino', zone: 'safari', task: 'Photograph the rhinos', hint: 'They like the mud pool', photo: 'rhino' },
     { id: 'lion', zone: 'safari', task: 'Photograph the lions', hint: 'Asleep on the big warm rock', photo: 'lion' },
     { id: 'home', zone: 'safari', task: 'Drive back to the ranger', hint: 'Slow down for anyone crossing', drive: true },

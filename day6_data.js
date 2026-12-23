@@ -6,7 +6,7 @@ const S8 = [
   ...MORNING.steps,
   { id: 'lunch8', zone: 'deck8', at: T(11, 30), task: 'Have lunch on board', hint: 'The table is under the canopy', target: 'taste', count: ['l_curry', 'l_rice', 'l_melon'] },
   { id: 'rinse8', zone: 'deck8', task: 'Rinse the dive gear', hint: 'Fresh water is in the tub at the stern', target: 'taste', count: ['r_masks', 'r_fins', 'r_tanks'] },
-  { id: 'lastsea', zone: 'deck8', task: 'Photograph the last island', hint: 'Look over the rail, line it up and shoot', photo: 'island8' },
+  { id: 'lastsea', zone: 'deck8', task: 'Photograph the last island', hint: 'Look over the rail. {photo}, line it up and shoot', photo: 'island8' },
   { id: 'guide8', zone: 'pier8', at: T(14), task: 'Get the log book stamped', hint: 'The dive guide is at the table', target: 'guide8' },
   { id: 'crew8', zone: 'pier8', task: 'Say goodbye to the crew', hint: 'Captain, cook and deckhand', target: 'taste', count: ['c_captain', 'c_cook', 'c_mate'] },
   { id: 'van8', zone: 'pier8', task: 'Get in the van to Phuket', hint: 'It waits at the end of the pier', target: 'van8', prompt: 'Ride to Phuket', by: T(14, 50) },
@@ -52,6 +52,6 @@ export const FOOD6 = {
   d_fish: ['grilled fish', 'Middle Bear: "Crispy tail! Mine!"'], d_prawns: ['grilled prawns', 'Big Bear: "Worth getting sticky for."'], d_salad: ['papaya salad', 'Middle Bear: "Hot! Hot! Again!"'],
   b_fruit: ['fruit plate', 'Middle Bear: "Breakfast in four colours."'], b_egg: ['eggs and toast', 'Big Bear: "No boat to catch. Another egg?"'], b_coffee: ['iced milk coffee', 'Big Bear: "Now I am awake. Almost."'],
   z_shade: ['shade', 'Big Bear: "This is my favourite kind of dark."'], z_breeze: ['breeze', 'Middle Bear: "It came all the way from the sea."'], z_book: ['book', 'Big Bear reads one page. Twice.'],
-  q_coconut: ['coconut', 'Middle Bear: "I floated here. Look, no legs!"'], q_melon: ['watermelon', 'Big Bear: "Red hands. No regrets."'], q_sunset: ['sunset cooler', 'Big Bear: "To doing nothing."'],
+  q_coconut: ['coconut', 'Middle Bear: "I floated here. Look, no legs!"'], q_melon: ['watermelon', 'Big Bear: "Red paws. No regrets."'], q_sunset: ['sunset cooler', 'Big Bear: "To doing nothing."'],
   e_curry: ['yellow curry', 'Big Bear: "I will dream about this one."'], e_rice: ['pineapple rice', 'Middle Bear: "I saved you one cashew."'], e_fish: ['grilled fish', 'Big Bear: "Last fish. Best fish."'],
 };

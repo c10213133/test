@@ -4,7 +4,7 @@ export const TALK = {
   guide3: ['Tour guide', ['Good morning! It is just the two of you today.', 'First the floating market, then the old city of Ayutthaya. The van is outside!']],
   boatlady: ['Boat keeper', ['A little wooden boat for two bears? Take this one.', 'Push forward to paddle, and steer left and right. Glide up to a seller to buy a snack.']],
   sign3: ['History sign', ['Ayutthaya, a capital of Siam. Founded around 1350 on an island ringed by three rivers.', 'Ships and traders came here from all over the world, until the city fell in 1767.', 'The city was never rebuilt there. The ruins became a UNESCO World Heritage Site in 1991.']],
-  host3: ['Host', ['Welcome to Two Spoons! Your table is under the lights.', 'Holy basil, green curry and crispy corn cakes. Eat slowly, it has been a long day.']],
+  host3: ['Host', ['Welcome to Two Spoons! Your table is under the lights.', 'Holy basil and green curry tonight. Eat slowly, it has been a long day.']],
 };
 export const FOOD = {
   b_rice: ['rice soup', 'Big Bear: "Warm and gentle. Good morning, tummy."'], b_fruit: ['papaya and watermelon', 'Middle Bear: "Breakfast in two colours!"'], b_coffee: ['coffee', 'Big Bear: "Now I can open both eyes."'],

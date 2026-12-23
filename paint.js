@@ -38,42 +38,71 @@ const KIND = {
     vec3 c1=k<.25?vec3(.42,.74,.62):k<.5?vec3(.92,.45,.34):k<.75?vec3(.45,.62,.88):vec3(1.05,.82,.4);float vis=1.-smoothstep(.25,.8,fwidth(uv.x)+fwidth(uv.y));gT=mix(vec3(1.),mix(c1,vec3(1.15,.95,.5),ct),fl*.62*vis)*mix(vec3(.9,.92,1.),vec3(1.06,1.02,.95),b);gH=b*.55+.15+fl*.25*vis;`,
 };
 export function paint(m, kind, o = {}) {
-  if (!KIND[kind] || m.userData.painted) return m; m.userData.painted = kind; const s = o.scale || 1, k = o.bump ?? .03, prev = m.onBeforeCompile;
+  if (!KIND[kind] || m.userData.painted) return m; m.userData.painted = kind; const s = o.scale || 1, k = o.bump ?? .03; if (!o.patch) PK.set(m, [kind, s, k / s]); const prev = m.onBeforeCompile;
   // o.patch = [z, y, colour]: the material colour stays in front of z and below y (a muzzle); the rest takes the second colour
-  let pre = ''; if (o.patch) { const c = new THREE.Color(o.patch[2]); pre = `float pm_=smoothstep(-.010,.010,min(vPp.z-${o.patch[0].toFixed(3)},${o.patch[1].toFixed(3)}-vPp.y)+(pn(vPp*26.)-.5)*.034);diffuseColor.rgb=mix(vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)}),diffuseColor.rgb,pm_);`; }
+  // numbers that differ from material to material are uniforms, so all materials of one kind share one program
+  const uPs = { value: new THREE.Vector2(s, k / s) }, uPa = o.patch && { value: new THREE.Vector2(o.patch[0], o.patch[1]) }, uPc = o.patch && { value: new THREE.Color(o.patch[2]) }, pre = o.patch ? 'float pm_=smoothstep(-.010,.010,min(vPp.z-uPa.x,uPa.y-vPp.y)+(pn(vPp*26.)-.5)*.034);diffuseColor.rgb=mix(uPc,diffuseColor.rgb,pm_);' : '';
   m.onBeforeCompile = sh => {
-    sh.uniforms.uPHi = paintU.hi;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPp;attribute vec4 aPn;varying vec3 vPp;varying vec3 vPn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=mix(aPp.xyz,position,aPp.w);vPn=mix(aPn.xyz,normal,aPn.w);'); // merged meshes (world.bake) carry their object-space position and normal in aPp, aPn with w = 0; all other meshes have no such attribute and read the default w = 1
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD)
+    sh.uniforms.uPHi = paintU.hi; sh.uniforms.uPs = uPs; if (o.patch) { sh.uniforms.uPa = uPa; sh.uniforms.uPc = uPc; }
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPp;attribute vec4 aPn;varying vec3 vPp;varying vec3 vPn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=position;vPp=mix(aPp.xyz,position,aPp.w);vPn=mix(aPn.xyz,normal,aPn.w);'); // merged meshes (world.bake) carry their object-space position and normal in aPp, aPn with w = 0; all other meshes have no such attribute and read the default w = 1
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD + 'uniform vec2 uPs;' + (o.patch ? 'uniform vec2 uPa;uniform vec3 uPc;' : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        {vec3 q=vPp*${s.toFixed(3)};${pre}${KIND[kind]}
+        {vec3 q=vPp*uPs.x;${pre}${KIND[kind]}
         float far=smoothstep(.12,.9,length(fwidth(q))*2.);gH=mix(gH,.5,far);
         vec3 sh_=diffuseColor.rgb*vec3(.60,.64,.80),hi_=min(diffuseColor.rgb*vec3(1.30,1.22,1.06)+.012,vec3(1.));
         diffuseColor.rgb=mix(sh_,hi_,smoothstep(.16,.84,gH))*mix(vec3(1.),gT,.8);}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nif(uPHi>.5)normal=pbump(-vViewPosition,normal,gH,${(k / s).toFixed(4)});`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nif(uPHi>.5)normal=pbump(-vViewPosition,normal,gH,uPs.y);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(.5-gH)*.35,.05,1.);');
   };
-  m.customProgramCacheKey = () => 'paint-' + kind + s + '-' + k + pre.length + (o.patch || ''); FN.set(m, m.onBeforeCompile); return m;
+  m.customProgramCacheKey = () => 'paint-' + kind + pre.length; FN.set(m, m.onBeforeCompile); return m;
 }
-const FN = new WeakMap(), NONE = THREE.Material.prototype.onBeforeCompile;
+const PK = new WeakMap(), FN = new WeakMap(), NONE = THREE.Material.prototype.onBeforeCompile;
 export const plainPaint = m => m.onBeforeCompile === NONE || FN.get(m) === m.onBeforeCompile; // no shader code of its own beyond the paint
 // One material for meshes merged across several painted kinds (see Person): the kind, its scale and relief, roughness and metalness
 // come per vertex. aK = (0 for unpainted or 1 + index in kinds, scale, bump / scale, 0), aM = (roughness, metalness).
-export function paintMix(m, kinds) {
+// o.head / o.begin / o.normal: extra vertex code (see Bear); o.patches: [z, y, colour] for kinds whose aK.w is 1 + index; o.glow: vec3 aE is light the thing gives off
+export function paintMix(m, kinds, o = {}) {
+  const P = (o.patches || []).map(p => { const c = new THREE.Color(p[2]); return [new THREE.Vector2(p[0], p[1]), c]; }), uPq = { value: P.map(p => p[0]) }, uPd = { value: P.map(p => p[1]) };
+  const pre = P.length ? `if(vK.w>.5){int pi_=int(vK.w-.5);vec2 pq_=uPq[pi_];float pm_=smoothstep(-.010,.010,min(vPp.z-pq_.x,pq_.y-vPp.y)+(pn(vPp*26.)-.5)*.034);diffuseColor.rgb=mix(uPd[pi_],diffuseColor.rgb,pm_);}` : '';
   m.onBeforeCompile = sh => {
-    sh.uniforms.uPHi = paintU.hi;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK;attribute vec2 aM;varying vec3 vPp;varying vec3 vPn;varying vec4 vK;varying vec2 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=position;vPn=normal;vK=aK;vM=aM;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD + 'varying vec4 vK;varying vec2 vM;')
+    sh.uniforms.uPHi = paintU.hi; if (P.length) { sh.uniforms.uPq = uPq; sh.uniforms.uPd = uPd; } Object.assign(sh.uniforms, o.uniforms);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK;attribute vec2 aM;varying vec3 vPp;varying vec3 vPn;varying vec4 vK;varying vec2 vM;' + (o.glow ? 'attribute vec3 aE;varying vec3 vE;' : '') + (o.head || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=position;vPn=normal;vK=aK;vM=aM;' + (o.glow ? 'vE=aE;' : '') + (o.begin || '')).replace('#include <color_vertex>', '#include <color_vertex>\n' + (o.colour || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.normal || ''));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD + 'varying vec4 vK;varying vec2 vM;' + (o.glow ? 'varying vec3 vE;' : '') + (P.length ? `uniform vec2 uPq[${P.length}];uniform vec3 uPd[${P.length}];` : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        gH=.5;gT=vec3(1.);if(vK.x>.5){vec3 q=vPp*vK.y;${kinds.map((k, i) => `if(vK.x<${i + 1}.5){${KIND[k]}}`).join('else ')}
+        gH=.5;gT=vec3(1.);${pre}if(vK.x>.5){vec3 q=vPp*vK.y;${kinds.map((k, i) => `if(vK.x<${i + 1}.5){${KIND[k]}}`).join('else ')}
         float far=smoothstep(.12,.9,length(fwidth(q))*2.);gH=mix(gH,.5,far);
         vec3 sh_=diffuseColor.rgb*vec3(.60,.64,.80),hi_=min(diffuseColor.rgb*vec3(1.30,1.22,1.06)+.012,vec3(1.));
         diffuseColor.rgb=mix(sh_,hi_,smoothstep(.16,.84,gH))*mix(vec3(1.),gT,.8);}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + (o.glow ? '\ntotalEmissiveRadiance+=vE;' : ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5&&vK.x>.5)normal=pbump(-vViewPosition,normal,gH,vK.z);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=vM.x;if(vK.x>.5)roughnessFactor=clamp(roughnessFactor+(.5-gH)*.35,.05,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vM.y;');
   };
-  m.customProgramCacheKey = () => 'paintmix-' + kinds.join(); return m;
+  m.customProgramCacheKey = () => 'paintmix-' + kinds.join() + P.length + (o.glow ? 'g' : '') + (o.colour ? 'c' : o.head ? 'j' : ''); return m;
+}
+// One material for a whole place: corners carry the number (aI) of the material they came from, and a table of uniforms holds its
+// paint, scale, relief, roughness, colour, metalness and glow. The table follows the original materials, so they can still be changed.
+export const TABLE = 40, TKINDS = ['stone', 'plaster', 'wood', 'metal', 'leaf', 'cloth', 'roof', 'mosaic', 'foil', 'textile'];
+export function tableKind(m) { // [kind number, scale, relief] when a material can live in a table, else null
+  if (m.type !== 'MeshStandardMaterial' || m.map || m.normalMap || m.bumpMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.alphaMap || m.aoMap || m.envMap || m.transparent || m.alphaTest || m.flatShading || m.wireframe || m.polygonOffset || !m.depthWrite || !m.depthTest || !m.fog || !m.toneMapped || !m.visible || m.envMapIntensity !== 1 || m.side === THREE.BackSide) return null;
+  if (m.onBeforeCompile === NONE) return [0, 1, 0]; const p = PK.get(m); if (!p || FN.get(m) !== m.onBeforeCompile) return null; const i = TKINDS.indexOf(p[0]); return i < 0 ? null : [i + 1, p[1], p[2]];
+}
+export function paintTable(m, T) { // T: { a, b, c } three uniform arrays of vec4
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uPHi = paintU.hi; sh.uniforms.uTa = T.a; sh.uniforms.uTb = T.b; sh.uniforms.uTc = T.c;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 uTa[${TABLE}],uTb[${TABLE}],uTc[${TABLE}];attribute float aI;attribute vec4 aPp;attribute vec4 aPn;varying vec3 vPp;varying vec3 vPn;flat varying vec4 vTa;flat varying vec4 vTb;flat varying vec3 vTc;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=mix(aPp.xyz,position,aPp.w);vPn=mix(aPn.xyz,normal,aPn.w);{int i_=int(aI+.5);vTa=uTa[i_];vTb=uTb[i_];vTc=uTc[i_].rgb;}');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD + 'flat varying vec4 vTa;flat varying vec4 vTb;flat varying vec3 vTc;')
+      .replace('#include <color_fragment>', `diffuseColor.rgb*=vTb.rgb;\n#include <color_fragment>
+        gH=.5;gT=vec3(1.);if(vTa.x>.5){vec3 q=vPp*vTa.y;${TKINDS.map((k, i) => `if(vTa.x<${i + 1}.5){${KIND[k]}}`).join('else ')}
+        float far=smoothstep(.12,.9,length(fwidth(q))*2.);gH=mix(gH,.5,far);
+        vec3 sh_=diffuseColor.rgb*vec3(.60,.64,.80),hi_=min(diffuseColor.rgb*vec3(1.30,1.22,1.06)+.012,vec3(1.));
+        diffuseColor.rgb=mix(sh_,hi_,smoothstep(.16,.84,gH))*mix(vec3(1.),gT,.8);}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vTc;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(uPHi>.5&&vTa.x>.5)normal=pbump(-vViewPosition,normal,gH,vTa.z);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=vTa.x>.5?clamp(vTa.w+(.5-gH)*.35,.05,1.):vTa.w;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=vTb.w;');
+  };
+  m.customProgramCacheKey = () => 'painttable'; return m;
 }
 export const KINDS = { porcelain: ['mosaic'], glazeRed: ['roof', { scale: .5 }], glaze: ['stone'], concrete: ['stone', { scale: .5 }], cable: ['metal'], road: ['stone'], stone: ['stone', { scale: 1.2 }], wood: ['wood'], wall: ['plaster', { scale: .6 }], dark: ['metal'], frame: ['metal'], gold: ['metal'], cream: ['plaster', { scale: .5 }], rooftile: ['roof'], boatwhite: ['plaster'], hull: ['wood', { scale: .5 }], deck: ['wood', { scale: .8 }], longhull: ['wood', { scale: .7 }], awning: ['cloth', { scale: .4 }], leaf: ['leaf', { bump: .012 }], bark: ['wood', { scale: 1.4 }], coconut: ['stone', { scale: 3 }], bamboo: ['wood', { scale: 2 }], awnA: ['cloth', { scale: .5 }], awnB: ['cloth', { scale: .5 }], tukblue: ['metal', { bump: .006 }], tukseat: ['cloth', { scale: .7 }], seat: ['cloth'], sofa: ['cloth', { scale: .7 }], pack: ['metal', { bump: .006 }], shirt: ['cloth'], pants: ['cloth'], skin: ['skin', { bump: .004 }], hair: ['hair', { bump: .012 }], shoe: ['metal'], khaki: ['cloth', { scale: 1.6, bump: .012 }], khakiDark: ['cloth', { scale: 2, bump: .012 }], hatcloth: ['cloth', { scale: 1.2, bump: .010 }], hatunder: ['cloth', { scale: 1.2, bump: .010 }], cord: ['wood', { scale: 3, bump: .004 }], goldleaf: ['foil', { bump: .010 }], tileOrange: ['roof', { scale: .8 }], tileGreen: ['roof', { scale: .8 }], tileBlue: ['roof', { scale: .8 }], lacquer: ['plaster', { scale: .7 }], pediment: ['mosaic', { scale: 2 }], pedred: ['mosaic', { scale: 2 }], tilewall: ['mosaic', { scale: 1.6 }], greenglass: ['mosaic', { scale: 2 }], plankwall: ['wood'], plankteal: ['wood'], tin: ['metal'], rattan: ['wood', { scale: 2.5 }], mattress: ['cloth', { scale: .8 }], pillow: ['cloth'], runner: ['cloth'], cushion: ['cloth', { scale: .3 }], bronze: ['metal', { scale: 2, bump: .006 }], gskinguardG: ['mosaic', { scale: 1.6, bump: .01 }], gskinguardW: ['stone', { scale: 1.4 }], garmguardG: ['mosaic', { scale: 2, bump: .01 }], garmguardW: ['mosaic', { scale: 2, bump: .01 }], scarf: ['cloth', { scale: 1.4, bump: .014 }], straw: ['wood', { scale: 2 }],
   faceA: ['plush', { bump: .006, patch: [.23, .215, '#1d1a1c'] }], faceB: ['plush', { bump: .006, patch: [.276, .258, '#64523f'] }], bagblack: ['leather', { bump: .0025 }], bagstrap: ['weave', { bump: .002 }], bagedge: ['leather', { bump: .002 }], charmfur: ['plush', { scale: 1.6, bump: .008 }], charmcream: ['plush', { scale: 1.6, bump: .006 }], charmwhite: ['plush', { scale: 1.6, bump: .006 }], charmnavy: ['plush', { scale: 1.6, bump: .006 }],
@@ -130,4 +159,3 @@ export function facade(rnd, style, W = 1024) {
   return { map: tex(c, 1), emissiveMap: tex(e, 1), normalMap: normalFrom(hc, 1.5) };
 }
 // final colour pass: cool shadows, warm lights, richer colour, soft vignette
-export const Grade = { uniforms: { tDiffuse: { value: null }, n: paintU.night }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D tDiffuse;uniform float n;varying vec2 u;void main(){vec3 c=texture2D(tDiffuse,u).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.16);c=mix(c,c*c*(3.-2.*c),.30);c+=mix(vec3(-.006,.006,.030),vec3(.026,.010,-.020),smoothstep(.12,.75,l))*(1.-.35*n);float d=length((u-.5)*vec2(1.,.86));c*=1.-smoothstep(.42,.86,d)*.34;gl_FragColor=vec4(c,1.);}` };

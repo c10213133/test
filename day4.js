@@ -39,10 +39,11 @@ export const took = api => { const k = api.inp.jump || performance.now() - used 
 // a kinder word than "Talk" for things that are not people
 const PR = document.getElementById('pr'); export const relabel = (s, api) => { if (!PR.hidden) PR.textContent = (api.touch ? '' : 'E  ') + s; };
 
-export function buildDay4(w, extra) {
+export function* buildDay4(w, extra) {
   Object.assign(KINDS, NEWKINDS); w.addKit(extra, { candle: [2, .3], ember: [1.6, .8], kiteA: [.6, .25], kiteB: [.6, .25], kiteC: [.6, .25], cream: [.05, 0] });
   const { std, at, batch, mk, bulbs, swag, folk, hat, seated, panel, face, after, chase, mats, wall } = tools(w), T = w.texs; let g, z, B;
 
+  yield;
   // ---- hotel breakfast room ----
   g = at(10000); B = batch(g); w.floor(g, 0, 0, 15, 10.4, T.planks, 4.2, 0, { roughness: .4 }); const cr = wall('#e8d9bc'), teal = wall('#2f6f70');
   B.box(0, 2.2, 5.1, 15, 4.4, .2, cr); B.box(-7.4, 2.2, 0, .2, 4.4, 10.4, teal); B.box(7.4, 2.2, -2.2, .2, 4.4, 6, cr); B.box(7.4, 2.2, 4.4, .2, 4.4, 1.4, cr); B.box(7.4, 3.8, 2.2, .2, 1.2, 3.2, cr); B.box(0, 4.45, 0, 15, .15, 10.4, cr);
@@ -54,6 +55,7 @@ export function buildDay4(w, extra) {
   w.person(g, -1.8, -4.3, 0, { shirt: '#ffffff', pants: '#25262a' }); { const tb = [[-4.6, 1], [-.6, 1.6], [-4.4, 3.7]]; w.scatter('rtable', g, tb.map(a => [a[0], 0, a[1]])); w.scatter('rchair', g, tb.flatMap(a => [[a[0] - .4, 0, a[1] + .75, PI], [a[0] + .4, 0, a[1] - .75, 0]])); mk(z, tb.map(a => [a[0], a[1], 1.8, 1.6, .8])); }
   z.npc = { guide3: w.person(g, 6.4, 2.9, -2.2, { shirt: '#f2571e', pants: '#3a4a3a' }) }; w.scatter('planter', g, [[-6.4, 0, -1.4, PI / 2, .8], [5.4, 0, 4.5, 0, .8], [6.7, 0, -3.8, PI / 2, .8]]); mk(z, [[-6.4, -1.4, .9, 2, .9], [5.4, 4.5, 2, .9, .9], [6.7, -3.8, .9, 2, .9]]); w.stamps(z, [[-6.5, 0, 4.2]]);
 
+  yield;
   // ---- floating market ----
   g = at(10350); B = batch(g); w.water2(g, 1, .001); const mud = paint(std({ color: '#8a7450', roughness: .95 }), 'stone', { scale: .7 });
   const land = [[-150, -34.4, -90, -6.9], [-23.6, 150, -90, -6.9], [-34.4, -23.6, -90, -46], [-150, 9.6, 6.9, 90], [21.4, 150, 6.9, 90], [9.6, 21.4, 50, 90]]; for (const [a, b, c, d] of land) { B.box((a + b) / 2, -.6, (c + d) / 2, b - a, 2.0, d - c, mud); B.box((a + b) / 2, .42, (c + d) / 2, b - a - .5, .16, d - c - .5, mats.grass); }
@@ -98,6 +100,7 @@ export function buildDay4(w, extra) {
     seen.set(P.x, 0, P.z); chase(dt, api, P.x + cy * 1.2, 1.1, P.z + sy * 1.2, P.yaw, 7.4, .3); after(dt, api); api.marker(); return true;
   };
 
+  yield;
   // ---- Ayutthaya ----
   g = at(10700); B = batch(g); w.floor(g, 0, -4, 11, 74, T.pave, 6, .02, { color: '#c98f72', roughness: .8 }); w.floor(g, 0, -28, 70, 6, T.pave, 6, .025, { color: '#c98f72' }); const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-PI / 2), mats.grass); gr.receiveShadow = true; g.add(gr); const lawn = paint(std({ color: '#8c8a4a', roughness: .95 }), 'leaf', { scale: .3 }); for (const [x, q, a, c] of [[-27, 2, 24, 20], [31, 4, 34, 24], [-20, -18, 18, 9]]) B.box(x, .005, q, a, .02, c, lawn);
   w.put('rprang', g, 0, 0, 30, PI, 1, false); w.scatter('rchedi', g, [[20, 0, 9, PI, 1], [44, 0, 9, PI, .95], [-46, 0, 34, PI, .8], [38, 0, 44, PI, 1.1]], false); w.scatter('rchediB', g, [[32, 0, 11, PI, 1.08], [-24, 0, 44, PI, 1.1]], false); w.put('seated', g, 0, 0, 13.5, PI, 1.15, false); w.put('bodhiroot', g, -27, 0, 6, PI, 1.25, false); w.put('bodhitop', g, -27, -.6, 6, PI, 1.25, false); w.put('bhead', g, -27, 0, 6.05, PI, 1.25, false);
@@ -117,6 +120,7 @@ export function buildDay4(w, extra) {
     if (api.mode === 'photo') { api.camera.position.y -= (api.act === api.big ? .85 : .3) * low; if (!aimedLow) { const a = z.aims.head3[1], c = api.camera.position; api.pitch = -Math.atan2(a.y - c.y, Math.hypot(a.x - c.x, a.z - c.z)); api.camera.rotation.x = -api.pitch; aimedLow = true; } api.camera.updateMatrixWorld(); api.checkAim(); } else aimedLow = false; return true;
   };
 
+  yield;
   // ---- Paper Kite Sky Bar ----
   g = at(11050); B = batch(g); w.floor(g, 0, 0, 26, 18, T.planks, 4.2, 0, { roughness: .45 }); B.box(0, -.6, 0, 26.4, 1.1, 18.4, mats.dark); const nv = wall('#27485a');
   B.box(0, 2.1, 9, 26, 4.2, .3, nv); B.box(13, 2.1, 3.5, .3, 4.2, 11, nv); B.box(9.5, 4.1, 0, 7, .2, 12, mats.dkwood); for (const q of [-5.8, 5.8]) B.box(6.3, 2, q, .2, 4.1, .2, mats.dkwood);
@@ -128,6 +132,7 @@ export function buildDay4(w, extra) {
   { const c = new THREE.Group(); c.position.y = -135; g.add(c); const { bld, done } = w.builder(c); for (let i = 0; i < 230; i++) { const a = rnd(0, 6.283), r = rnd(55, 520), x = Math.cos(a) * r, q = Math.sin(a) * r; if (Math.abs((x + 150) * .7 - (q + 120) * .71) < 46) continue; bld(x, q, rnd(14, 30), Math.min(150, rnd(16, 70) + (rnd() > .7 ? rnd(30, 80) : 0)), rnd(14, 28), i % 2); } done(); w.floor(c, 0, 0, 1800, 1800, null, 1, 0, { color: '#6c6672' }); const rv = new THREE.Mesh(new THREE.PlaneGeometry(1500, 72).rotateX(-PI / 2).rotateY(-.79), w.waterLo.material); rv.position.set(-150, .6, -120); c.add(rv); }
   [[-9, 2.9, .2, '#c94f4f'], [-3.6, -2.6, 1.4, '#e0b04c'], [3.2, -4.6, -2.4, '#6b6fa8'], [-1.6, 6.6, PI, '#4f8a8b']].forEach(a => { w.person(g, a[0] + .9, a[1], a[2], { shirt: a[3] }); w.col(z, a[0] + .9, a[1], .5, .5, 99); }); w.stamps(z, [[-9, 1.03, 3.6], [11.8, 0, 7.4]]); z.play = (dt, api) => { const z = api.zone; const t = api.T(); z.kites.position.y = 4.6 + Math.sin(t * .8) * .07; z.kites.rotation.z = Math.sin(t * .6) * .008; };
 
+  yield;
   // ---- Two Spoons, a garden restaurant ----
   g = at(11400); B = batch(g); w.floor(g, 0, 0, 22, 17, T.pave, 6, 0, { color: '#d9c4a4', roughness: .6 }); const or = wall('#c98a4e'), gre = wall('#3f6a58');
   B.box(0, 1.7, 8.4, 22, 3.4, .3, gre); B.box(-11, 1.7, 0, .3, 3.4, 17, gre); B.box(11, 1.7, -4.6, .3, 3.4, 7.8, gre); B.box(11, 1.7, 6.4, .3, 3.4, 4.2, gre); B.box(11, 3.5, 1.8, .5, .3, 5.4, mats.dkwood); B.box(0, 1.9, -8.4, 22, 3.8, .3, or); B.box(0, 3.8, -6.8, 22.4, .16, 3.8, paint(std({ color: '#2d5358', roughness: .6 }), 'roof', { scale: .8 }), 0, -.16); for (const x of [-10, -3.4, 3.4, 10]) B.box(x, 1.8, -5.2, .22, 3.6, .22, mats.dkwood); for (const x of [-10.4, 0, 10.4]) for (const q of [-3.4, 7.9]) B.box(x, 2.2, q, .1, 4.4, .1, mats.dkwood); B.done(false);

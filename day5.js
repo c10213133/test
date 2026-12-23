@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LITE } from './gpu.js';
 import { paint, paintU } from './paint.js';
 import { rnd, reseed, Fireworks } from './world.js';
 import { installDive } from './dive.js';
@@ -148,25 +149,27 @@ class School {
   }
 }
 
-export function buildDay5(w, extra) {
+export function* buildDay5(w, extra) {
   reseed(505); // the same reef every time, whatever was played before
   w.addKit(extra, { shipwin: [1.3, .35] });
   const at = z => { const g = new THREE.Group(); g.position.z = z; g.visible = false; w.scene.add(g); return g; }, std = o => w.std(o);
-  w.seaU = seaU; w.sparks = new Fireworks(w.scene); w.scene.remove(w.sparks.flash); w.sparks.u.px.value = .055;
+  w.seaU = seaU; w.sparks = new Fireworks(w.scene); w.sparks.u.px.value = .055;
   // Big Bear: navy fins. Middle Bear: white fins with a pink heel.
   const finLook = (f, who) => f.traverse(o => { if (!o.isMesh) return; const heel = o.material.name === 'finheel'; if (!heel && o.material.name !== 'finmat') return; if (who === 'A') { o.material = std({ color: heel ? '#16274a' : '#1d3566', roughness: .45 }); return; } if (heel) { o.material = std({ color: '#d9739a', roughness: .45 }); return; }
     const g = o.geometry = o.geometry.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3), pink = C('#d9739a'), white = C('#f7f5f1'); for (let i = 0; i < p.count; i++) { const q = p.getY(i) > -.235 ? pink : white; c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.material = std({ vertexColors: true, roughness: .45 }); });
+  yield;
   // ---- liveaboard dive deck ----
   let g = at(5000); w.water2(g, 2, .001); w.put('liveaboard', g, 0, 0, 0, 0, 1, false);
   [[70, -120, .4, 1.1], [-130, -90, 2, .8], [20, 170, 3.4, 1.3], [170, 60, 5, .9]].forEach(a => w.put('island', g, a[0], 0, a[1], a[2], a[3], false));
   const tanks = []; for (let i = 0; i < 9; i++) for (const s of [1, -1]) tanks.push([-10.2 + i * 1.0, 1.2, s * 2.55, 0, 1]); w.scatter('tank', g, tanks.filter((_, i) => i !== 8 && i !== 9));
-  let z = w.zone('deck', { group: g, off: [0, 5000], floor: 1.2, spawn: [-3, 1.2, .8, -PI / 2], rects: [[-11, -2, -2.35, 2.35]], label: 'Day 6  Dive deck', water: 1, rate: .3, capT: 690, verb: 'Put on the', spots: { guide: [-4.4, 1.2, -1.5], stride: [-10.4, 1.2, 0] }, lights: [[-6, 3.6, 0, 22], [-10, 3.4, 0, 14]] }); z.taste = {};
+  let z = w.zone('deck', { group: g, off: [0, 5000], floor: 1.2, spawn: [-4.9, 1.2, .5, -PI / 2], rects: [[-11, -2, -2.35, 2.35]], camOk: (x, y, q) => x < -1.7 && y > 1.5 && (x < -12 || y < 3.5), label: 'Day 6  Dive deck', water: 1, rate: .3, capT: 690, verb: 'Put on the', spots: { guide: [-4.4, 1.2, -1.5], stride: [-10.4, 1.2, -1.2] }, lights: [[-6, 3.6, 0, 22], [-10, 3.4, 0, 14]] }); z.taste = {};
   const tbl = paint(std({ color: '#7a4d2e', roughness: .6 }), 'wood'); w.box(g, -7.4, 1.62, 0, 1.5, .84, .8, tbl); w.col(z, -7.4, 0, 1.5, .8, 2.04); z.taste.gmask = { p: [-7.4, 1.2, 1.1], items: [] }; z.taste.gtank = { p: [-6.2, 1.2, 1.8], items: [w.put('tank', g, -6.2, 1.2, 2.55, 0, 1)] }; z.taste.gfins = { p: [-6.2, 1.2, -1.8], items: [] };
   [[-.25, '#1d3566'], [.25, '#cc6a8f']].forEach(([q, c]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 8, 20).scale(1.3, .8, 1), std({ color: c, roughness: .3 })); m.rotation.x = -PI / 2; m.position.set(-7.4 + q * 1.4, 2.08, .1); m.layers.set(1); g.add(m); z.taste.gmask.items.push(m); });
   [['#1d3566', -.5], ['#cc6a8f', 0]].forEach(([c, q]) => { for (const e of [0, .2]) { const f = w.put('fin', g, -6.4 + q + e, 1.72, -2.35, 0, .8); f.rotation.x = -PI / 2; finLook(f, q === 0 ? 'B' : 'A'); z.taste.gfins.items.push(f); } });
   z.npc = { guide: w.person(g, -3.2, -1.9, -1.2, { shirt: '#f2571e', pants: '#1d3145' }, 1.2) }; w.person(g, -8.8, 1.9, 2.6, { shirt: '#4f8a8b', skin: '#d6a27c' }, 1.2); w.col(z, -3.2, -1.9, .5, .5, 9); w.col(z, -8.8, 1.9, .5, .5, 9); w.stamps(z, [[-2.6, 1.2, 2], [-7.4, 2.04, -.1]]);
   w.sign(g, 'DIVE DECK', -1.35, 3.3, 0, .45, { bg: '#157a80', r: -PI / 2 });
 
+  yield;
   // ---- reef builder ----
   const rockMs = {}, rockMat = (col, crust) => rockMs[col + crust] ||= sea(paint(std({ color: col, roughness: .95, name: 'rockM' }), 'stone', { scale: 1.4, bump: .05 }), 'none', { turf: 1, crust });
   const coralM = {}; const cm = (name, tint) => { const k = name + (tint || ''); if (coralM[k]) return coralM[k]; let m; w.get(name).traverse(o => { if (o.isMesh && !m) m = o.material.clone(); }); m.roughness = .85; m.side = THREE.DoubleSide; if (tint) m.color.set(tint); const mv = { softcoral: ['sway', { A: .10 }], seafan: ['sway', { A: .035 }], whip: ['sway', { A: .09 }], featherstar: ['tentacle', { A: .22 }], anemone: ['tentacle', { A: .30 }] }[name] || ['none']; return coralM[k] = sea(m, ...mv); };
@@ -179,7 +182,7 @@ export function buildDay5(w, extra) {
   const HAB = { tablecoral: { zone: 'top', up: 1 }, staghorn: { clump: 9, spread: 1.5 }, braincoral: {}, sponge: {}, seafan: { zone: 'side', fan: 1 }, softcoral: { zone: 'side', under: 1, clump: 6, spread: 1.1 }, whip: { clump: 4, spread: .8 }, featherstar: { zone: 'top' }, anemone: { zone: 'top' }, clam: {}, starfish: { sand: 1 } };
   // corals big enough to keep the camera out of: [radius, height of the middle] per unit of size
   const BLOCK = { tablecoral: [.8, .45], seafan: [.6, .6], sponge: [.45, .45], softcoral: [.3, .35], staghorn: [.5, .3], braincoral: [.38, .15], anemone: [.42, .2] };
-  function site(id, gz, h, opt) {
+  function* site(id, gz, h, opt) { // call it with yield*: it pauses between its parts
     const R = prng(gz + 17), rr = (a = 0, b = 1) => a + (b - a) * R(), gs = () => (R() + R() + R() - 1.5) * 1.15, g = at(gz), night = !!opt.night, sx = rr(0, 50), crust = opt.crust || [.72, .42, .60], cur = opt.cur ?? .52, UP = V(0, 1, 0);
     const z = w.zone(id, { group: g, off: [0, gz], rects: [], lights: [], sea: opt.sea, dive: { h, rocks: [], soft: [], lods: [], bound: opt.bound || 58, curYaw: cur + PI }, ...opt.zone }); z.rr = rr;
     // room to move around the start, the stamps and the animals to photograph
@@ -188,15 +191,17 @@ export function buildDay5(w, extra) {
     for (const r of RK) z.dive.rocks.push([r.x, r.y, r.z, r.s * .98, 1.25 / r.sy]);
     // maps on a 1 m grid: how reefy the ground is (0 sand .. 1 rock and coral), closeness to boulders, height of the top surface
     const GN = 129, G0 = -64, gi = (x, zz) => clamp(Math.round(x - G0), 0, GN - 1) + clamp(Math.round(zz - G0), 0, GN - 1) * GN, mkG = new Float32Array(GN * GN), rnG = new Float32Array(GN * GN), topG = new Float32Array(GN * GN); let low = 0;
-    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = G0 + i, zz = G0 + j, y = h(x, zz); let rn = 0, top = y; for (const r of RK) { const d = Math.hypot(x - r.x, zz - r.z); rn = Math.max(rn, 1 - clamp((d - r.s * .85) / (1 + r.s * .45), 0, 1)); if (d < r.s * .95) top = Math.max(top, r.y + r.s * r.sy * .77 * Math.sqrt(1 - (d / (r.s * .95)) ** 2)); }
+    for (let j = 0; j < GN; j++) { if (j % 16 === 15) yield; for (let i = 0; i < GN; i++) { const x = G0 + i, zz = G0 + j, y = h(x, zz); let rn = 0, top = y; for (const r of RK) { const d = Math.hypot(x - r.x, zz - r.z); rn = Math.max(rn, 1 - clamp((d - r.s * .85) / (1 + r.s * .45), 0, 1)); if (d < r.s * .95) top = Math.max(top, r.y + r.s * r.sy * .77 * Math.sqrt(1 - (d / (r.s * .95)) ** 2)); }
       const ny = 1 / Math.hypot(h(x - .5, zz) - h(x + .5, zz), 1, h(x, zz - .5) - h(x, zz + .5)), sl = clamp((1 - ny) * 4, 0, 1), k = i + j * GN; low = Math.min(low, y);
-      mkG[k] = clamp((fbm(x * .085 + sx, zz * .085 + sx * .7) - (opt.sandLevel ?? .5)) * 5 + rn * 1.3 + sl * 1.2 + ((opt.reefy?.(x, zz, y) || 0) - (opt.sandy?.(x, zz, y) || 0)) * 3, 0, 1); rnG[k] = rn; topG[k] = top; }
+      mkG[k] = clamp((fbm(x * .085 + sx, zz * .085 + sx * .7) - (opt.sandLevel ?? .5)) * 5 + rn * 1.3 + sl * 1.2 + ((opt.reefy?.(x, zz, y) || 0) - (opt.sandy?.(x, zz, y) || 0)) * 3, 0, 1); rnG[k] = rn; topG[k] = top; } }
     const mask = (x, zz) => mkG[gi(x, zz)]; z.dive.top = (x, zz) => topG[gi(x, zz)]; z.sea.floor = low + 1;
+    yield;
     // sea floor
     { const N = 130, S = 150, geo = new THREE.PlaneGeometry(S, S, N, N).rotateX(-PI / 2), p = geo.attributes.position, col = new Float32Array(p.count * 3), rf = new Float32Array(p.count), a = C(opt.sand || '#cdbd97'), b = C(opt.rock || '#7d7466'), c = C('#5d6a4e'), q = C();
       for (let i = 0; i < p.count; i++) p.setY(i, h(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), zz = p.getZ(i), k = gi(x, zz), m = mkG[k], e = smooth(.2, .6, m); q.copy(a).lerp(b, e).lerp(c, fbm(x * .13 + 5, zz * .13) * .5 * e).multiplyScalar((1 - .42 * rnG[k] ** 2) * (.9 + .2 * fbm(x * .31 + 9, zz * .31))); col.set([q.r, q.g, q.b], i * 3); rf[i] = m; }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('reef', new THREE.BufferAttribute(rf, 1)); const m = new THREE.Mesh(geo, sea(std({ vertexColors: true, roughness: 1 }), 'none', { ground: 1, crust })); m.receiveShadow = true; g.add(m); }
+    yield;
     const nrm = (x, zz) => V(h(x - .5, zz) - h(x + .5, zz), 1, h(x, zz - .5) - h(x, zz + .5)).normalize();
     const lod = (hi, lo, mat, list, o) => { if (!list.length) return; const l = new Lod(g, hi, lo, mat, list, o); z.dive.lods.push(l); return l; };
     const inst = (geo, mat, list, tints) => lod(geo, geo, mat, list.map((a, i) => [...a.slice(0, 7), tints ? C(tints[i % tints.length]) : null]), {});
@@ -205,6 +210,7 @@ export function buildDay5(w, extra) {
     const cum = []; let tot = 0; for (const r of RK) cum.push(tot += r.s * r.s); const pickRock = () => { const u = rr() * tot; let i = 0; while (cum[i] < u) i++; return RK[i]; };
     // plant corals in colonies: on the tops, sides and overhangs of boulders, and on reef ground - never evenly, never on open sand
     for (const [name, n, s0, s1, tints, onRock = .4, minY = -99, maxY = 0, o] of opt.coral) {
+      yield;
       const H = { ...(HAB[name] || {}), ...o }, L = [], size = () => { let s = s0 + (s1 - s0) * rr() ** 1.7; if (rr() < .07) s *= 1.35; return s; }, tint = () => tints ? C(tints[(rr() * tints.length) | 0]) : null, add = (x, y, zz, nr, s, c) => { L.push([x, y, zz, nr, H.fan ? cur + rr(-.35, .35) : rr(0, 6.28), s, 1, c ? c.clone().offsetHSL(rr(-.02, .02), 0, rr(-.06, .06)) : null]); const B = BLOCK[name]; if (B && B[0] * s > .42) z.dive.soft.push([x + nr.x * B[1] * s, y + nr.y * B[1] * s, zz + nr.z * B[1] * s, B[0] * s]); };
       let guard = 0; while (L.length < n && guard++ < n * 40) { const c = tint();
         if (rr() < onRock && RK.length) { const r = pickRock(), th0 = rr(0, 6.28), ph0 = H.zone === 'top' ? rr(0, .7) : H.zone === 'side' ? rr(.75, H.under ? 2.0 : 1.45) : rr(.1, 1.25), k = H.clump ? 1 + ((rr() * H.clump * .7) | 0) : 1;
@@ -213,6 +219,7 @@ export function buildDay5(w, extra) {
         else { const x0 = rr(-46, 46), z0 = rr(-46, 46), m0 = mask(x0, z0); if (H.sand ? m0 > .15 : rr() > m0 * m0) continue; const k = H.clump ? 2 + ((rr() * H.clump) | 0) : 1, sp = H.spread || 1.6;
           for (let j = 0; j < k && L.length < n; j++) { const x = x0 + (j ? gs() * sp : 0), zz = z0 + (j ? gs() * sp : 0), y = h(x, zz), m = mask(x, zz); if (y < minY || y > maxY || busy(x, zz) || (H.sand ? m > .25 : m < .3) || (opt.clear && opt.clear(x, zz)) || inRock(x, y + .1, zz, null, .1)) continue; add(x, y - .04, zz, H.fan ? UP : nrm(x, zz).lerp(UP, .5).normalize(), size() * (j ? rr(.55, 1) : 1), c); } } }
       lod(geoOf(name), loOf(name), cm(name), L, { near: name === 'softcoral' ? 7 : 10, thin: 80, castHi: !night && (name === 'tablecoral' || name === 'sponge') }); }
+    yield;
     // rubble where reef meets sand
     { const L = [], n = opt.rubble ?? 520; let guard = 0; while (L.length < n && guard++ < n * 20) { const x = rr(-48, 48), zz = rr(-48, 48), m = mask(x, zz); if (m < .1 ? rr() > .06 : m > .6) continue; const s = rr(.04, .1) + rr() ** 3 * .16; L.push([x, h(x, zz) + s * .15, zz, null, rr(0, 6.28), s, rr(.6, 1.2), C(opt.sand || '#cdbd97').lerp(C(opt.rock || '#7d7466'), rr(0, .6)).offsetHSL(0, 0, rr(-.04, .1))]); }
       lod(rubG, rubG, rubM[id] = sea(std({ color: '#fff', roughness: 1 })), L, { thin: 55 }); }
@@ -228,13 +235,14 @@ export function buildDay5(w, extra) {
   w.moveLife = move;
   const PINK = ['#c456e6', '#9a58f0', '#f070b4', '#ee5aa6', '#f59a6a', '#b672f2', '#e84fc0'], REEF = ['#e8c79a', '#d9a27a', '#b9c98a', '#c7a3c9', '#8fb7a6', '#e6b45c'];
 
+  yield;
   // ---- 1. West of Eden: piles of granite boulders with a swim-through, hard coral gardens, sand channels ----
   { const h = (x, z) => -9.5 - clamp((x + 46) * .135, -2, 14) + (fbm(x * .07 + 3, z * .07) - .5) * 4.2 + (fbm(x * .3, z * .3) - .5) * .7, R = prng(11), rr = (a, b) => a + (b - a) * R(), rocks = [];
     const pile = (cx, cz, n, big) => { rocks.push({ x: cx, z: cz, s: big, sink: .28 }); for (let i = 1; i < n; i++) { const a = rr(0, 6.28), s = big * rr(.4, .78), d = (big + s) * rr(.62, .8); rocks.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, s, sink: rr(.2, .4) }); } };
     pile(-27, -26, 5, 5.2); pile(25, -3, 5, 5.8); pile(-31, 23, 4, 4.4); pile(10, 27, 5, 5); pile(31, -31, 4, 6); pile(-3, -34, 4, 4.6); pile(37, 23, 3, 5); for (let i = 0; i < 16; i++) rocks.push([rr(-44, 44), rr(-44, 44), rr(.8, 1.9)]);
     rocks.push({ x: -.8, z: -14, s: 3.4, sink: .1, sy: 1, fixed: 1 }, { x: 8.8, z: -14, s: 3.4, sink: .1, sy: 1, fixed: 1 }, { x: 4, z: -14.2, s: 4.3, sink: .1, sy: .8, lift: 2.9, fixed: 1 }, { x: 13.4, z: -17, s: 2.6, fixed: 1 }, { x: -5.6, z: -17.5, s: 2.4, fixed: 1 }); // the swim-through: two pillars and a capstone
     const cl = V(-11, 0, 3); cl.y = h(-11, 3) + .1;
-    const { g, z } = site('eden', 5400, h, { keep: [[-11, 3, 8, 7.4]], sandy: (x, zz) => smooth(9.5, 7, Math.hypot(x + 11, zz - 3)), rocks, rockCol: '#9c9486', crust: [.74, .50, .56], sea: { top: '#7fdcec', hor: '#1c86a8', deep: '#0b3f5c', far: 46, sun: 1.25, glow: .13 },
+    const { g, z } = yield* site('eden', 5400, h, { keep: [[-11, 3, 8, 7.4]], sandy: (x, zz) => smooth(9.5, 7, Math.hypot(x + 11, zz - 3)), rocks, rockCol: '#9c9486', crust: [.74, .50, .56], sea: { top: '#7fdcec', hor: '#1c86a8', deep: '#0b3f5c', far: 46, sun: 1.25, glow: .13 },
       stamps: [[4, h(4, -9) + 2.2, -9.4], [-24, h(-24, -14) + 1.2, -14], [22, h(22, 14) + 1.4, 14]],
       coral: [['tablecoral', 90, .6, 2.0, REEF, .25, -17], ['staghorn', 230, .6, 1.5, ['#cfa77a', '#7f9fd6', '#d8c08a', '#b98fd0'], .1, -16], ['braincoral', 80, .5, 1.9, REEF, .2], ['sponge', 30, .7, 1.8, ['#c98a6a', '#b0808e', '#d0a468'], .2, -99, -13], ['seafan', 46, .8, 1.7, ['#e0572e', '#d98a2e', '#a83a5e'], .85], ['softcoral', 170, .45, 1.3, PINK, .8], ['featherstar', 50, .5, .9, ['#f0c62e', '#2e2a3a', '#d9542e'], .85], ['whip', 30, .7, 1.3, ['#e8d9b0', '#d9542e'], .1, -99, -15], ['clam', 14, .7, 1.2, null, 0], ['starfish', 18, .8, 1.3, ['#3a62c9', '#d9542e'], 0]],
       schools: [['snapper', 110, V(6, -12.5, -4), 5, 1.6, .5], ['fusilier', 120, V(-10, -7, -8), 13, 1.8, 2.2], ['batfish', 12, V(-4, -8, 12), 5, 1.2, .35], ['parrotfish', 9, V(-10, -12, 4), 9, 1, .8], ['anthias', 150, V(4, h(4, -14) + 8.6, -14), 5, 1.3, 0, 1, { shy: 1 }], ['anthias', 9, V(8.8, h(8.8, -14) + 1.5, -14), 3.75, 0, 0, .8, { mode: 'shell' }]],
@@ -246,9 +254,10 @@ export function buildDay5(w, extra) {
       for (const [n, s, k] of TF) { const q = l.o.getObjectByName('turtle_' + n); if (q) { q.rotation.z = (k === 1 ? f * .62 : Math.sin(t * .9) * .12) * s; q.rotation.y = k === 1 ? -s * (pw + 1) * .16 : 0; } } z.aims.turtle[1].set(tp.x, tp.y + .1, tp.z + 5400); });
     z.life.add('anemone', 1.9, l => l.o.position.copy(cl), ['tentacle', { A: .3 }]); z.schools.push(new School(w, g, z, 'clownfish', 6, V(cl.x, cl.y + .2, cl.z), .36, .3, 0, 1.9, { A: .004, on: () => !z.guard?.on })); installGuard(w, z, cl, h); }
 
+  yield;
   // ---- 2. Numchai Bay after dark: a small sheltered bay, boulders in an arc, a sand patch in the middle ----
   { const h = (x, z) => -10.5 + (fbm(x * .06, z * .06 + 9) - .5) * 5 + (fbm(x * .28, z * .28) - .5) * .7, R = prng(23), rr = (a, b) => a + (b - a) * R(), rocks = []; for (let i = 0; i < 20; i++) { const a = rr(-.4, 3.6), d = rr(11, 24); rocks.push([2 + Math.cos(a) * d, -1 - Math.sin(a) * d * .8, i < 6 ? rr(2.4, 3.8) : rr(.9, 2.2)]); } for (let i = 0; i < 12; i++) rocks.push([rr(-34, 34), rr(-34, 34), rr(.8, 1.8)]);
-    const op = V(5, 0, -7), { g, z } = site('numchai', 5800, h, { night: 1, bound: 42, keep: [[5.35, -6.25, 4.4], [0, 8, 3]], rocks: [...rocks, { x: 5, z: -7, s: 1.7, sy: 1, fixed: 1 }], sandy: (x, zz) => smooth(9, 4, Math.hypot(x - 1, zz - 5)) * .8, sea: { top: '#0c2436', hor: '#04111c', deep: '#01060b', far: 24, sun: 0, glow: .012, night: 1 },
+    const op = V(5, 0, -7), { g, z } = yield* site('numchai', 5800, h, { night: 1, bound: 42, keep: [[5.35, -6.25, 4.4], [0, 8, 3]], rocks: [...rocks, { x: 5, z: -7, s: 1.7, sy: 1, fixed: 1 }], sandy: (x, zz) => smooth(9, 4, Math.hypot(x - 1, zz - 5)) * .8, sea: { top: '#0c2436', hor: '#04111c', deep: '#01060b', far: 24, sun: 0, glow: .012, night: 1 },
       stamps: [[-12, h(-12, -10) + 1.1, -10], [14, h(14, 8) + 1.1, 8]], rubble: 360,
       coral: [['tablecoral', 40, .6, 1.6, REEF, .25], ['staghorn', 110, .6, 1.4, REEF, .1], ['braincoral', 50, .5, 1.7, REEF, .2], ['softcoral', 150, .5, 1.4, PINK, .75], ['featherstar', 70, .6, 1.1, ['#f0c62e', '#d9542e', '#e8e0d0'], .85], ['seafan', 24, .8, 1.4, ['#e0572e', '#a83a5e'], .85], ['starfish', 18, .8, 1.3, ['#3a62c9', '#d9542e'], 0]],
       schools: [['snapper', 34, V(-6, -8.5, -2), 5, 1, .12], ['parrotfish', 5, V(8, -10, 6), 4, .3, .05]], zone: { spawn: [0, -6.2, 9, PI], label: 'Day 6  Numchai Bay' } });
@@ -257,10 +266,11 @@ export function buildDay5(w, extra) {
     z.life.add('lionfish', 1.6, (l, t, dt) => { const a = t * .09 + Math.sin(t * .23) * .5; lp.set(-5 + Math.cos(a) * 3, 0, -4 + Math.sin(a) * 3); lp.y = z.dive.top(lp.x, lp.z) + 1.5 + Math.sin(t * .4) * .25; w.moveLife(l, lp, dt, .5); });
     z.life.add('moray', 1.3, (l, t) => { l.o.position.set(big[0] + big[3] * .78, big[1] + .2, big[2]); l.o.rotation.y = PI / 2 + Math.sin(t * .5) * .25; l.o.rotation.x = Math.sin(t * .8) * .05; }); }
 
+  yield;
   // ---- 3. Koh Bon: one long ridge, stepped on the south side, a wall on the north, sinking into the blue ----
   { const crest = x => 2.2 * Math.sin(x * .07), h = (x, z) => { const d = z - crest(x), wd = d < 0 ? 6.2 : 11.5, k = clamp((50 - x) / 60, 0, 1) ** .8, y = 21 * Math.exp(-((d / wd) ** 2)) * k; return -31 + y + (Math.round(y / 3) * 3 - y) * .3 + (fbm(x * .09, z * .09) - .5) * 3.6 + (fbm(x * .33, z * .33) - .5) * .9; };
     const R = prng(37), rr = (a, b) => a + (b - a) * R(), rocks = []; for (let i = 0; i < 38; i++) { const x = rr(-46, 40); rocks.push([x, crest(x) + (R() + R() + R() - 1.5) * 6, rr(.9, 3.3)]); } for (let i = 0; i < 8; i++) rocks.push([rr(-44, 44), rr(16, 40) * (i % 2 ? 1 : -1), rr(1, 2.4)]);
-    const { g, z } = site('bon', 6200, h, { rocks, rock: '#8b7f63', rockCol: '#948a70', crust: [.80, .62, .30], reefy: (x, zz, y) => smooth(-27, -19, y) * .7, sandy: (x, zz, y) => smooth(-27.5, -30, y), sea: { top: '#74d2ea', hor: '#1673a0', deep: '#062844', far: 54, sun: 1.1, glow: .11 },
+    const { g, z } = yield* site('bon', 6200, h, { rocks, rock: '#8b7f63', rockCol: '#948a70', crust: [.80, .62, .30], reefy: (x, zz, y) => smooth(-27, -19, y) * .7, sandy: (x, zz, y) => smooth(-27.5, -30, y), sea: { top: '#74d2ea', hor: '#1673a0', deep: '#062844', far: 54, sun: 1.1, glow: .11 },
       stamps: [[0, h(0, 0) + 1.2, 0], [20, h(20, -5) + 1.4, -5]],
       coral: [['softcoral', 420, .5, 1.5, ['#f0c62e', '#f2a93a', '#e8d27a', '#d9849a'], .4, -25], ['seafan', 60, .8, 1.8, ['#d98a2e', '#a83a5e', '#e0572e'], .7, -27], ['staghorn', 110, .6, 1.2, REEF, .15, -20], ['tablecoral', 40, .6, 1.5, REEF, .3, -18], ['whip', 70, .7, 1.5, ['#e8d9b0', '#d9542e'], .15, -30, -18], ['sponge', 30, .7, 1.6, ['#c98a6a', '#b0808e'], .2, -29, -17], ['featherstar', 50, .5, .9, ['#2e2a3a', '#f0c62e'], .85, -26], ['braincoral', 40, .5, 1.5, REEF, .2, -22]],
       schools: [['fusilier', 160, V(-4, -9, 0), 15, 2.6, 2.6], ['trevally', 26, V(12, -12, -4), 13, 2, 3.2], ['batfish', 10, V(-16, -8.5, -4), 5, 1, .3], ['snapper', 90, V(-20, -11, 3), 5, 1.4, .45], ['anthias', 120, V(-30, h(-30, crest(-30)) + 1.6, crest(-30)), 6, 1.1, 0, 1, { shy: 1 }]], zone: { spawn: [-26, -6.5, 8, PI * .75], label: 'Day 7  Koh Bon' } });
@@ -268,10 +278,11 @@ export function buildDay5(w, extra) {
     // mantas glide a wide figure of eight over the ridge, slowing over the cleaning station at its top
     const fly = (k, r, hgt, sp, first) => { const p = V(); z.life.add('manta', first ? 1.15 : .95, (l, t, dt) => { l.a = (l.a ?? k) + dt * sp * (.55 + .45 * smooth(.15, .7, Math.abs(Math.sin(l.a ?? k)))); const a = l.a; p.set(4 + Math.sin(a) * r, 0, Math.sin(a * 2) * r * .42); l.y = (l.y ?? hgt) + (Math.max(hgt + Math.sin(a * 2 + k) * 1.6, z.dive.top(p.x, p.z) + 2.4) - (l.y ?? hgt)) * Math.min(1, dt * .7); p.y = l.y; w.moveLife(l, p, dt, .45); if (first) z.aims.manta[1].set(p.x, p.y, p.z + 6200); }, ['manta', { A: .17, K: k }]); }; fly(2.6, 19, -8.2, .16, true); fly(5.2, 24, -11, .12); }
 
+  yield;
   // ---- 4. Richelieu Rock: a horseshoe pinnacle wrapped in purple and pink soft coral ----
   { const ring = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x), open = clamp((Math.abs(a) - .55) * 2.2, 0, 1); return 17 * Math.exp(-(((r - 17) / 5.6) ** 2)) * open; }, h = (x, z) => -26 + Math.max(ring(x, z), 21 * Math.exp(-((Math.hypot(x + 17, z + 2) / 7.4) ** 2))) + (fbm(x * .1, z * .1) - .5) * 4.2 + (fbm(x * .36, z * .36) - .5) * 1.1;
     const R = prng(53), rr = (a, b) => a + (b - a) * R(), rocks = []; for (let i = 0; i < 50; i++) { const a = rr(.7, 5.6), r = rr(12.5, 21.5); rocks.push([Math.cos(a) * r, Math.sin(a) * r, rr(1, 3.3)]); } rocks.push([6, 2, 2.2], [2, -6, 1.6]);
-    const { g, z } = site('rich', 6600, h, { keep: [[-9.5, 9.2, 3.2]], rocks, bound: 50, sand: '#bfb08c', rock: '#6e6276', rockCol: '#857a8c', crust: [.78, .30, .70], reefy: (x, zz, y) => smooth(-23, -15, y), sandy: (x, zz, y) => smooth(-23, -25.5, y), sea: { top: '#79d3e4', hor: '#1a7c97', deep: '#0a3448', far: 48, sun: 1.15, glow: .15 },
+    const { g, z } = yield* site('rich', 6600, h, { keep: [[-9.5, 9.2, 3.2]], rocks, bound: 50, sand: '#bfb08c', rock: '#6e6276', rockCol: '#857a8c', crust: [.78, .30, .70], reefy: (x, zz, y) => smooth(-23, -15, y), sandy: (x, zz, y) => smooth(-23, -25.5, y), sea: { top: '#79d3e4', hor: '#1a7c97', deep: '#0a3448', far: 48, sun: 1.15, glow: .15 },
       stamps: [[-17, h(-17, -2) + 1.6, -2], [9, h(9, 14) + 1.5, 14], [0, h(0, 0) + 1.2, 0]],
       coral: [['softcoral', 1300, .5, 2.0, PINK, .3, -22.5, -4.4], ['seafan', 70, .8, 1.8, ['#d9542e', '#e08a2e', '#a83a5e', '#8e4fd6'], .7, -24], ['anemone', 40, .9, 1.5, null, .5, -20], ['featherstar', 70, .5, .9, ['#f0c62e', '#2e2a3a', '#e8e0d0'], .85, -22], ['whip', 40, .7, 1.4, ['#d9542e', '#e8d9b0'], .1, -27, -17], ['staghorn', 40, .6, 1, REEF, .2, -22], ['sponge', 24, .7, 1.6, ['#8a5a6e', '#a765e0'], .2, -27, -15], ['starfish', 14, .8, 1.3, ['#3a62c9'], 0, -27]],
       schools: [['anthias', 300, V(-15, -9, 2), 9, 4.2, 0, 1, { shy: .8 }], ['snapper', 170, V(2, -14, 6), 7, 2.4, .5], ['barracuda', 44, V(-2, -7.5, -2), 16, 1.6, 2.6], ['trevally', 24, V(8, -12, -10), 14, 2.4, 3.4], ['coralgrouper', 14, V(-13, -13, 4), 9, 2.5, .3], ['fusilier', 110, V(-8, -8, -10), 14, 2, 2.4]], zone: { spawn: [14, -7, 8, -2.2], label: 'Day 8  Richelieu Rock' } });
@@ -281,6 +292,7 @@ export function buildDay5(w, extra) {
     const wp = V(), pc = V(0, -50, 0); z.whale = 0; const ws = z.life.add('whaleshark', 1.1, (l, t, dt) => { z.whale = Math.min(1, z.whale + (z.whaleOn ? dt * .06 : 0)); const a = t * .085, r = 58 - 33 * z.whale; wp.set(Math.cos(a) * r, -8.4 + Math.sin(a * 2.3) * 1.2, Math.sin(a) * r); l.o.visible = z.whale > .02; w.moveLife(l, wp, dt, .3); pc.set(wp.x + Math.sin(l.o.rotation.y) * 5.2, wp.y - 1.2, wp.z + Math.cos(l.o.rotation.y) * 5.2); z.aims.whale[1].set(wp.x, wp.y, wp.z + 6600); }, ['shark', { A: .55, L: 8 }]);
     z.schools.push(new School(w, g, z, 'trevally', 7, pc, 1.3, .5, 0, .34, { mode: 'hover', lead: ws, on: () => z.whale > .02 })); }
 
+  yield;
   // ---- the water itself: open-water backdrop, the surface from below, sun shafts, drifting particles, torch beam ----
   const fxU = { ...seaUni(), uPx: seaU.px, uCur: seaU.cur, uTP: seaU.tp, uTD: seaU.td, uTI: seaU.ti, uSD: seaU.sd }, END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', fx = w.seaFx = new THREE.Group(); fx.visible = false; w.scene.add(fx);
   const sm = o => new THREE.ShaderMaterial({ uniforms: fxU, ...o }), fxAdd = (m, order) => { m.frustumCulled = false; m.renderOrder = order; fx.add(m); return m; }, glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
@@ -298,7 +310,7 @@ vec3 k=mix(refl,sky,win)+uTop*smoothstep(.06,0.,abs(ct-.66))*.22*day;gl_FragColo
   // sun shafts: ribbons of light that turn to face the diver, wander with the waves and fade with depth
   const NR = 44, rg = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).translate(0, .5, 0)), ra = new Float32Array(NR * 4); for (let i = 0; i < NR; i++) ra.set([Math.random() * 64, Math.random() * 64, Math.random(), .5 + Math.random() * 1.2], i * 4); rg.setAttribute('aO', new THREE.InstancedBufferAttribute(ra, 4)); rg.instanceCount = NR;
   const rays = fxAdd(new THREE.Mesh(rg, sm({ ...glow, vertexShader: 'attribute vec4 aO;uniform vec3 uSD;varying vec2 vU;varying float vK,vD,vE;void main(){vec3 c=cameraPosition;float B=64.;vec2 xz=mod(aO.xy-c.xz+B*.5,B)-B*.5+c.xz;vE=1.-smoothstep(B*.3,B*.48,length(xz-c.xz));vec3 L=normalize(vec3(-uSD.x*.45,-1.,-uSD.z*.45));float len=mix(13.,30.,fract(aO.z*7.3));vec3 a=vec3(xz.x,-.05,xz.y)+L*len*position.y;vec3 sd=normalize(cross(L,a-c));vec3 q=a+sd*position.x*aO.w*(1.+position.y*1.3);vU=vec2(position.x+.5,position.y);vK=aO.z;vD=length(q-c);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
-    fragmentShader: SEA_UNI + 'varying vec2 vU;varying float vK,vD,vE;' + SEA_FN + 'void main(){float ac=1.-abs(vU.x*2.-1.);ac=ac*ac*(3.-2.*ac);float st=.6+.4*sin(vU.x*21.+vK*40.+uT*.35)*sin(vU.x*8.-uT*.22+vK*9.);float al=smoothstep(0.,.05,vU.y)*pow(clamp(1.-vU.y,0.,1.),1.5);float fl=.5+.5*sin(uT*(.45+fract(vK*3.1)*.5)+vK*50.);float a=ac*st*al*fl*vE*smoothstep(.8,4.,vD)*(1.-seaFog(vD))*uSun*.15;gl_FragColor=vec4(mix(uTop,vec3(1.),.35)*a,1.);' + END })), 3);
+    fragmentShader: SEA_UNI + 'varying vec2 vU;varying float vK,vD,vE;' + SEA_FN + 'void main(){float ac=1.-abs(vU.x*2.-1.);ac=ac*ac*(3.-2.*ac);float st=.6+.4*sin(vU.x*21.+vK*40.+uT*.35)*sin(vU.x*8.-uT*.22+vK*9.);float al=smoothstep(0.,.05,vU.y)*pow(clamp(1.-vU.y,0.,1.),1.5);float fl=.5+.5*sin(uT*(.45+fract(vK*3.1)*.5)+vK*50.);float a=ac*st*al*fl*vE*smoothstep(.8,4.,vD)*(1.-seaFog(vD))*uSun*' + (LITE ? '.06' : '.15') + ';gl_FragColor=vec4(mix(uTop,vec3(1.),.35)*a,1.);' + END })), 3);
   // marine snow: specks that drift with the current and light up in the torch beam
   const NS = 1100, sg = new THREE.BufferGeometry(), sa = new Float32Array(NS * 4).map(() => Math.random()); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * 3), 3)); sg.setAttribute('aP', new THREE.BufferAttribute(sa, 4));
   const snow = fxAdd(new THREE.Points(sg, sm({ ...glow, vertexShader: 'attribute vec4 aP;uniform float uT,uPx,uNight,uTI;uniform vec2 uCur;uniform vec3 uTP,uTD;varying float vA;void main(){vec3 c=cameraPosition;float B=16.;vec3 q=aP.xyz*B+vec3(uCur.x,-.01,uCur.y)*uT+.12*sin(uT*.6+aP.w*40.+aP.yzx*19.);vec3 p=mod(q-c+B*.5,B)-B*.5+c;float d=length(p-c);vec4 m=viewMatrix*vec4(p,1.);float sz=mix(.010,.040,fract(aP.w*13.7));sz*=sz>.034?1.6:1.;gl_PointSize=max(1.,uPx*sz/max(.25,-m.z));vec3 tv=p-uTP;float td=length(tv);float lamp=uTI*smoothstep(.80,.94,dot(tv/td,uTD))/(1.+td*td*.05);vA=smoothstep(.3,1.3,d)*(1.-smoothstep(B*.3,B*.5,d))*step(p.y,-.15)*mix(.24*exp(p.y*.03)+lamp*.3,.012+lamp*1.2,uNight);gl_Position=projectionMatrix*m;}',
@@ -307,11 +319,12 @@ vec3 k=mix(refl,sky,win)+uTop*smoothstep(.06,0.,abs(ct-.66))*.22*day;gl_FragColo
   w.beam = fxAdd(new THREE.Mesh(new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -.5, 0).rotateX(-PI / 2), sm({ ...glow, vertexShader: 'varying vec3 vN,vV;varying float vZ;void main(){vZ=position.z;vec4 wp=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-wp.xyz);gl_Position=projectionMatrix*viewMatrix*wp;}',
     fragmentShader: 'uniform float uTI;varying vec3 vN,vV;varying float vZ;void main(){float e=abs(dot(normalize(vN),normalize(vV)));float a=pow(e,1.6)*pow(clamp(1.-vZ,0.,1.),1.8)*smoothstep(0.,.04,vZ)*uTI*.085;gl_FragColor=vec4(vec3(1.,.95,.82)*a,1.);' + END })), 5); w.beam.scale.set(3.3, 3.3, 9); w.beam.visible = false;
 
+  yield;
   // ---- diver kit, torch, bubbles ----
   w.kitBear = b => { if (b.scuba) return; const A = b.pre === 'A', body = b.p.body; b.scuba = w.get('scuba').clone(); b.scuba.position.set(0, 0, 0); body.add(b.scuba); const hs = A ? 1 : 1.2; b.reg = w.get('regulator').clone(); b.reg.position.set(0, .085 * hs, .455 * hs); b.p.head.add(b.reg); b.fins = ['L', 'R'].map((k, i) => { const f = w.get('fin').clone(); f.position.set((i ? -1 : 1) * .01, -.36, .02); f.scale.setScalar(1.25); finLook(f, b.pre); b.p['leg' + k].add(f); return f; });
     b.lamp = w.get('torch').clone(); b.lamp.position.set(-.07, -.58, .03); b.lamp.rotation.x = PI / 2; b.lamp.scale.setScalar(1.5); b.lamp.visible = false; b.p.armR.add(b.lamp);
     for (const o of [b.scuba, b.reg, b.lamp, ...b.fins]) o.traverse(k => { if (k.isMesh) { k.layers.set(1); k.castShadow = o === b.scuba && k.material.name === 'gearnavy'; } }); };
-  w.torch = new THREE.SpotLight('#fff2d8', 0, 24, .52, .55, 1.2); w.torch.visible = false; w.scene.add(w.torch, w.torch.target); w.fill = new THREE.PointLight('#ffeeda', 0, 16, 1.35); w.fill.visible = false; w.scene.add(w.fill);
+  w.torch = w.spot; w.fill = w.lights[5]; // borrowed lamps, see world.js
   // bubbles: small ones wobble up slowly, big ones rise fast and flatten into caps; all of them swell as the pressure drops
   const NB = 240, bP = new Float32Array(NB * 6); let bi = 0;
   w.bub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.03, 1), sm({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN,vV;void main(){vec4 wp=modelMatrix*instanceMatrix*vec4(position,1.);vN=normalize(mat3(instanceMatrix)*normal);vV=normalize(cameraPosition-wp.xyz);gl_Position=projectionMatrix*viewMatrix*wp;}',
@@ -320,7 +333,7 @@ vec3 k=mix(refl,sky,win)+uTop*smoothstep(.06,0.,abs(ct-.66))*.22*day;gl_FragColo
   const cd = V(), cl2 = V();
   w.seaTick = (dt, t, who, z) => {
     const cam = w.cam, D = z.dive, lowQ = paintU.hi.value < .5, vis = z.sea.far, th = Math.tan(cam.fov * PI / 360), cosH = Math.cos(Math.min(1.5, Math.atan(th * Math.hypot(1, cam.aspect)) + .12)); seaU.t.value = t; cam.getWorldDirection(cd); cl2.copy(cam.position); cl2.z -= z.off[1]; seaU.px.value = w.renderer.domElement.height / (2 * th);
-    for (let i = 0; i < D.lods.length; i++) D.lods[i].update(cl2.x, cl2.y, cl2.z, cd.x, cd.y, cd.z, vis * 1.02, cosH, lowQ ? .5 : 1);
+    for (let i = 0; i < D.lods.length; i++) D.lods[i].update(cl2.x, cl2.y, cl2.z, cd.x, cd.y, cd.z, vis * 1.02, cosH, lowQ ? .5 : LITE ? .62 : 1);
     for (let i = 0; i < z.schools.length; i++) z.schools[i].update(dt, t, who, D.h, cl2, cd, vis, cosH, D.curYaw); for (let i = 0; i < z.life.length; i++) { const l = z.life[i]; l.fn(l, t, dt); }
     surf.position.set(cam.position.x, 0, cam.position.z); rays.visible = !z.sea.night; snow.geometry.setDrawRange(0, lowQ ? 500 : NS); seaU.sd.value.copy(w.dir);
     const A = w.bub.instanceMatrix.array; let nb = 0; for (let i = 0; i < NB; i++) { const o = i * 6, s0 = bP[o + 3]; if (!s0) continue; let y = bP[o + 1]; if (y > -.12) { bP[o + 3] = 0; continue; } const s = s0 * Math.cbrt((10 + bP[o + 4]) / (10 - y)), ph = bP[o + 5], wb = (.04 + .09 * s) * dt * 3; y = bP[o + 1] = y + dt * (.38 + .5 * Math.sqrt(s)); bP[o] += Math.cos(t * (6.5 - s * 1.4) + ph) * wb; bP[o + 2] += Math.sin(t * (5.7 - s * 1.2) + ph * 1.7) * wb;
