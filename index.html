@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>關西機場免稅店購物清單</title>
+<style>
+:root{--ink:#17191c;--sign:#ffc917;--bg:#e9ecee;--card:#fff;--muted:#5b636b;--line:#d5dadd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:#fff;padding:32px 0 28px}
+header .wrap{display:flex;gap:18px;align-items:center}
+.code{background:var(--sign);color:var(--ink);font-weight:800;font-size:30px;line-height:1;padding:16px 12px;border-radius:6px}
+h1{font-size:clamp(22px,5.6vw,32px);line-height:1.25;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:#c3c9ce;font-size:14px}
+h2{display:inline-block;background:var(--sign);font-size:17px;margin:30px 0 10px;padding:4px 14px;border-radius:4px}
+ul.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius:8px}
+.items li{display:grid;grid-template-columns:44px 1fr auto;gap:4px 8px;padding:14px 16px 14px 8px;align-items:center}
+.items li+li{border-top:1px solid var(--line)}
+.tick{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:var(--ink);cursor:pointer}
+.brand{font-size:13px;color:var(--muted);font-weight:600}
+.name{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:#a9b0b6;text-underline-offset:4px}
+.name:hover{text-decoration-color:var(--ink)}
+.note{font-size:13px;color:var(--muted)}
+.right{text-align:right}
+.price{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qty{display:inline-flex;align-items:center;margin-top:4px;border:1px solid var(--line);border-radius:6px}
+.qty button{width:36px;height:36px;border:0;background:none;font-size:19px;color:var(--ink);cursor:pointer}
+.qty button:disabled{color:#b4babf;cursor:default}
+.qty output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+li.done .info{opacity:.55}
+li.done .name{text-decoration:line-through}
+.tips{margin-top:30px;font-size:14px}
+.tips h3{font-size:16px;margin:0 0 6px}
+.tips ul{margin:0;padding-left:20px}
+.tips li{margin:4px 0}
+.bar{position:fixed;inset:auto 0 0;background:var(--ink);color:#fff;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar small{display:block;color:#c3c9ce;font-size:13px}
+.total{font-size:27px;font-weight:800;color:var(--sign);font-variant-numeric:tabular-nums;line-height:1.2}
+:focus-visible{outline:3px solid #1c6fe0;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="code">KIX</div><div><h1>關西機場免稅店購物清單</h1><p>免稅價，2026 年 12 月 23 日查詢</p></div></div></header>
+<main class="wrap">
+<div id="list"></div>
+<section class="tips"><h3>下單前注意</h3><ul>
+<li>第 2 航廈出發的旅客不能使用線上預購服務。</li>
+<li>五款彩妝都標示「限量供應」。</li>
+<li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
+<li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
+<li>勾選和數量只存在你自己的瀏覽器，其他人看不到。</li>
+</ul></section>
+</main>
+<div class="bar"><div class="wrap"><div><span id="count"></span><small id="bought"></small></div><div class="total" id="total" aria-live="polite"></div></div></div>
+<script>
+const B='https://www.kixdutyfree.jp/tw/';
+const DATA=[
+['彩妝',[
+ ['3402004528','Dior','經典五色眼影 743 芭蕾舞裙',8400,3,'%E8%BF%AA%E5%A5%A7%E7%B6%93%E5%85%B8%E4%BA%94%E8%89%B2%E7%9C%BC%E5%BD%B1-743-%E8%8A%AD%E8%95%BE%E8%88%9E%E8%A3%99-3402004528.html'],
+ ['3424004798','SUQQU','Eye & Face Compact 103',10000,6,'suqqu-eye-and-face-compact-103-3424004798.html'],
+ ['3402005073','TOM FORD','幻魅四色眼影 Euphoric Rosé',11400,6,'tom-ford%E5%B9%BB%E9%AD%85%E5%9B%9B%E8%89%B2%E7%9C%BC%E5%BD%B1-euphoric-rose-3402005073.html'],
+ ['3401011402','TOM FORD','琉璃煥彩脣膏 158 Ile Nue 赤裸島',6900,6,'tom-ford%E7%90%89%E7%92%83%E7%85%A5%E5%BD%A9%E8%84%A3%E8%86%8F-158-ile-nue-%E8%B5%A4%E8%A3%B8%E5%B2%9B-3401011402.html'],
+ ['3401010869','TOM FORD','鏡面脣蜜 暮色',6900,6,'tom-ford%E6%B9%AF%E5%A7%86%E7%A6%8F%E7%89%B9%E9%8F%A1%E9%9D%A2%E8%84%A3%E8%9C%9C-%E6%9A%AE%E8%89%B2-3401010869.html']]],
+['清潔',[
+ ['3427000364','BAUM','芳香手部清潔ｎ 森之隱・日本扁柏 300mL',4000,0,'%E8%8A%B3%E9%A6%99%E6%89%8B%E9%83%A8%E6%B8%85%E6%BD%94%EF%BD%8E-%E6%A3%AE%E4%B9%8B%E9%9A%B1%E3%83%BB%E6%97%A5%E6%9C%AC%E6%89%81%E6%9F%8F-300ml-3427000364.html']]],
+['點心',[
+ ['2123600173','New York Perfect Cheese','起司奶油脆餅 15 個裝',2250,0,'new-york-perfect-cheese%28%E8%B5%B7%E5%8F%B8%E5%A5%B6%E6%B2%B9%E8%84%86%E9%A4%85%29-15%E5%80%8B%E8%A3%9D-2123600173.html'],
+ ['2123600348','SNOW WHITE CHEESE','白雪起司 16 個裝',2400,0,'snow-white-cheese%28%E7%99%BD%E9%9B%AA%E8%B5%B7%E5%8F%B8%29-16%E5%80%8B%E8%A3%9D-2123600348.html'],
+ ['2124600093','札幌農學校','三種起司風味烤餅乾 8 片',740,0,'%E4%B8%89%E7%A8%AE%E8%B5%B7%E5%8F%B8%E9%A2%A8%E5%91%B3%E7%83%A4%E9%A4%85%E4%B9%BE-2124600093.html'],
+ ['2123600412','砂糖奶油樹','白巧克力夾心麥片餅乾 烤起司蛋糕風味 10 個裝',954,0,'%E7%A0%82%E7%B3%96%E5%A5%B6%E6%B2%B9%E6%A8%B9-%E7%99%BD%E5%B7%A7%E5%85%8B%E5%8A%9B%E5%A4%BE%E5%BF%83%E9%BA%A5%E7%89%87%E9%A4%85%E4%B9%BE-%E7%83%A4%E8%B5%B7%E5%8F%B8%E8%9B%8B%E7%B3%95%E9%A2%A8%E5%91%B3-10%E5%80%8B%E8%A3%9D-2123600412.html']]]];
+const KEY='kix-shopping-list';let state={};
+try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const yen=n=>'¥'+n.toLocaleString('en-US'),$=id=>document.getElementById(id);
+const all=DATA.flatMap(c=>c[1]);
+all.forEach(p=>{state[p[0]]=Object.assign({q:1,done:false},state[p[0]])});
+const esc=s=>s.replace(/&/g,'&amp;');
+$('list').innerHTML=DATA.map(([cat,ps])=>`<section><h2>${cat}</h2><ul class="items">${ps.map(([id,b,n,pr,max,u])=>`<li data-id="${id}"><label class="tick"><input type="checkbox" aria-label="已買 ${esc(b+' '+n)}"></label><div class="info"><div class="brand">${b}</div><a class="name" href="${B+u}" target="_blank" rel="noopener">${esc(n)}</a><div class="note">${max?`每人限購 ${max} 件`:''}</div></div><div class="right"><div class="price">${yen(pr)}</div><div class="qty"><button data-d="-1" aria-label="減少數量">−</button><output></output><button data-d="1" aria-label="增加數量">+</button></div></div></li>`).join('')}</ul></section>`).join('');
+function draw(){
+ let sum=0,cnt=0,done=0;
+ all.forEach(([id,,,pr,max])=>{const s=state[id],li=document.querySelector(`[data-id="${id}"]`),[m,p]=li.querySelectorAll('button');
+  sum+=pr*s.q;cnt+=s.q;if(s.done)done+=s.q;
+  li.classList.toggle('done',s.done);li.querySelector('input').checked=s.done;li.querySelector('output').textContent=s.q;m.disabled=s.q<=0;p.disabled=s.q>=(max||99)});
+ $('count').textContent=`共 ${cnt} 件`;$('bought').textContent=`已買 ${done} 件`;$('total').textContent=yen(sum);
+ try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state[b.closest('li').dataset.id].q+=+b.dataset.d;draw()});
+$('list').addEventListener('change',e=>{state[e.target.closest('li').dataset.id].done=e.target.checked;draw()});
+draw();
+</script>
+</body>
+</html>
