@@ -41,11 +41,19 @@ function club(b) {
   // tank: lettering runs bottom to top round the back
   grid(26, 10, (u, v) => { const a = (v - .5) * 2.1; return [Math.sin(a) * .0985, .15 + u * .4, -.475 - Math.cos(a) * .0985]; }, .5);
 }
+// under water hat, bag and backpack stay in the boat: their triangles are left out of the bears' one mesh, not only hidden
+function strip(b, on) {
+  if (!b.hards || !!b.dryParts === !!on) return; const i = Math.max(0, b.hards.indexOf(b.hard.geometry));
+  if (on) { b.dryParts = b.hards; const seen = b.joints.list.map(o => { for (let q = o; q && q !== b.rig; q = q.parent) if (!q.visible) return false; return true; });
+    b.hards = b.dryParts.map(g => { const a = g.attributes.aJ, ix = g.index, I = []; for (let k = 0; k < ix.count; k += 3) if (seen[a.getX(ix.getX(k))]) I.push(ix.getX(k), ix.getX(k + 1), ix.getX(k + 2)); const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(I); o.boundingSphere = g.boundingSphere; return o; }); }
+  else { b.hards.forEach(g => g.setIndex(null)); b.hards = b.dryParts; b.dryParts = null; }
+  b.hard.geometry = b.hards[i];
+}
 const el = i => document.getElementById(i), set = (i, t) => { const e = el(i); if (e.textContent !== t) e.textContent = t; };
 export function installDive(w) {
   let bears = null, col = new THREE.Color(), hor = new THREE.Color(), deep = new THREE.Color();
   const show = w.show.bind(w); w.show = id => { // leaving the sea puts the sky and the travel clothes back
-    show(id); const z = w.zones[id], s = !!z.sea; w.sky.visible = !s; w.scene.background = s ? col : null; w.scene.environmentIntensity = s ? .3 : 1; w.bub.visible = s; w.seaFx.visible = s; w.motes.visible = !s; if (!s) w.beam.visible = false; w.sparks.pts.visible = s; if (!z.sea?.night) w.torch.intensity = 0; w.fill.distance = s ? 16 : 26; w.fill.decay = s ? 1.35 : 1.7; w.fill.color.set(s ? '#ffeeda' : '#ffd7a8'); document.getElementById('hud').classList.toggle('diving', s); if (s) { w.scene.fog.near = .5; w.scene.fog.far = z.sea.far; } if (ui) ui.hidden = !s; if (!s && bears) for (const b of bears) { shade(b, false); if (b.lamp) b.lamp.visible = false; b.gear({}); wearCap(b, false); if (b.scuba) for (const o of [b.scuba, b.reg, ...b.fins]) o.visible = false; }
+    show(id); const z = w.zones[id], s = !!z.sea; w.sky.visible = !s; w.scene.background = s ? col : null; w.scene.environmentIntensity = s ? .3 : 1; w.bub.visible = s; w.seaFx.visible = s; w.motes.visible = !s; if (!s) w.beam.visible = false; w.sparks.pts.visible = s; if (!z.sea?.night) w.torch.intensity = 0; w.fill.distance = s ? 16 : 26; w.fill.decay = s ? 1.35 : 1.7; w.fill.color.set(s ? '#ffeeda' : '#ffd7a8'); document.getElementById('hud').classList.toggle('diving', s); if (s) { w.scene.fog.near = .5; w.scene.fog.far = z.sea.far; } if (ui) ui.hidden = !s; if (!s && bears) for (const b of bears) { strip(b, false); shade(b, false); if (b.lamp) b.lamp.visible = false; b.gear({}); wearCap(b, false); if (b.scuba) for (const o of [b.scuba, b.reg, ...b.fins]) o.visible = false; }
   };
   const shade = (b, sea) => b.root.traverse(o => { if (!o.isMesh) return; if (sea && o.castShadow && o.material.name !== 'fur' && o.material.name !== 'gearnavy') { o.castShadow = false; o.userData.dry = 1; } else if (!sea && o.userData.dry) { o.castShadow = true; o.userData.dry = 0; } });
   const dress = (b, mask, tank, fins) => { w.kitBear(b); club(b); beanie(b); wearCap(b, mask); b.gear({ mask: mask ? 'eyes' : b.pre === 'B' ? 'up' : false, land: !tank && !mask }); if (b.bag) b.bag.visible = false; b.scuba.visible = tank; b.reg.visible = tank && mask; for (const f of b.fins) f.visible = fins; };
@@ -67,7 +75,8 @@ export function installDive(w) {
   w.divePlay = (dt, api) => {
     const z = api.zone, S = api.S, st = api.step, t = api.T(), b = api.act, o = api.fol; if (!ui) { makeUI(api.touch); ui.hidden = false; } bears = [api.big, api.cub];
     if (session.S !== S || session.z !== z || t - session.t > 1.5) { Object.assign(session, { S, z, air: 200, hold: 0, dark: 0, low: 0, br: 0, vel: V(), photo: false, done: null, far: 0, glowT: 0, cd: 4, ce: 0 }); for (const q of bears) { q.lung = 0; q.bt = q === b ? 0 : 1.7; q.tr = null; } for (const q of bears) { dress(q, true, true, true); shade(q, true); q.vel.set(0, 0, 0); q.th = 1.1; } b.l.set(...z.spawn.slice(0, 3)); o.l.copy(b.l).add(tmp.set(1.3, .2, .6)); b.yaw = o.yaw = z.spawn[3]; api.yaw = z.spawn[3] + Math.PI; api.pitch = .16; z.whale = z.dive.whaleDone && st.id !== 'whale' ? 1 : 0; api.place(); api.camP.copy(b.root.position).add(tmp.set(Math.sin(api.yaw) * 4, 1, Math.cos(api.yaw) * 4)); api.look.copy(b.root.position); }
-    if (api.big.hat.visible || !api.big.fins[0].visible) for (const q of bears) dress(q, true, true, true); // a scene jump puts travel clothes back on
+    if (api.big.hat.visible || !api.big.fins[0].visible) for (const q of bears) { strip(q, false); dress(q, true, true, true); } // a scene jump puts travel clothes back on
+    for (const q of bears) strip(q, q.fins[0].visible);
     for (const q of bears) if (q.lamp) q.lamp.visible = !!z.sea.night;
     const D = session; D.t = t; const live = api.mode === 'play', inp = api.inp; if (inp.jump) hold.dodge = 1; inp.jump = false;
     // steer

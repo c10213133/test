@@ -78,8 +78,8 @@ export class Thickets { // looks again only when the eye or the bears have moved
 }
 
 // ---- soft light around lamps, candles and bulbs after dark: one draw call where the glow pass is left out ----
-const haloMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { n: paintU.night, h: { value: 500 } },
-  vertexShader: 'attribute vec4 aC;attribute vec2 aB;uniform float n,h;varying vec3 c;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z;p.xyz*=1.-min(.5,aC.w*1.1/max(d,.1));gl_Position=projectionMatrix*p;float r=aC.w*h*projectionMatrix[1][1]*.5/max(d,.1),k=aB.x*(aB.y+(1.-aB.y)*n)*n;gl_PointSize=min(400.,r*7.+h*.06);c=aC.rgb*min(1.,k*.5)*smoothstep(h*.002,h*.018,r)*.8*(1.-smoothstep(120.,420.,d));if(d<.1||k<.05)gl_Position=vec4(2.,2.,2.,1.);}',
+const haloMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { n: paintU.night, h: { value: 500 }, lk: { value: 1 } },
+  vertexShader: 'attribute vec4 aC;attribute vec2 aB;uniform float n,h,lk;varying vec3 c;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z;p.xyz*=1.-min(.5,aC.w*1.1/max(d,.1));gl_Position=projectionMatrix*p;float r=aC.w*h*projectionMatrix[1][1]*.5/max(d,.1),k=aB.x*(aB.y+(1.-aB.y)*n)*n;gl_PointSize=min(400.,r*7.+h*.06);c=aC.rgb*lk*min(1.,k*.5)*smoothstep(h*.002,h*.018,r)*.8*(1.-smoothstep(120.,420.,d));if(d<.1||k<.05)gl_Position=vec4(2.,2.,2.,1.);}',
   fragmentShader: 'varying vec3 c;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(c*(a*a*a*.75+a*a*.25),1.);}' });
 let HM = null; export const haloU = () => HM && HM.uniforms, halosOn = v => { (HM ||= haloMat()).visible = v; }; // not needed where the picture has a glow pass
 export class Halos {

@@ -3,6 +3,7 @@ import { KINDS, paintByName } from './paint.js';
 import { rnd } from './world.js';
 import { join, mixOf } from './many.js';
 // The temple and old-town places of days 2 and 4: models from build_temples2.py, their materials, and the dressing of each place.
+import { beds } from './nature.js';
 const PI = Math.PI;
 Object.assign(KINDS, { t_stone: ['stone', { scale: .9 }], t_wall: ['plaster', { scale: .5 }], t_gold: ['metal', { bump: .012 }], t_tile: ['roof', { scale: .8 }], t_brick: ['roof', { scale: 1.15, bump: .02 }], t_flower: ['mosaic', { scale: 1.6 }], t_wood: ['wood'], t_cloth: ['cloth', { scale: 1.2 }], t_leaf: ['leaf', { bump: .012 }] });
 export function kitTemples(w, root) { // the shared file (temples0) comes first; what it brought is used again, so a place has one set of materials
@@ -13,7 +14,7 @@ export function kitTemples(w, root) { // the shared file (temples0) comes first;
   for (const o of [...root.children]) w.kit.add(o);
 }
 // copies of a small thing; one or two get company far below the ground, because light versions for the distance start at three
-const DARK = /^(shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
+const DARK = /^(shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|lotuspick|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
 const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? l : [...l, ...Array.from({ length: 3 - l.length }, () => [l[0][0], -400, l[0][2]])], small, !DARK.test(n));
 // ---- large single pieces: one mesh with the full model, one with its light version (name + '_far', made by build_temples2.py).
 // Only one of them is drawn, by the distance from the eye to the box around it; the light one throws the shadow of both.
@@ -56,7 +57,7 @@ export function palace(w, g, z) {
   sow(w, 'pigeon', g, some(16, (i, a, b) => [(i < 9 ? -9 : 13) + a * 4, 0, (i < 9 ? 15 : -3) + b * 3.4, a * 6.28, 1 + b * .2]));
 }
 const HALF = PI / 2, solid = (w, z, l, a, c, t = 9) => l.forEach(q => { const r = Math.abs(Math.sin(q[3] || 0)) > .7; w.col(z, q[0], q[2], r ? c : a, r ? a : c, (q[1] || 0) + t); });
-const trees = (w, g, l) => { for (let k = 0; k < 3; k++) sow(w, 'bgtree' + k, g, l.filter((_, i) => i % 3 === k), false); };
+const trees = (w, g, l) => { if (w.kit.getObjectByName('raintree')) { w.scatter('raintree', g, l.filter((_, i) => i % 5 !== 2).map(a => [a[0], a[1], a[2], a[3], a[4] * .92]), false, false); w.scatter('palm', g, l.filter((_, i) => i % 5 === 2).map(a => [a[0], a[1], a[2], a[3], a[4] * 1.1]), false, false); return; } for (let k = 0; k < 3; k++) sow(w, 'bgtree' + k, g, l.filter((_, i) => i % 3 === k), false); };
 // ---- Wat Pho ----
 export function watpho(w, g, z) {
   hero(w, 'reclining2', g, -1, 0, -1.4, 0, 1, 99); w.col(z, 1, -1.6, 48.8, 7.6);
@@ -95,7 +96,7 @@ export function arun(w, g, z) {
   { const way = { color: '#cdb891', roughness: .5 }, kerb = w.std({ color: '#8a4436', roughness: .7 }); w.floor(g, 0, -19, 7, 74, w.texs.pave, 2.6, .012, way); for (const q of [-1, 1]) w.box(g, q * 3.6, .03, -19, .2, .06, 74, kerb, false); w.box(g, 0, .03, -52.4, 7.4, .06, .2, kerb, false); } sow(w, 'medallion', g, [[0, 0, 7], [0, 0, -14], [0, 0, -34], [0, 0, -48]]);
   const B = []; for (let i = 0; i < 11; i++) for (const s of [-1, 1]) B.push([s * 13, 0, -8 - i * 4, HALF, 1]); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) B.push([s * (15 + i * 4), 0, -6.4, 0, 1]); sow(w, 'balus', g, B);
   sow(w, 'plumeria', g, [[-9.6, 0, -13, 0, 1.15], [9.6, 0, -15, 2, 1.2], [-9.8, 0, -29, 4, 1.25], [9.6, 0, -31, 1, 1.1], [-17, 0, -20, 3, 1.3], [17.4, 0, -22, 5, 1.3], [-33.6, 0, 16.6, 1, 1.2], [33.8, 0, 13, 3, 1.25]]); solid(w, z, [[-9.6, 0, -13], [9.6, 0, -15], [-9.8, 0, -29], [9.6, 0, -31], [-33.6, 0, 16.6], [33.8, 0, 13]], .8, .8);
-  const SL = []; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) SL.push([s * 4.7, 0, -11 - i * 8.6]); sow(w, 'stonelamp', g, SL); solid(w, z, SL, .8, .8, 2.2);
+  const SL = []; beds(w, g, some(18, (i, a, b) => [(i % 2 ? 1 : -1) * (8.4 + a * 2.6), 0, -9 - (i >> 1) * 4.6 - b * 2, 1.1 + a * .6, 'garden']), 31); for (let i = 0; i < 5; i++) for (const s of [-1, 1]) SL.push([s * 4.7, 0, -11 - i * 8.6]); sow(w, 'stonelamp', g, SL); solid(w, z, SL, .8, .8, 2.2);
   const J = [[-4.8, 0, 2.2], [4.8, 0, 2.2], [-14.6, 0, .6], [14.6, 0, .6], [-30, 0, 16.4], [30.4, 0, 16.6], [-4.8, 0, -19.4], [4.8, 0, -19.4], [-4.8, 0, -36.6], [4.8, 0, -36.6]]; sow(w, 'lotusjar', g, J); solid(w, z, J, 1.3, 1.3, .8);
   const O = [[-2.4, 0, -49.6], [2.4, 0, -49.6], [-24, 0, .2], [24, 0, .2]]; sow(w, 'offer', g, O); solid(w, z, O, 1.9, 1, .8); const I = [[0, 0, -49.4], [-20.6, 0, .4], [20.6, 0, .4]]; sow(w, 'incense', g, I); solid(w, z, I, 1.4, 1.4, 1.3); smoke(g, [...I.map(a => [a[0], 1.4, a[2]]), ...O.map(a => [a[0], 1.2, a[2]])]);
   [[-34, -3], [-18, -3], [18, -3], [34, -3]].forEach(([x, q], i) => { lay(w, 'tchedi' + i, g, x, 0, q, 0, .95); w.col(z, x, q, 4.6, 4.6); });

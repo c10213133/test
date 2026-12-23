@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { LITE } from './gpu.js';
+import { thin } from './many.js';
 import { paint, paintU } from './paint.js';
 import { rnd, reseed, Fireworks } from './world.js';
-import { skinOf } from './nature.js';
+import { skinOf, Dolphins } from './nature.js';
 import { installDive } from './dive.js';
 import { installGuard } from './clown.js';
 // 5-Day 8: liveaboard deck, West of Eden, Numchai Bay by night, Koh Bon, Richelieu Rock.
@@ -177,6 +178,8 @@ export function* buildDay5(w, extra) {
   w.sign(g, 'DIVE DECK', -1.35, 3.3, 0, .45, { bg: '#157a80', r: -PI / 2 });
 
   yield;
+  new Dolphins(w, g, { x: -15, z: -4, dir: .25, y: 0, every: 30 });
+
   // ---- reef builder ----
   const rockMs = {}, rockMat = (col, kind) => rockMs[col + kind] ||= sea(std({ color: C(col).lerp(C('#ffffff'), .72), vertexColors: true, roughness: .95, name: 'rockM' }), 'none', { turf: GROW[kind] });
   const coralM = {}; const cm = (name, tint) => { const k = name + (tint || ''); if (coralM[k]) return coralM[k]; let m; w.get(name).traverse(o => { if (o.isMesh && !m) m = o.material.clone(); }); m.roughness = .85; m.side = THREE.DoubleSide; if (tint) m.color.set(tint); const mv = { softcoral: ['sway', { A: .10 }], seafan: ['sway', { A: .035 }], whip: ['sway', { A: .09 }], urchin: ['sway', { A: .02 }], featherstar: ['tentacle', { A: .22 }], anemone: ['tentacle', { A: .30 }] }[name] || ['none']; return coralM[k] = sea(m, mv[0], { ...mv[1], grain: { softcoral: 42, tablecoral: 30, sponge: 24, tubesponge: 44, leather: 36, braincoral: 30, cabbage: 26, shelfcoral: 26 }[name] || 0 }); };
@@ -263,7 +266,11 @@ export function* buildDay5(w, extra) {
       tp.set(-2 + Math.cos(l.a) * 13, 0, 3 + Math.sin(l.a) * 9); l.y = (l.y ?? -10) + (Math.max(z.dive.top(tp.x, tp.z) + 2.6, -10.5) - (l.y ?? -10)) * Math.min(1, dt * .8); tp.y = l.y + Math.sin(t * .5) * .3; w.moveLife(l, tp, dt, .7);
       for (const [n, s, k] of TF) { const q = l.o.getObjectByName('turtle_' + n); if (q) { q.rotation.z = (k === 1 ? f * .62 : Math.sin(t * .9) * .12) * s; q.rotation.y = k === 1 ? -s * (pw + 1) * .16 : 0; } } z.aims.turtle[1].set(tp.x, tp.y + .1, tp.z + 5400); });
     { const lp = V(); z.life.add('leopardshark', 1.05, (l, t, dt) => { l.a = (l.a ?? 2.4) - dt * .07; lp.set(6 + Math.cos(l.a) * 17, 0, 9 + Math.sin(l.a) * 12); l.y = (l.y ?? -10) + (z.dive.top(lp.x, lp.z) + .55 - (l.y ?? -10)) * Math.min(1, dt * .9); lp.y = l.y; w.moveLife(l, lp, dt, .4); }, ['shark', { A: .16, L: 3, K: 2, curl: .5, most: .10 }]); }
-    z.life.add('anemone', 1.9, l => l.o.position.copy(cl), ['tentacle', { A: .3 }]); z.schools.push(new School(w, g, z, 'clownfish', 6, V(cl.x, cl.y + .2, cl.z), .36, .3, 0, 1.9, { A: .004, on: () => !z.guard?.on })); installGuard(w, z, cl, h); }
+    z.life.add('anemone', 1.9, l => l.o.position.copy(cl), ['tentacle', { A: .3 }]);
+    { const P = prng(77), q = (a, b) => a + (b - a) * P(), put = (n, list) => { const l = list.map(([d, a, s, sink = .02, c]) => { const x = cl.x + Math.cos(a) * d, zz = cl.z + Math.sin(a) * d; return [x, h(x, zz) - sink, zz, null, q(0, 6.28), s, 1, c ? C(c) : null]; }); z.dive.lods.push(new Lod(g, geoOf(n), loOf(n), n.startsWith('searock') ? rockMat('#9c9486', 'garden') : cm(n), l, { near: 9, thin: 60 })); };
+      put('searock2', [[1.05, .3, .62, -.06], [1.5, 2.3, .5, -.02], [1.35, 4.2, .56, -.04]]); put('searock1', [[2.1, 1.2, .42, 0], [1.9, 3.3, .46, 0], [2.3, 5.3, .38, 0]]); put('anemone', [[.95, 1.35, 1.15, .02], [1.1, 3.4, 1.35, .02], [.9, 5.2, .95, .02]]);
+      put('braincoral', [[1.7, .85, .9, .03, '#c9b45e'], [2.4, 3.9, .7, .03, '#a8b06a'], [1.75, 5.75, .6, .03, '#d9a27a']]); put('cabbage', [[1.6, 1.8, .8, .02, '#d9b06a'], [1.9, 4.7, .9, .02, '#b98fd0'], [2.6, .1, .7, .02, '#d9a27a']]); put('leather', [[1.4, 2.85, .8, .02, '#e6cfa0'], [2.2, 2.0, .6, .02, '#d9b8c0']]); put('staghorn', [[2.0, .45, .7, .02, '#d8c08a'], [2.5, 2.7, .8, .02, '#7f9fd6'], [2.3, 4.5, .7, .02, '#cfa77a'], [2.7, 5.9, .6, .02, '#b98fd0']]); put('softcoral', [[1.25, .9, .8, .02, '#ff8a4a'], [1.3, 3.9, .9, .02, '#e84fc0'], [1.55, 5.0, .7, .02, '#ffb03c'], [1.7, 2.1, .7, .02, '#f070b4']]); put('tubesponge', [[1.8, 3.0, .9, .02, '#f0c860'], [1.6, 5.4, .8, .02]]); put('urchin', [[2.9, 1.5, 1, 0], [2.7, 3.5, .9, 0], [3.0, 5.0, 1.1, 0]]); put('starfish', [[2.6, 1.0, 1.3, 0, '#3a62c9'], [3.1, 4.2, 1.2, 0, '#d9542e']]); }
+    z.schools.push(new School(w, g, z, 'clownfish', 6, V(cl.x, cl.y + .2, cl.z), .36, .3, 0, 1.9, { A: .004, on: () => !z.guard?.on })); installGuard(w, z, cl, h); }
 
   yield;
   // ---- 2. Numchai Bay after dark: a small sheltered bay, boulders in an arc, a sand patch in the middle ----
@@ -334,7 +341,7 @@ vec3 k=mix(refl,sky,win)+uTop*smoothstep(.06,0.,abs(ct-.66))*.22*day;gl_FragColo
   // ---- diver kit, torch, bubbles ----
   w.kitBear = b => { if (b.scuba) return; const A = b.pre === 'A', body = b.p.body; b.scuba = w.get('scuba').clone(); b.scuba.position.set(0, 0, 0); body.add(b.scuba); const hs = A ? 1 : 1.2; b.reg = w.get('regulator').clone(); b.reg.position.set(0, .085 * hs, .455 * hs); b.p.head.add(b.reg); b.fins = ['L', 'R'].map((k, i) => { const f = w.get('fin').clone(); f.position.set((i ? -1 : 1) * .01, -.36, .02); f.scale.setScalar(1.25); finLook(f, b.pre); b.p['leg' + k].add(f); return f; });
     b.lamp = w.get('torch').clone(); b.lamp.position.set(-.07, -.58, .03); b.lamp.rotation.x = PI / 2; b.lamp.scale.setScalar(1.5); b.lamp.visible = false; b.p.armR.add(b.lamp);
-    for (const o of [b.scuba, b.reg, b.lamp, ...b.fins]) o.traverse(k => { if (k.isMesh) { k.layers.set(1); k.castShadow = o === b.scuba && k.material.name === 'gearnavy'; } }); };
+    for (const o of [b.scuba, b.reg, b.lamp, ...b.fins]) o.traverse(k => { if (k.isMesh) { if (LITE && k.material.name !== 'gearnavy' && k.geometry.index?.count > 500) k.geometry = k.geometry.userData.few ||= thin(k.geometry, .011); /* small on a phone: seams and hose rounds in fewer steps */ k.layers.set(1); k.castShadow = o === b.scuba && k.material.name === 'gearnavy'; } }); };
   w.torch = w.spot; w.fill = w.lights[5]; // borrowed lamps, see world.js
   // bubbles: small ones wobble up slowly, big ones rise fast and flatten into caps; all of them swell as the pressure drops
   const NB = 240, bP = new Float32Array(NB * 6); let bi = 0;
@@ -351,6 +358,6 @@ vec3 k=mix(refl,sky,win)+uTop*smoothstep(.06,0.,abs(ct-.66))*.22*day;gl_FragColo
       const q = 1 + .16 * Math.sin(t * 12 + ph), m = nb++ * 16; A.fill(0, m, m + 16); A[m] = s * q; A[m + 5] = s / (1 + .35 * s) * (2 - q); A[m + 10] = s / q; A[m + 12] = bP[o]; A[m + 13] = y; A[m + 14] = bP[o + 2]; A[m + 15] = 1; }
     w.bub.count = nb; w.bub.instanceMatrix.needsUpdate = true; w.sparks.update(dt);
   };
-  w.reef = { site, sea, fbm, School };
+  w.reef = { site, sea, fbm, School, Lod, cm, geoOf, loOf };
   installDive(w);
 }

@@ -48,7 +48,7 @@ KIND.stag = KIND.deer; KIND.lioness = KIND.lion; KIND.cat = KIND.catb = KIND.cat
 const beasts = {};
 export function beastMat(name, mat) {
   const K = KIND[name] || KIND.small, key = mat + Object.keys(KIND).find(k => KIND[k] === K); if (beasts[key]) return beasts[key];
-  const m = beasts[key] = paint(new THREE.MeshStandardMaterial({ name: 'beast2', vertexColors: true, roughness: .82, side: THREE.DoubleSide }), 'skin', mat === 'rhi' ? { scale: .9, bump: .016 } : { scale: 1, bump: .004 }), base = m.onBeforeCompile, k0 = m.customProgramCacheKey(), f = v => v.toFixed(3); m.userData.own = true;
+  const m = beasts[key] = paint(new THREE.MeshStandardMaterial({ name: 'beast2', vertexColors: true, roughness: .82, side: THREE.DoubleSide }), 'skin', mat === 'rhi' ? { scale: 1.4, bump: .010 } : { scale: 1, bump: .004 }), base = m.onBeforeCompile, k0 = m.customProgramCacheKey(), f = v => v.toFixed(3); m.userData.own = true;
   m.onBeforeCompile = s => { base.call(m, s); s.uniforms.uNt = natU.t;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uNt;attribute vec2 aw;vec3 bp_;mat3 rx_(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry_(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -67,14 +67,43 @@ export function beastMat(name, mat) {
   }; m.customProgramCacheKey = () => k0 + '|beast-' + key; return m;
 }
 
+// ---- limestone: streaks that the rain has drawn, layers, a dark wet foot; one material for every island and cape ----
+let karst = null;
+function karstMat() {
+  if (karst) return karst; const m = karst = new THREE.MeshStandardMaterial({ name: 'karst', vertexColors: true, roughness: .92, side: THREE.DoubleSide }); m.userData.own = true;
+  m.onBeforeCompile = s => { s.uniforms.uNt = natU.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOb;uniform float uNt;float kh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1,0)),f.x),mix(kh(i+vec2(0,1)),kh(i+vec2(1,1)),f.x),f.y);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {vec3 p=vOb;float rk=smoothstep(.06,-.03,vColor.g-vColor.r),a=p.x*.83+p.z*.71,b=p.z*.83-p.x*.71;float st=kn(vec2(a*2.1,p.y*.22))*.5+kn(vec2(b*3.7+9.,p.y*.30))*.5,s2=kn(vec2(a*6.3+b*2.,p.y*.5));float ly=kn(vec2(p.y*2.4+kn(vec2(a,b)*.4)*2.,3.));
+      vec3 c=diffuseColor.rgb;c=mix(c,vec3(.23,.21,.20)*(.5+c.r),smoothstep(.56,.72,st)*.72);c=mix(c,vec3(.62,.36,.15)*(.3+c.r),smoothstep(.55,.72,s2)*smoothstep(.35,.6,1.-st)*.55);c=mix(c,min(c*1.5+.05,vec3(1.)),smoothstep(.62,.78,1.-st)*.5);c*=.84+.30*ly;
+      float gr=kn(vec2(a*3.,b*3.+p.y*2.6));vec3 v=diffuseColor.rgb*(.62+.76*gr);diffuseColor.rgb=mix(v,c,rk);float w=smoothstep(.55,.12,p.y+.25*kn(vec2(a*2.,b*2.)));diffuseColor.rgb*=1.-.55*w;
+      float fo=smoothstep(.16,.05,abs(p.y-.06-.05*sin(uNt*.9+a*1.3)-.10*kn(vec2(a*3.+uNt*.3,b*3.))));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.97,.97),fo*.85);}`); };
+  m.customProgramCacheKey = () => 'karst'; return m;
+}
+// ---- the edge of the sea: a ribbon along a shoreline, with waves that run up, break white, and leave wet sand ----
+// pts: [x, z] along the shore, land on the left hand; wide: metres from deep water (negative) to dry sand
+export function surf(g, pts, { y = .02, out = 16, up = 5, slope = .05, closed = false, color = '#5fd0c8', wave = 1 } = {}) {
+  const P = [], U = [], I = [], n = pts.length, R = [-1, -.6, -.3, -.12, 0, .35, 1]; let l = 0; for (let i = 0; i < n; i++) { const a = pts[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], k = Math.hypot(dx, dz) || 1; if (i) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); for (const r of R) { const d = r < 0 ? r * out : r * up; P.push(pts[i][0] + dz / k * d, y + Math.max(0, d) * slope, pts[i][1] - dx / k * d); U.push(d, l); } } const w = R.length; for (let i = 0; i < n - (closed ? 0 : 1); i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = ((i + 1) % n) * w + j; I.push(a, a + 1, b, a + 1, b + 1, b); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({ name: 'surf', color, roughness: .35, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.userData.own = true;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uNt: natU.t, uOu: { value: out }, uUp: { value: up }, uWv: { value: wave } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSf=uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSf;uniform float uNt,uOu,uUp,uWv;float sh_(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float sn_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh_(i),sh_(i+vec2(1,0)),f.x),mix(sh_(i+vec2(0,1)),sh_(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {float d=vSf.x+(sn_(vec2(vSf.y*.11,1.))-.5)*2.4,run=uUp*.62*(.5+.5*sin(uNt*.55+sn_(vec2(vSf.y*.05,4.))*5.))-.4,n=sn_(vec2(vSf.y*1.7,d*1.7-uNt*.5)),n2=sn_(vec2(vSf.y*5.,d*5.+uNt*.4));
+      float wet=smoothstep(uUp*.70,uUp*.45,d),water=smoothstep(run+.25,run-.15,d);float edge=smoothstep(.55,.0,abs(d-run+.25)-.25*n)*(.55+.45*n2);
+      float ph=fract(d/9.-uNt*.075*uWv+sn_(vec2(vSf.y*.06,9.))*.6),br=smoothstep(.0,.10,ph)*smoothstep(.42,.12,ph)*smoothstep(-uOu*.95,-uOu*.45,d)*smoothstep(run+.2,run-1.5,d)*step(.30,n*.6+n2*.4+.18*smoothstep(-9.,-2.,d));float fo=clamp(edge+br*.9,0.,1.);
+      float al=max(water*smoothstep(-uOu,-uOu*.35,d)*mix(.62,.30,smoothstep(-4.,run,d)),wet*.30);diffuseColor.rgb=mix(mix(vec3(.30,.22,.13),diffuseColor.rgb,water),vec3(.96,.99,1.),fo);diffuseColor.a=max(al,fo*.92);if(diffuseColor.a<.02)discard;}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.28,.9,step(.8,diffuseColor.r));'); };
+  m.customProgramCacheKey = () => 'surf'; const o = new THREE.Mesh(G, m); o.renderOrder = 1; o.receiveShadow = true; o.name = 'surf'; o.userData.live = true; g.add(o); return o;
+}
+
 // ---- into the kit ----
 // Models named x_lo become the light version of x; a model with the name of an older one takes its place.
 export function adopt(kit, root) {
   const all = [...root.children], by = new Map(all.map(o => [o.name, o]));
-  for (const o of all) o.traverse(k => { if (!k.isMesh) return; const n = k.material.name; if (n === 'flora') k.material = floraMat(); else if (['plain', 'gir', 'zeb', 'rhi'].includes(n)) k.material = beastMat(o.name.replace('_lo', ''), n); k.geometry.computeBoundingBox(); });
+  for (const o of all) o.traverse(k => { if (!k.isMesh) return; const n = k.material.name; if (n === 'flora') k.material = floraMat(); else if (n === 'karst') k.material = karstMat(); else if (['plain', 'gir', 'zeb', 'rhi'].includes(n)) k.material = beastMat(o.name.replace('_lo', ''), n); k.geometry.computeBoundingBox(); });
   for (const o of all) { const lo = by.get(o.name + '_lo'); if (lo) { const a = [], b = []; o.traverse(k => k.isMesh && a.push(k)); lo.traverse(k => k.isMesh && b.push(k)); a.forEach((k, i) => { if (b[i]) { k.geometry.userData.far = b[i].geometry; if (o.name.startsWith('litter') || o.name.startsWith('petals')) k.geometry.userData.flat = true; } }); }
-    const old = kit.children.find(q => q.name === o.name); if (old) kit.remove(old); kit.add(o); }
+    const old = kit.children.find(q => q.name === o.name); if (old) kit.remove(old); kit.add(o); const twin = ALSO[o.name]; if (twin) { const t = o.clone(); t.name = twin; kit.add(t); } }
 }
+const ALSO = { h_islet1: 'a_islet1', h_islet2: 'a_islet2', h_headland: 'a_headland' }; // the same rock under the name another day uses
 // copies of these take turns between several models
 export const TURNS = { palm: ['palm', 'palmb', 'palmc'], raintree: ['raintree', 'raintreeb'], acacia: ['acacia', 'acaciab'] };
 
@@ -92,7 +121,7 @@ export class Herd {
     for (const [h, c] of [[this.hi, a], [this.lo, b]]) { h.count = c; h.visible = c > 0; if (!c) continue; h.instanceMatrix.needsUpdate = true; h.geometry.attributes.aw.needsUpdate = true; }
   }
 }
-export function installNature(w) { w.turns = TURNS; const up = w.update.bind(w); w.update = (dt, t, f) => { natU.t.value = t % 3600; up(dt, t, f); }; }
+export function installNature(w) { w.turns = TURNS; const up = w.update.bind(w); w.update = (dt, t, f) => { natU.t.value = t % 3600; up(dt, t, f); if (w.leapers) for (const l of w.leapers) l.update(t, w.cam); }; }
 
 // ---- grass that grows wherever the eye goes ----
 // A few thousand tufts stand on a square that travels with the camera; the shader puts each on its own spot of the ground. map: a small
@@ -117,6 +146,17 @@ export class Meadow {
   }
 }
 
+// ---- beds: a group of plants that belong together. L: [x, y, z, radius, kind]. Tall in the middle, leaves around, small things at the edge ----
+const BEDS = { // [plant, share, from, to (part of the radius), smallest, largest size]
+  bank: [['banana', .10, 0, .5, .8, 1.15], ['areca', .08, 0, .5, .8, 1.2], ['elephantear', .16, .2, .9, .8, 1.3], ['fern', .22, .3, 1, .8, 1.4], ['hibiscus', .10, .2, .8, .8, 1.1], ['reeds', .10, .4, 1, .6, .9], ['grass', .24, .4, 1.1, 1, 1.8]],
+  garden: [['frangitree', .05, 0, .3, .8, 1.05], ['hibiscus', .14, .1, .7, .9, 1.2], ['ixora', .18, .3, .9, .9, 1.2], ['bougain', .08, 0, .6, .8, 1.1], ['fern', .18, .4, 1, .7, 1.2], ['monstera', .12, .2, .9, .7, 1], ['grass', .15, .6, 1.1, .8, 1.3], ['petals', .10, .5, 1.1, .8, 1.2]],
+  ruin: [['bush3', .12, 0, .7, .5, .9], ['tuft', .34, .1, 1.1, .7, 1.3], ['grass', .30, .2, 1.1, .8, 1.5], ['wildflower', .14, .3, 1.1, .8, 1.3], ['litter', .10, .1, .9, .7, 1.1]],
+  shore: [['beachpalm', .10, 0, .5, .85, 1.15], ['grass', .28, .2, 1, 1, 1.8], ['bush3', .10, 0, .5, .5, .9], ['coconutfall', .12, .2, 1, .9, 1.2], ['beachbits', .40, .4, 1.4, .8, 1.3]] };
+export function beds(w, g, L, seed = 3) {
+  let s = seed * 7919 + 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, P = {}; for (const [x, y, z, r, kind, dense = 1] of L) for (const [n, share, a, b, s0, s1] of BEDS[kind]) { if (!w.kit.getObjectByName(n)) continue; const q = share * r * r * 2.6 * dense, c = Math.floor(q) + (R() < q % 1 ? 1 : 0); for (let i = 0; i < c; i++) { const t = R() * 6.283, d = r * (a + (b - a) * Math.sqrt(R())), k = s0 + (s1 - s0) * R(); (P[n] ||= []).push([x + Math.cos(t) * d, y, z + Math.sin(t) * d, R() * 6.283, k]); } }
+  for (const n in P) w.scatter(n, g, P[n], !['beachpalm', 'frangitree'].includes(n)); return P;
+}
+
 // ---- blue hills behind everything: rings of ridges, each paler than the one before ----
 export function ridges(g, { x = 0, z = 0, r = 260, sx = 1, sz = 1, rows = [[1, 30, '#6f8f6a'], [1.35, 52, '#7f9fa4']], seed = 1, y = -4, gap }) {
   const P = [], K = [], I = [], c = new THREE.Color(), N = 72; rows.forEach(([k, h, col], j) => { const o = P.length / 3; for (let i = 0; i <= N; i++) { const a = i / N * PI * 2, f = (s, q) => Math.sin(a * s + seed * q + j * 2.1), hh = h * Math.max(.12, .52 + .24 * f(3, 1.7) + .17 * f(7, 2.9) + .10 * f(17, 1.1) + .06 * f(31, .7)) * (gap ? gap(a) : 1); c.set(col); P.push(x + Math.cos(a) * r * k * sx, y, z + Math.sin(a) * r * k * sz, x + Math.cos(a) * r * k * sx * 1.03, y + hh, z + Math.sin(a) * r * k * sz * 1.03); K.push(c.r * 1.15, c.g * 1.12, c.b * 1.05, c.r * .92, c.g * .95, c.b); if (i < N) I.push(o + i * 2, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 3); } });
@@ -137,6 +177,7 @@ const SKIN = {
     vec2 c=skc(vec2(p.x+sign(p.x)*.0,p.z)/.105,.8);float s=smoothstep(.30,.20,c.x)*step(.45,c.y)*smoothstep(-.02,-.10,p.z)*smoothstep(.75,.5,x)*smoothstep(-.66,-.55,p.z);float g=0.;for(int i=0;i<5;i++)g+=smoothstep(.013,.006,abs(p.z-(.30-.085*float(i))+.30*(x-.18)))*smoothstep(.10,.125,x)*smoothstep(.29,.26,x);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.85),sh*up*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.03,.045),max(s,g)*(1.-up)*step(p.z,.6)*.9);}`,
   skin_leop: `{vec3 p=vOb;float th=atan(p.x,p.y+.01),r=.17;vec2 q=abs(p.x)>.20?p.xz/.088:vec2(th*r,p.z)/.088;vec2 c=skc(q,.75);float w=fwidth(p.z)*9.+.03,s=smoothstep(.34+w,.27-w,c.x+.12*c.y)*smoothstep(.62,.72,vColor.r+.25*step(p.y,-.2)*0.+.02+vColor.b*.0+(.9-vColor.b)*.35)*step(vColor.b,.62);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.030,.018),s*.85);}`,
+  skin_moray: `{vec3 p=vOb;float t=p.y*.8+p.z*.75,a=atan(p.x,p.y-p.z*.72+.0);vec2 c=skc(vec2(t,a*.075+p.x*.4)/.040,.7);float w=fwidth(t)*22.+.04,k=smoothstep(.40-w,.50+w,c.x);float k2=smoothstep(.30,.42,skc(vec2(t,p.x*1.2)/.022,.7).x)*smoothstep(.56,.64,p.z);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.035,.02),(1.-max(k,k2*.0))*.9);}`,
   // rays run back over every shell plate; scales with pale seams on head and flippers
   skin_shell: `{vec3 p=vOb;if(vColor.a>.9){if(p.y>-.055||length(vec2(p.x/.455,(p.z+.04)/.555))>.9){float x=abs(p.x);vec2 k=vec2(x,p.z),b=vec2(0.),cs[9];cs[0]=vec2(0.,.40);cs[1]=vec2(0.,.22);cs[2]=vec2(0.,.02);cs[3]=vec2(0.,-.18);cs[4]=vec2(0.,-.38);cs[5]=vec2(.225,.29);cs[6]=vec2(.225,.10);cs[7]=vec2(.225,-.10);cs[8]=vec2(.225,-.30);float d=9.,id=0.;for(int i=0;i<9;i++){float e=distance(k,cs[i])*(i<5?1.12:1.);if(e<d){d=e;b=cs[i];id=float(i);}}
       vec2 o=k-b-vec2(-.03,-.085);if(length(vec2(x/.455,(p.z+.04)/.555))>.80){o=k*1.5;id=11.;}float a=atan(o.x,o.y),n=sin(a*13.+id*2.7+sin(a*5.+id)*1.6)*.5+.5,n2=sin(a*29.+id+length(o)*30.)*.5+.5;float l=smoothstep(.0,.05,length(o));vec3 dk=vec3(.10,.030,.010),lt=vec3(.86,.52,.15);diffuseColor.rgb*=mix(vec3(1.),mix(dk/vec3(.45,.17,.03),lt/vec3(.45,.17,.03),smoothstep(.35,.75,n*.75+n2*.3)),l*.46);}}
@@ -146,4 +187,23 @@ export function skinOf(m) {
   const k = SKIN[m.name]; if (!k || m.userData.skin) return m; m.userData.skin = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '';
   m.onBeforeCompile = s => { prev?.call(m, s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb;' + SK_FN).replace('#include <color_fragment>', '#include <color_fragment>\n' + k); };
   m.customProgramCacheKey = () => key + m.name; return m;
+}
+
+// ---- dolphins that keep a boat company: they rise, hang for a moment, turn over and fall back, and the water flies up twice ----
+// line: [x, z] where they pass closest, dir: heading, y: height of the water. All motion is a function of time; the spray is one cloud of points.
+export class Dolphins {
+  constructor(w, g, { x = 0, z = -20, dir = 0, y = 0, n = 4, every = 34, span = 78 } = {}) {
+    const src = w.kit.getObjectByName('dolphin'); if (!src) return; let mesh; src.traverse(k => { mesh ||= k.isMesh && k; }); const far = mesh.geometry.userData.far || mesh.geometry, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .28, name: 'dolphin' }); mat.userData.own = true; const U = this.U = { uNt: natU.t };
+    mat.onBeforeCompile = s => { s.uniforms.uNt = natU.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float bd;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=-bd*position.z*position.z*.22;transformed.y+=max(0.,-position.z)*max(0.,-position.z)*bd*.12;'); }; mat.customProgramCacheKey = () => 'dolphin';
+    const G = new THREE.BufferGeometry(); for (const k in mesh.geometry.attributes) G.setAttribute(k, mesh.geometry.attributes[k]); G.setIndex(mesh.geometry.index); this.bd = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); this.bd.setUsage(THREE.DynamicDrawUsage); G.setAttribute('bd', this.bd); this.m = new THREE.InstancedMesh(G, mat, n); this.m.frustumCulled = false; this.m.userData.live = true; this.m.name = 'dolphins'; g.add(this.m); this.g = g; Object.assign(this, { n, x, z, dir, y, every, span });
+    const N = n * 46, S = new Float32Array(N * 4), H = this.hit = new Float32Array(n * 2 * 4).fill(-99), A = new Float32Array(N * 3); let s = 9; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < N; i++) S.set([R(), R(), R(), i % (n * 2)], i * 4); const P = new THREE.BufferGeometry(); P.setAttribute('position', new THREE.BufferAttribute(A, 3)); P.setAttribute('sd', new THREE.BufferAttribute(S, 4)); this.hits = Array.from({ length: n * 2 }, () => new THREE.Vector4(0, 0, 0, -99));
+    this.p = new THREE.Points(P, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNt: natU.t, uH: { value: this.hits }, uPx: { value: 700 } }, vertexShader: `attribute vec4 sd;uniform vec4 uH[${n * 2}];uniform float uNt,uPx;varying float vA;void main(){vec4 h=uH[int(sd.w+.5)];float t=uNt-h.w,a=sd.x*6.283,r=sd.y;vec3 p=h.xyz+vec3(cos(a)*r*1.6*t+cos(a)*.35,(1.4+3.4*sd.z*(1.-r*.6))*t-4.9*t*t,sin(a)*r*1.6*t+sin(a)*.35);vA=step(0.,t)*smoothstep(1.35,.5,t)*step(h.y-.1,p.y);vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=vA>0.?clamp(uPx*(.05+.10*sd.z*r+.05*t)/max(.5,-q.z),1.,40.):0.;}`, fragmentShader: 'varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.95,.98,1.,smoothstep(.5,.12,d)*vA*.8);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.p.frustumCulled = false; this.p.userData.live = true; this.p.renderOrder = 3; g.add(this.p);
+    this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.v = new V3(); this.o = new V3(1, 1, 1); this.up = new Uint8Array(n); (w.leapers ||= []).push(this);
+  }
+  update(t, cam) {
+    if (!this.m || !this.g.visible) return; const T = t % this.every, live = T < this.span / 6.2; this.m.visible = live; this.p.visible = live || T < this.span / 6.2 + 2; if (!live) return; const c = Math.cos(this.dir), s = Math.sin(this.dir);
+    for (let i = 0; i < this.n; i++) { const along = -this.span / 2 + T * 6.2 - (i % 2) * 2.6 - i * 1.3, side = (i % 3) * 2.1 - (i & 1) * .8, f = T * 2.05 + i * 1.9, up = Math.sin(f), high = up > 0 ? 1.55 + .35 * Math.sin(i * 3.1 + Math.floor(f / 6.283) * 2.3) : .8, x = this.x + s * along + c * side, z = this.z + c * along - s * side, y = this.y - .25 + up * high, vy = Math.cos(f) * 2.05 * high; this.bd.array[i] = up > 0 ? .55 * up : -.25 * up;
+      this.m.setMatrixAt(i, this.M.compose(this.v.set(x, y, z), this.q.setFromEuler(this.e.set(-Math.atan2(vy, 6.2) * 1.15, this.dir, Math.sin(f * .5 + i) * .16)), this.o)); const above = y > this.y - .1; if (above !== !!this.up[i]) { this.up[i] = above ? 1 : 0; this.hits[i * 2 + this.up[i]].set(x + s * .6, this.y, z + c * .6, natU.t.value); } }
+    this.m.instanceMatrix.needsUpdate = true; this.bd.needsUpdate = true;
+  }
 }

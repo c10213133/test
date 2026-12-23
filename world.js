@@ -183,7 +183,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
       [[new THREE.CylinderGeometry(.52, .56, 1.1, 14, 1, true), pan, .55, 0], [new THREE.CylinderGeometry(.58, .58, .1, 14), pan2, 1.14, 0], [new THREE.CylinderGeometry(.485, .485, 1.5, 14, 1, true), hm, 2.9, 1]].forEach(([ge, m, y, tint]) => { const im = new THREE.InstancedMesh(ge, m, 12); PX.forEach((p, i) => { im.setMatrixAt(i, M.makeTranslation(p[0], y, p[1])); im.setColorAt(i, C(tint ? ['#9a6a22', '#255f58', '#7d2a30'][i % 3] : '#fff')); }); im.computeBoundingSphere(); g.add(im); }); }
     yield;
     // pier
-    z = this.zone('pier', { group: g, spawn: [98, 0, 8, 2.2], rects: [[93.5, 150, -3.1, 17]], label: 'River City', water: 1, spots: { counter: [104, 0, 3.4], crew: [128, 0, -1.6] }, lights: [[104, 3.6, 3, 40], [128, 4, -1, 40], [116, 4, 8, 30], [142, 4, 4, 20]] });
+    z = this.zone('pier', { group: g, spawn: [98, 0, 8, 2.2], rects: [[93.5, 150, -3.1, 17]], label: 'River City', water: 1, spots: { counter: [104, 0, 3.4], crew: [128, 0, -1.6] }, lights: [[104, 4.2, 3, 26], [128, 4.4, -1, 26], [116, 5, 8, 16], [142, 4.4, 4, 16]] });
      this.col(z, 104, 4.8, 3.4, 1, 1.15);
     z.npc = { counter: this.person(g, 104, 6.3, PI, { job: 'hostess', act: 'desk', lift: .13, face: 'mali', seed: 6 }), crew: this.person(g, 130.4, -1.9, -PI / 2, { job: 'crew', face: 'somchai', hairdo: 'cap', seed: 3 }) }; this.scatter('hightable', g, [[114, 0, 8], [120, 0, 7]]); this.col(z, 114, 8, .8, .8, 1.03); this.col(z, 120, 7, .8, .8, 1.03); fence(z, 92); this.furn(z, pl, be, 93, 150); this.stamps(z, [[120, 1.05, 7], [147, 0, 13.6]]);
     for (let i = 0; i < 5; i++) this.person(g, 113 + i * 2.2, rnd(9.2, 9.8) - (i % 2) * 3.4, rnd(0, 6), { job: 'guest', shirt: cols[(i + 2) % 6] });
@@ -306,13 +306,13 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     for (const id in this.zones) { const g = this.zones[id].group; if (!g.userData.baked) { g.userData.baked = true; this.bakeGroup(g); yield; } } this.mir = null;
   }
   bakeGroup(G) {
-    const cell = G.userData.cell || 48; G.updateMatrixWorld(true); const buckets = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), c = new THREE.Vector3(), O = THREE.Object3D.prototype, nodes = new Map(), W = G.userData.watch = [];
+    const cell = G.userData.cell || 48, half = cell > 48 ? .5 : 0; /* large cells sit around the middle of the place, not with their corner on it */ G.updateMatrixWorld(true); const buckets = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), c = new THREE.Vector3(), O = THREE.Object3D.prototype, nodes = new Map(), W = G.userData.watch = [];
     const sig = g => { let s = g.index ? 'i' : 'n'; for (const k of Object.keys(g.attributes).sort()) { const a = g.attributes[k]; if (a.isInterleavedBufferAttribute) return null; s += k + a.itemSize + a.array.constructor.name[0] + a.array.BYTES_PER_ELEMENT + (a.normalized ? 'n' : ''); } return s; };
     const walk = (o, R) => {
       if ((!o.visible && o !== G) || o.userData.live || o.isWater) return; if (o.userData.rig) R = o;
       if (o.isMesh && o !== R && !o.children.length && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.renderOrder === 0 && o.frustumCulled && !o.morphTargetInfluences && !o.customDepthMaterial && o.onBeforeRender === O.onBeforeRender && o.onAfterRender === O.onAfterRender) {
         const m = o.material, g = o.geometry, s = !Array.isArray(m) && !m.transparent && m.depthWrite && m.isMeshStandardMaterial && plainPaint(m) && g.attributes.position && !Object.keys(g.morphAttributes).length && o.matrixWorld.determinant() > 0 ? sig(g) : null;
-        if (s) { const x = g.attributes.normal ? mixOf(G, m) : null, vc = m.vertexColors && !!g.attributes.color, mt = x ? x[0].material(vc, m.side) : null; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).applyMatrix4(inv.copy(R.matrixWorld).invert()); const big = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 30, key = R.id + '|' + (mt || m).uuid + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + o.layers.mask + '|' + (mt ? 'mix' : s) + '|' + (big ? 'L' : Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell)); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push({ o, R, mt, vc, slot: x ? x[1] : 0, mesh: null, start: 0, count: 0, done: false }); }
+        if (s) { const x = g.attributes.normal ? mixOf(G, m) : null, vc = m.vertexColors && !!g.attributes.color, mt = x ? x[0].material(vc, m.side) : null; if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).applyMatrix4(inv.copy(R.matrixWorld).invert()); const big = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > 30, key = R.id + '|' + (mt || m).uuid + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + o.layers.mask + '|' + (mt ? 'mix' : s) + '|' + (big ? 'L' : Math.floor(c.x / cell + half) + ',' + Math.floor(c.z / cell + half)); let b = buckets.get(key); if (!b) buckets.set(key, b = []); b.push({ o, R, mt, vc, slot: x ? x[1] : 0, mesh: null, start: 0, count: 0, done: false }); }
       }
       for (const k of o.children) walk(k, R);
     };
@@ -399,7 +399,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   under(o, g) { while (o) { if (o === g) return true; o = o.parent; } return false; }
 }
 
-const SPARK = C('#ffbf70'), GOLD = C('#ffb347'), HOT = C('#fff0c8'), FIRE = ['#ff5a3c', '#ffc23d', '#46d6c8', '#ff6fb0', '#8fb7ff', '#fff0c8', '#a9e34b', '#c08bff'].map(c => C(c)), _c = C('#fff'), _q = new THREE.Quaternion();
+const SPARK = C('#ffbf70'), GOLD = C('#ff9326'), WARM = C('#ffc873'), HOT = C('#fff0c8'), FIRE = ['#ff5a3c', '#ffc23d', '#46d6c8', '#ff6fb0', '#8fb7ff', '#fff0c8', '#a9e34b', '#c08bff'].map(c => C(c)), _c = C('#fff'), _q = new THREE.Quaternion();
 export class Fireworks {
   // Every spark is one small strip, stretched along the way it has just flown; the shader works that way out, so nothing moves on the processor.
   // Long curved trails are a few strips one behind the other. A second draw puts the same sparks upside down on the water.
@@ -430,7 +430,7 @@ export class Fireworks {
       #ifdef MIRROR
       k*=1.15*(.55+.45*sin(gl_FragCoord.y*.55+gl_FragCoord.x*.06+t*3.));
       #endif
-      vec3 o=s<0.?c*(f*f*(3.-2.*f)):c*(f*f*4.6)+vec3(1.,.95,.86)*pow(f,7.)*1.6;gl_FragColor=vec4(o*k,1.);}` });
+      vec3 o=s<0.?c*(f*f*(3.-2.*f)):c*(f*f*2.5)+(c*.75+vec3(.25,.23,.20))*pow(f,7.)*1.5;gl_FragColor=vec4(o*k,1.);}` });
     const add = m => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; o.renderOrder = 3; scene.add(o); return o; };
     this.pts = add(mat(false)); this.low = flash ? add(mat(true)) : null; this.pts.onBeforeRender = r => r.getDrawingBufferSize(this.u.res.value);
     this.flash = flash; this.lit = 0; this.end = 0; this.time = 0; this.lastAt = new THREE.Vector3(0, 60, -150);
@@ -445,9 +445,9 @@ export class Fireworks {
     // n arms at k times the speed, each a trail of m strips of g seconds that goes over from col to dim
     const arm = (n, k, col, life, gr, size, m, g, dim, slack = .07, ring = false) => { for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; if (ring) v.set(Math.cos(i / n * 6.2832), 0, Math.sin(i / n * 6.2832)).applyQuaternion(_q); else v.set(Math.cos(a) * r, y, Math.sin(a) * r); v.multiplyScalar(sp * k * rnd(1 - slack, 1 + slack)); const f = life * rnd(.85, 1.1); for (let j = 0; j < m; j++) this.emit(p, v, j ? dim : col, f, gr, size * (1 - .5 * j / m), j * g, g, .75 * (1 - (j + 1) / m), j ? .75 * (1 - j / m) : 1); } };
     if (kind === 0) arm(150, 1, c, 2.9, .9, z, 2, .5, c); else if (kind === 1) { arm(56, 1.05, c, 2.6, .9, z * 1.15, 2, .22, c, .02, true); arm(90, .5, c2, 2.4, .9, z, 1, .6, c2); }
-    else if (kind === 2) { arm(130, 1, c, 2.8, .9, z, 1, .6, c); arm(90, .56, c2, 3, .9, z, 1, .6, c2); } else if (kind === 3) arm(80, .92, HOT, 4.8, 2.1, z * 1.15, 5, .42, GOLD, .16); else if (kind === 4) arm(22, 1.12, HOT, 3.5, 1.5, z * 2.4, 6, .22, GOLD, .16);
+    else if (kind === 2) { arm(130, 1, c, 2.8, .9, z, 1, .6, c); arm(90, .56, c2, 3, .9, z, 1, .6, c2); } else if (kind === 3) arm(80, .92, WARM, 4.8, 2.1, z * 1.15, 5, .42, GOLD, .16); else if (kind === 4) arm(22, 1.12, WARM, 3.5, 1.5, z * 2.4, 6, .22, GOLD, .16);
     else if (kind === 5) { arm(120, .95, c, 2.2, .9, z, 1, .55, c); for (let i = 0; i < 100; i++) { v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(sp * rnd(.55, 1)); const l = rnd(1, 2.1); _u.copy(p).addScaledVector(v, (1 - Math.exp(-1.7 * l)) / 1.7); _u.y -= 1.9 * l * l; this.emit(_u, _r.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), HOT, .26, .2, z * 1.7, l, .08, .3, 1); } }
-    else { arm(90, 1.2, HOT, 3.4, 1.2, z * 1.1, 3, .42, GOLD, .12); arm(80, .5, c, 2.6, .9, z, 1, .5, c); }
+    else { arm(90, 1.2, WARM, 3.4, 1.2, z * 1.1, 3, .42, GOLD, .12); arm(80, .5, c, 2.6, .9, z, 1, .5, c); }
     _c.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); _r.set(0, 0, 0); this.emit(p, _r, HOT, .55, 0, z * 11); // the bright heart, then smoke that keeps the light and drifts off
     for (let i = b.far ? 1 : 0; i < 2; i++) this.emit(_u.set(p.x + rnd(-7, 7) * b.size, p.y + rnd(-6, 4) * b.size, p.z - 4), _r.set(rnd(1, 4), rnd(-1, 1), 0), _c, 3.8, .02, -b.size * 34, .04);
     if (b.far) return; this.lastAt.copy(p); this.flash.position.copy(p); this.flash.color.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); this.lit = 330 * Math.min(1.4, b.size); this.flash.distance = 480; this.flash.decay = 1.1;

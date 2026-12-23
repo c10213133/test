@@ -25,7 +25,7 @@ function free(q) { if (base.has(q)) return; if (q.isTexture && q.renderTarget) q
 
 export function installDays(world, a, b) { W = world; bears = [a, b]; const f = q => base.add(q); holds(W.scene, f); holds(W.kit, f); for (const t of Object.values(W.texs)) for (const m of Array.isArray(t) ? t : [t]) if (m.isMaterial) { f(m); maps(m, f); } else Object.values(m).forEach(q => q?.isTexture && f(q)); if (W.waterN) f(W.waterN); }
 
-const LISTS = ['people', 'nightMats', 'waters', 'anim'];
+const LISTS = ['people', 'nightMats', 'waters', 'anim', 'leapers'];
 function picture() { // the world as it is now
   const kids = new Map(); for (const b of bears) b.root.traverse(o => kids.set(o, new Set(o.children)));
   return { keys: new Map(Object.keys(W).map(k => [k, W[k]])), zones: new Set(Object.keys(W.zones)), kit: new Set(W.kit.children), scene: new Set(W.scene.children), lists: Object.fromEntries(LISTS.map(k => [k, new Set(W[k] || [])])), kids, bears: bears.map(b => new Set(Object.keys(b))) };

@@ -9,7 +9,7 @@ float p3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 uniform sampler2DArray uAt;
 float pn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 r=textureLod(uAt,vec3((i.xy+f.xy+vec2(37.,239.)*i.z+.5)/512.,15.),0.).rg;return mix(r.x,r.y,f.z);} // one read of the shared noise picture; its second channel is the next slice
 float pf(vec3 p){float s=pn(p)*.58+pn(p*2.3+5.)*.28;return s+(uPHi>.5?pn(p*5.1+9.)*.14:.07);}
-vec3 pbump(vec3 pos,vec3 n,float h,float k){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2)*k;return normalize(abs(d)*n-g);}
+vec3 pbump(vec3 pos,vec3 n,float h,float k){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2)*k;vec3 v=abs(d)*n-g;float l=dot(v,v);return l>1e-20?v*inversesqrt(l):n;}
 float gH; vec3 gT;`;
 // each kind writes gH (height 0..1, also drives light and shade) and gT (tint)
 const KIND = {
@@ -48,7 +48,7 @@ function better(m, kind, o) { // wide ground painted as 'skin' or 'leaf' gets ea
 }
 export function paint(m, kind, o = {}) {
   [kind, o] = better(m, kind, o);
-  if (!KIND[kind] && !SURF[kind] || m.userData.painted) return m; m.userData.painted = kind; const s = o.scale || 1, k = o.bump ?? .03; if (!o.patch) PK.set(m, [kind, s, k / s]); if (SURF[kind]) return surface(m, kind, s, k / s);
+  if (!KIND[kind] && !SURF[kind] || m.userData.painted) return m; m.userData.painted = kind; const s = o.scale || 1, k = (o.bump ?? .03) * (kind === 'wood' || kind === 'metal' ? .5 : 1); if (!o.patch) PK.set(m, [kind, s, k / s]); if (SURF[kind]) return surface(m, kind, s, k / s);
   // o.patch = [z, y, colour]: the material colour stays in front of z and below y (a muzzle); the rest takes the second colour
   // numbers that differ from material to material are uniforms, so all materials of one kind share one program
   const uPs = { value: new THREE.Vector2(s, k / s) }, uPa = o.patch && { value: new THREE.Vector2(o.patch[0], o.patch[1]) }, uPc = o.patch && { value: new THREE.Color(o.patch[2]) }, pre = o.patch ? 'float pm_=smoothstep(-.010,.010,min(vPp.z-uPa.x,uPa.y-vPp.y)+(pn(vPp*26.)-.5)*.034);diffuseColor.rgb=mix(uPc,diffuseColor.rgb,pm_);' : '';
@@ -99,7 +99,7 @@ export function paintTable(m, T) { // T: { a, b, c } three uniform arrays of vec
     known(sh.uniforms); sh.uniforms.uTa = T.a; sh.uniforms.uTb = T.b; sh.uniforms.uTc = T.c;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 uTa[${TABLE}],uTb[${TABLE}],uTc[${TABLE}];attribute float aI;attribute vec4 aPp;attribute vec4 aPn;varying vec3 vPp;flat varying vec4 vTa;flat varying vec4 vTb;flat varying vec4 vTc;flat varying vec4 vTd;flat varying vec3 vTe;
       const vec4 PA_[${LIST.length + 1}]=vec4[${LIST.length + 1}](vec4(0.),${LIST.map(q => `vec4(${glsl(q.pa)})`).join()});const vec4 AC_[${LIST.length + 1}]=vec4[${LIST.length + 1}](vec4(1.,1.,1.,-1.),${LIST.map(q => `vec4(${glsl([...q.ac, q.layer])})`).join()});const float SC_[${LIST.length + 1}]=float[${LIST.length + 1}](1.,${LIST.map(q => q.scale.toFixed(3)).join()});` + SURF_V)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=mix(aPp.xyz,position,aPp.w);{int i_=int(aI+.5);vTa=uTa[i_];vTb=uTb[i_];int k_=int(vTa.x+.5);vTd=PA_[k_];vTe=AC_[k_].rgb;vTa.x=AC_[k_].w;vec3 q_;float a_;surfV(vPp,mix(aPn.xyz,normal,aPp.w),aPp.w,aPp.w>.5?.5:aPn.w*.5+.5,vTa.x,vTa.y*SC_[k_],q_,a_);vPp=q_;vTc=vec4(uTc[i_].rgb,a_);}');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=mix(aPp.xyz,position,aPp.w);{int i_=int(aI+.5);vTa=uTa[i_];vTb=uTb[i_];int k_=int(vTa.x+.5);vTd=PA_[k_];vTe=AC_[k_].rgb;vTa.x=AC_[k_].w;vec3 q_;float a_;surfV(vPp,mix(aPn.xyz,normal,aPp.w),aPp.w,aPp.w>.5?.5:aPn.w*.5+.5,vTa.x,vTa.y*SC_[k_],q_,a_);if(vTa.x==3.&&mod(a_,4.)==1.&&min(mod(vEd.x+vEd.y,64.),mod(vEd.z+vEd.w,64.))>2.2&&vEd.x!=9.){vTa.x=17.;q_*=.42/(vTa.y*SC_[k_]);}/* a wide level face of wood is a floor of boards */vPp=q_;vTc=vec4(uTc[i_].rgb,a_);}');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD.replace('varying vec3 vPn;', '') + 'flat varying vec4 vTa;flat varying vec4 vTb;flat varying vec4 vTc;flat varying vec4 vTd;flat varying vec3 vTe;' + SURF_F)
       .replace('#include <color_fragment>', `diffuseColor.rgb*=vTb.rgb;\n#include <color_fragment>\ngH=.5;gW=0.;gS=vec3(0.);if(vTa.x>-.5)gH=surf(diffuseColor.rgb,vPp,vTa.x,vTc.w,vTd,vTe);else diffuseColor.rgb*=vTn;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vTc.rgb+gS;')

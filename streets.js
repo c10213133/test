@@ -20,7 +20,7 @@ export class Block {
   // the light of many lanterns, which no real lamp has to give: the same models in a material that holds a little warmth of its own
   kit(n) {
     if (!this.warm) return n; const { w } = this, id = n + '~warm', M = w.warmMats ||= {}; if (w.kit.children.some(o => o.name === id)) return id; const o = w.get(n).clone(); o.name = id;
-    o.traverse(k => { if (!k.isMesh) return; const m = k.material; k.material = M[m.name] ||= Object.assign(paint(w.std({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: '#ff8c40', emissiveIntensity: this.warm }), m.name === 'st_s' ? 'metal' : 'skin', { scale: .4, bump: .004 }), { name: m.name + '~warm' }); }); w.kit.add(o); return id;
+    o.traverse(k => { if (!k.isMesh) return; const m = k.material; k.material = M[m.name] ||= Object.assign(paint(w.std({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: '#ff8c40', emissiveIntensity: this.warm }), m.name === 'st_s' ? 'metal' : 'plain', { bump: .004 }), { name: m.name + '~warm' }); }); w.kit.add(o); return id;
   }
   many(n, list, small = true, cast = this.cast) { this.w.scatter(this.kit(n), this.g, list, small, cast); for (const [x, y, z, r, s] of list) this.glow(n, x, y, z, r, s); return this; }
   put(n, x, y, z, r = 0, s = 1, small = true) {
@@ -80,18 +80,18 @@ export function yaowarat(w, g, z, box) {
   { const L = []; for (let i = 0; i < 46; i++) for (const s of sides) L.push([s * 3.78, .045, 25 - i * 1.3, .16, .09, 1.28]); box(g, paint(w.std({ color: '#fff', roughness: .8 }), 'stone', { scale: 1.2 }), L, ['#e8e0cc', '#e8e0cc', '#b8483a', '#b8483a'], false); } // the painted kerb
   // the ground is half of the picture: patched asphalt, patterned pavements, a crossing, lids and wet spots
   const tint = (c, x, q) => { const a = ((19 - q) / 5.6 % 1 + 1) % 1, d = Math.min(a, 1 - a) * 5.6; c.lerp(WARM, (.05 + .20 * Math.exp(-d * d / 3)) * (1 - Math.min(1, Math.abs(x) / 9) * .4) * (q > -30 && q < 24 ? 1 : .4)); }; // the rows of lanterns leave warm light on the ground
-  tiles(w, g, -3.68, 3.68, -36, 26, .92, (i, j) => ['#404149', '#45464e', '#3e3f48', '#43444c', '#484a52', '#404149', '#4a494f'][((i >> 2) * 7 + (j >> 2) * 13) % 7], .03, .8, 'skin', { tint, joint: 0 });
-  for (const s of sides) tiles(w, g, s > 0 ? 3.9 : -7.5, s > 0 ? 7.5 : -3.9, -36, 27, .6, (i, j) => { const a = (i + j) % 4, b = ((i - j) % 4 + 4) % 4; return a === 0 && b === 0 ? '#b98a4a' : a === 0 || b === 0 ? '#7d4a42' : (i + j) % 2 ? '#978a78' : '#877b6e'; }, .03, .8, 'skin', { tint });
+  tiles(w, g, -3.68, 3.68, -36, 26, .92, (i, j) => ['#404149', '#45464e', '#3e3f48', '#43444c', '#484a52', '#404149', '#4a494f'][((i >> 2) * 7 + (j >> 2) * 13) % 7], .03, .8, 'concrete', { tint, joint: 0 });
+  for (const s of sides) tiles(w, g, s > 0 ? 3.9 : -7.5, s > 0 ? 7.5 : -3.9, -36, 27, .6, (i, j) => { const a = (i + j) % 4, b = ((i - j) % 4 + 4) % 4; return a === 0 && b === 0 ? '#b98a4a' : a === 0 || b === 0 ? '#7d4a42' : (i + j) % 2 ? '#978a78' : '#877b6e'; }, .03, .8, 'concrete', { tint });
   box(g, w.std({ color: '#cfc8b4', roughness: .7 }), Array.from({ length: 9 }, (_, i) => [-3 + i * .75, .04, 13.4, .42, .012, 2.6]), null, false); box(g, w.std({ color: '#c8a23c', roughness: .7 }), Array.from({ length: 13 }, (_, i) => [0, .04, 9 - i * 3.1, .12, .012, 1.5]), null, false);
   B.many('manhole', [[1.7, .03, 17], [-2.1, .03, 6], [2.2, .03, -7.5], [-1.4, .03, -20]]);
   B.done(); return B;
 }
 
 // a floor of separate tiles in one mesh; colour(i, j) gives the tile's colour, the darker floor below shows as joints
-export function tiles(w, g, x0, x1, z0, z1, size, colour, y = .006, rough = .55, kind = 'skin', { tint = null, joint = .018 } = {}) {
+export function tiles(w, g, x0, x1, z0, z1, size, colour, y = .006, rough = .55, kind = 'plain', { tint = null, joint = .018 } = {}) {
   const nx = Math.round((x1 - x0) / size), nz = Math.round((z1 - z0) / size), P = [], N = [], K = [], I = [], c = new THREE.Color(), e = size * joint; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = colour(i, j, x0 + (i + .5) * size, z0 + (j + .5) * size); if (!q) continue; const o = P.length / 3, a = x0 + i * size + e, b = a + size - 2 * e, d = z0 + j * size + e, f = d + size - 2 * e; P.push(a, y, d, b, y, d, b, y, f, a, y, f); I.push(o, o + 2, o + 1, o, o + 3, o + 2); c.set(q).multiplyScalar(.90 + .2 * r()); for (let k = 0; k < 4; k++) { const v = .95 + .1 * r(); N.push(0, 1, 0); _c.copy(c).multiplyScalar(v); tint?.(_c, k === 1 || k === 2 ? b : a, k > 1 ? f : d); K.push(_c.r, _c.g, _c.b); } }
-  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); const m = new THREE.Mesh(q, paint(w.std({ vertexColors: true, roughness: rough }), kind, { scale: .35, bump: .008 })); m.receiveShadow = true; g.add(m); return m;
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); const m = new THREE.Mesh(q, paint(w.std({ vertexColors: true, roughness: rough }), kind, { bump: .008 })); m.receiveShadow = true; g.add(m); return m;
 }
 
 // ================= Tor Kor: a tiled hall under green trusses, every counter with its own trade =================
