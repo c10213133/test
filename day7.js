@@ -1,4 +1,4 @@
-import { home, lastRoom } from './streets.js';
+import { cabin, home, lastRoom } from './streets.js';
 import * as THREE from 'three';
 import { paint } from './paint.js';
 import { rnd } from './world.js';
@@ -51,6 +51,7 @@ export function* buildDay7(w, extra) {
   for (const s of [1, -1]) { w.box(cab, s * 9.1, 1.35, -1.45, .16, 2.7, 1.4, white, false); w.box(cab, s * 9.1, 1.35, 1.45, .16, 2.7, 1.4, white, false); w.box(cab, s * 9.3, 1.35, 0, .1, 2.7, 1.6, paint(std({ color: '#1f6f78', roughness: .95 }), 'cloth', { scale: .5 }), false); }
   w.put('a_cart', cab, 8.2, 0, 0, PI / 2); CC.push([7.95, 8.5, -.4, .4, 9]); w.person(cab, 8.72, 0, -PI / 2, { job: 'air', shirt: '#6a3f86', face: 'noi', act: 'carry', seed: 10 }); [[-5.6, 1.7], [-2.8, 1.1], [2.8, 1.7], [4.2, -1.7], [5.6, 1.1]].forEach(([x, z], i) => { const p = w.person(cab, x + .02, z, PI / 2, { job: ['summer', 'officeman', 'traveller', 'granny', 'photographer'][i], act: 'sit', hands: ['relax', 'relax'], props: [], shirt: ['#c94f4f', '#e0b04c', '#4f8a8b', '#dfe5e0', '#b86a8c'][i], seed: 11 + i }, -.28); p.still = true; });
   const wg = w.put('a_wing', cab, 5.4, -.2, -2.3, 0, 1, false); wg.traverse(o => { o.castShadow = false; });
+  cabin(w, cab, bays, seats);
   const nook = api => Math.abs(api.act.l.x) < 1 && api.act.l.z < -.5; // the open window half way down the cabin
   const flight = (id, o) => { const G = borrow(w, 18700, cab), z = w.zone(id, { group: G, off: [0, 18700], spawn: [-4.2, 0, 0, PI / 2], rects: [[-8.9, 7.9, -.8, .8], [-1.05, 1.05, -2, .8]], indoor: 1, rate: .3, spots: {}, lights: [[-6, 2.3, 0, 5], [-2, 2.3, 0, 5], [2, 2.3, 0, 5], [6, 2.3, 0, 5]], camOk: (x, y, zz) => Math.abs(x) < 8.9 && Math.abs(zz) < 1.25 && y < 2.5 && y > .5, ...o }); z.cols = [...CC]; z.photoAt = [0, -1.3]; return z; };
   // over Phang Nga Bay

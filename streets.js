@@ -214,3 +214,7 @@ export function home(w, g, z) {
   const B = new Block(w, g, z, { cast: false }), cf = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) cf.push([-4.8 + i * 3.2, 3.36, -3.25 + j * 3.2, 0, .8]); B.many('coffer', cf, false); B.put('rugR', 2.6, .012, .5); B.put('sideB', -1.55, 0, -4.62); B.col(-1.55, -4.62, 2, .55, .8); B.put('kitch', -.25, 0, 4.58, PI); B.col(-.25, 4.55, 2.7, .7, .95); B.put('shoeB', -2.72, 0, 4.68, PI); B.col(-2.72, 4.65, 1.5, .5, .5);
   for (const q of [-3, 2.6]) B.put('curtP', 5.72, .42, q, -PI / 2, .96); B.put('wovenP', 2.9, 2.3, 4.88, PI, 1.1); B.put('palmPot', 5.2, 0, -1.5, 2); B.col(5.2, -1.5, .7, .7, 1.2); B.done();
 }
+// the aircraft cabin of the way home: details over the bays and seats of the kit, curtains and signs at both ends
+export function cabin(w, g, bays, seats) {
+  const B = new Block(w, g, { cols: [] }, { cast: false }); B.many('bayK', bays).many('seatK', seats); for (const s of sides) for (const e of sides) B.put('curtP', s * 9.02, .02, e * .62, -s * PI / 2, .93); B.sign('Exit', 8.98, 2.36, 1.42, .2, { bg: '#1f6f58', r: -PI / 2 }); B.sign('Exit', -8.98, 2.36, -1.42, .2, { bg: '#1f6f58', r: PI / 2 }); B.done();
+}
