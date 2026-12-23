@@ -19,7 +19,7 @@ export function addDay(id, reg, { level, talk = {}, food = {} }) {
 REG.streets = { json: 'streets2.json', size: 2580056, build: () => import('./streets.js').then(m => m.buildStreets) }; // models shared by the city days
 REG.lanes = { json: 'lanes2.json', size: 2348424, build: () => import('./streets.js').then(m => m.buildStreets) }; // markets and lanes of day 3 only
 REG.halls = { json: 'halls2.json', size: 2559600, build: () => import('./streets.js').then(m => m.buildStreets) };
-REG.town = { json: 'town2.json', size: 459180, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // garden plants, pots, cats and dogs
+REG.town = { json: 'town2.json', size: 425545, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // garden plants, pots, cats and dogs
 REG.shore = { json: 'shore2.json', size: 663681, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // islands, capes, what lies on a beach
 REG.wild = { json: 'wild2.json', size: 950834, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // trees and wild plants
 REG.beasts = { json: 'fauna2.json', size: 551851, build: () => import('./nature.js').then(m => (w, g) => m.adopt(w.kit, g)) }; // safari animals

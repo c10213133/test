@@ -60,7 +60,7 @@ export const SHOTS = {
 export const MOMENTS = {
   '0101sunset': { near: 400, t: 2.2, lens: 24, turn: 1 }, // the great prang against the evening
   '0102giraffe': { near: 36, t: 2, lens: 34, push: 1.5 },
-  '0105whale': { near: 44, t: 2.4, lens: 42, push: 1, turn: 1 },
+  '0105whale': { near: 25, t: 2.6, lens: 46, push: 1, turn: 1 },
 };
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = k => k * k * (3 - 2 * k), $ = i => document.getElementById(i);
 // slow in, steady, slow out: the speed rises along a cosine for the first part and falls the same way at the end

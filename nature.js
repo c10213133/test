@@ -128,7 +128,7 @@ export function installNature(w) { w.turns = TURNS; const up = w.update.bind(w);
 // picture of the place, colour of the ground and, in the fourth channel, how high the grass stands (0: none). One draw call, no shadows.
 let blade = null;
 export class Meadow {
-  constructor(w, g, { x0, z0, w: W, d: D, n = 128, at, count = LITE ? 1500 : 3000, size = 1, y = 0 }) { // at(x, z) -> [r, g, b (linear), height]
+  constructor(w, g, { x0, z0, w: W, d: D, n = 128, at, dense = 1, count = LITE ? Math.round(1500 * dense) : 3000, size = 1, y = 0 }) { // at(x, z) -> [r, g, b (linear), height]
     const H = Math.max(8, Math.round(n * D / W)), px = new Uint8Array(n * H * 4); for (let j = 0; j < H; j++) for (let i = 0; i < n; i++) { const q = at(x0 + (i + .5) / n * W, z0 + (j + .5) / H * D); for (let k = 0; k < 4; k++) px[(j * n + i) * 4 + k] = Math.round(255 * Math.min(1, Math.max(0, k < 3 ? Math.sqrt(q[k]) : q[3]))); }
     const tex = new THREE.DataTexture(px, n, H); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     if (!blade) { blade = { p: [], c: [], i: [] }; for (let b = 0; b < 7; b++) { const a = b * 2.4, r = .04 + .028 * b, lean = .10 + .055 * b, h = .30 - .018 * b, w2 = .020, cx = Math.cos(a), sz = Math.sin(a), o = blade.p.length / 3; blade.p.push(cx * r - sz * w2, 0, sz * r + cx * w2, cx * r + sz * w2, 0, sz * r - cx * w2, cx * (r + lean), h, sz * (r + lean)); blade.c.push(0, 0, 1); blade.i.push(o, o + 1, o + 2); } }
@@ -154,7 +154,7 @@ const BEDS = { // [plant, share, from, to (part of the radius), smallest, larges
   shore: [['beachpalm', .10, 0, .5, .85, 1.15], ['grass', .28, .2, 1, 1, 1.8], ['bush3', .10, 0, .5, .5, .9], ['coconutfall', .12, .2, 1, .9, 1.2], ['beachbits', .40, .4, 1.4, .8, 1.3]] };
 export function beds(w, g, L, seed = 3) {
   let s = seed * 7919 + 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, P = {}; for (const [x, y, z, r, kind, dense = 1] of L) for (const [n, share, a, b, s0, s1] of BEDS[kind]) { if (!w.kit.getObjectByName(n)) continue; const q = share * r * r * 2.6 * dense, c = Math.floor(q) + (R() < q % 1 ? 1 : 0); for (let i = 0; i < c; i++) { const t = R() * 6.283, d = r * (a + (b - a) * Math.sqrt(R())), k = s0 + (s1 - s0) * R(); (P[n] ||= []).push([x + Math.cos(t) * d, y, z + Math.sin(t) * d, R() * 6.283, k]); } }
-  for (const n in P) w.scatter(n, g, P[n], !['beachpalm', 'frangitree'].includes(n)); return P;
+  for (const n in P) w.scatter(n, g, P[n], !['beachpalm', 'frangitree'].includes(n), !LITE); return P; /* a phone draws them once: their contact shade is painted on the ground */
 }
 
 // ---- blue hills behind everything: rings of ridges, each paler than the one before ----

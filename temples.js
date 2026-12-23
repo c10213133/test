@@ -57,7 +57,7 @@ export function palace(w, g, z) {
   sow(w, 'pigeon', g, some(16, (i, a, b) => [(i < 9 ? -9 : 13) + a * 4, 0, (i < 9 ? 15 : -3) + b * 3.4, a * 6.28, 1 + b * .2]));
 }
 const HALF = PI / 2, solid = (w, z, l, a, c, t = 9) => l.forEach(q => { const r = Math.abs(Math.sin(q[3] || 0)) > .7; w.col(z, q[0], q[2], r ? c : a, r ? a : c, (q[1] || 0) + t); });
-const trees = (w, g, l) => { if (w.kit.getObjectByName('raintree')) { w.scatter('raintree', g, l.filter((_, i) => i % 5 !== 2).map(a => [a[0], a[1], a[2], a[3], a[4] * .92]), false, false); w.scatter('palm', g, l.filter((_, i) => i % 5 === 2).map(a => [a[0], a[1], a[2], a[3], a[4] * 1.1]), false, false); return; } for (let k = 0; k < 3; k++) sow(w, 'bgtree' + k, g, l.filter((_, i) => i % 3 === k), false); };
+const trees = (w, g, l) => { if (w.kit.getObjectByName('raintree')) { w.scatter('raintree', g, l.filter((_, i) => i % 5 !== 2).map(a => [a[0], a[1], a[2], a[3], a[4] * .92]), { one: 1, big: 1 }, false); w.scatter('palm', g, l.filter((_, i) => i % 5 === 2).map(a => [a[0], a[1], a[2], a[3], a[4] * 1.1]), { one: 1, big: 1 }, false); return; } for (let k = 0; k < 3; k++) sow(w, 'bgtree' + k, g, l.filter((_, i) => i % 3 === k), false); };
 // ---- Wat Pho ----
 export function watpho(w, g, z) {
   hero(w, 'reclining2', g, -1, 0, -1.4, 0, 1, 99); w.col(z, 1, -1.6, 48.8, 7.6);
