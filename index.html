@@ -31,6 +31,7 @@ ul.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius
 .mk .pic,.look{width:132px;height:132px}
 .look img{display:block;width:100%;height:100%;object-fit:cover}
 .look.zoom img{transform:scale(1.75);transform-origin:48% 92%}
+.look.lip img{transform:scale(1.55);transform-origin:50% 65%}
 .look.none{display:grid;place-items:center;text-align:center;padding:10px;font-size:14px;color:var(--ink);text-underline-offset:4px}
 .more{display:inline-block;padding:6px 0;font-size:14px;color:var(--ink);text-underline-offset:4px}
 li.done .pics{opacity:.5}
@@ -61,7 +62,7 @@ li.done .name{text-decoration:line-through}
 <div id="list"></div>
 <section class="tips"><h3>下單前注意</h3><ul>
 <li>第 2 航廈出發的旅客不能使用線上預購服務。</li>
-<li>TOM FORD 杏茶盤線上暫時缺貨，合計已包含這件；其他八款彩妝都標示「限量供應」。</li>
+<li>TOM FORD 杏茶盤線上暫時缺貨，合計已包含這件；其他九款彩妝都標示「限量供應」。</li>
 <li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
 <li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
 <li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、Dior、MECCA、TOM FORD。實際顯色會因膚色和光線不同，點圖可放大。</li>
@@ -80,6 +81,7 @@ const DATA=[
  ['3402005073','TOM FORD','幻魅四色眼影 Euphoric Rosé',11400,6,'tom-ford%E5%B9%BB%E9%AD%85%E5%9B%9B%E8%89%B2%E7%9C%BC%E5%BD%B1-euphoric-rose-3402005073.html'],
  ['3402005012','TOM FORD','幻魅四色眼影 絲絨粉質 杏茶盤',11400,0,'tom-ford%E5%B9%BB%E9%AD%85%E5%9B%9B%E8%89%B2%E7%9C%BC%E5%BD%B1-%E7%B5%B2%E7%B5%A8%E7%B2%89%E8%B3%AA-%E6%9D%8F%E8%8C%B6%E7%9B%A4-3402005012.html'],
  ['3402005030','TOM FORD','璀璨流光四色眼影 烘培粉質 粉霧迷情盤',11400,6,'tom-ford-%E7%92%80%E7%92%A8%E6%B5%81%E5%85%89%C2%A0%E5%9B%9B%E8%89%B2%E7%9C%BC%E5%BD%B1%C2%A0%E7%83%98%E5%9F%B9%E7%B2%89%E8%B3%AA-%E7%B2%89%E9%9C%A7%E8%BF%B7%E6%83%85%E7%9B%A4-3402005030.html'],
+ ['3401007739','CHANEL','ROUGE COCO FLASH 唇膏 56 MOMENT',5700,3,'%E8%89%B2%E5%BD%A9%E7%B9%BD%E7%B4%9B%EF%BC%8C%E6%B0%B4%E6%BD%A4%E5%85%89%E6%BE%A4%EF%BC%8C%E4%B8%80%E7%AD%86%E9%A1%AF%E8%89%B2-3401007739.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3401011402','TOM FORD','琉璃煥彩脣膏 158 Ile Nue 赤裸島',6900,6,'tom-ford%E7%90%89%E7%92%83%E7%85%A5%E5%BD%A9%E8%84%A3%E8%86%8F-158-ile-nue-%E8%B5%A4%E8%A3%B8%E5%B2%9B-3401011402.html'],
  ['3401010869','TOM FORD','鏡面脣蜜 暮色',6900,6,'tom-ford%E6%B9%AF%E5%A7%86%E7%A6%8F%E7%89%B9%E9%8F%A1%E9%9D%A2%E8%84%A3%E8%9C%9C-%E6%9A%AE%E8%89%B2-3401010869.html']]],
 ['清潔',[
@@ -91,12 +93,13 @@ const DATA=[
  ['2123600412','砂糖奶油樹','白巧克力夾心麥片餅乾 烤起司蛋糕風味 10 個裝',954,0,'%E7%A0%82%E7%B3%96%E5%A5%B6%E6%B2%B9%E6%A8%B9-%E7%99%BD%E5%B7%A7%E5%85%8B%E5%8A%9B%E5%A4%BE%E5%BF%83%E9%BA%A5%E7%89%87%E9%A4%85%E4%B9%BE-%E7%83%A4%E8%B5%B7%E5%8F%B8%E8%9B%8B%E7%B3%95%E9%A2%A8%E5%91%B3-10%E5%80%8B%E8%A3%9D-2123600412.html']]]];
 const I='https://edge.dis.commercecloud.salesforce.com/dw/image/v2/BKBN_PRD/on/demandware.static/-/Sites-catalog_master_sfcc_krs/default/';
 const NOTE={'3402005012':'線上暫時缺貨，店內或有售'};
-const IMG={'3402005015':'dw76228565','3402005030':'dwa39c2ac0','3402005012':'dw5ec4912f','3427000364':'dw169da469','3402004528':'dwf827c1a9','3402005073':'dw00537bb9','3401011402':'dwd469a383','3401010869':'dwa07e9db4','3402000188':'dwa0d1aaed','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
+const IMG={'3401007739':'dw50d9240a','3402005015':'dw76228565','3402005030':'dwa39c2ac0','3402005012':'dw5ec4912f','3427000364':'dw169da469','3402004528':'dwf827c1a9','3402005073':'dw00537bb9','3401011402':'dwd469a383','3401010869':'dwa07e9db4','3402000188':'dwa0d1aaed','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
 const FILE={'3402004528':'3402004528_1.jpg','3401011402':'3401011402_1_b.png'};
 const pic=id=>`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
 // 上妝圖：網址, 裁切 class
 const LOOK={
+'3401007739':[K('dwfa2e7e79','3401007739_4_b.jpg'),'lip'],
 '3402004528':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwa1aa35d6/Y0364006/Y0364006_C036400743_E04_RHC.jpg?sw=800'],
 '3402000188':[K('dw3c373f7a','3402000188_4_b.jpg'),'zoom'],
 '3402005015':[K('dw46c67144','3402005015_2_b.jpg')],
@@ -105,7 +108,7 @@ const LOOK={
 '3401011402':['https://contenthub-delivery.mecca.com/api/public/content/I-063647-3-I-063647-a3-TomFord-UltraShineIleNue-Hop5Mj3ONEel7W9SejWjug.webp'],
 '3401010869':['https://www.tomfordbeauty.com/cdn/shop/files/tfb_sku_T76A20_2000x2000_2_7547eace-d61f-4eb0-9bd1-960ad950d19d.jpg?v=1797960048&width=840']};
 const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
-const EN={'3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3402000188':'Chanel Les 4 Ombres 79 Spices eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005015':'Tom Ford Sous Le Sable eye quad eye look','3402005073':'Tom Ford 29 Euphoric Rosé eye quad eye look','3402005012':'Tom Ford Rose Topaz eye quad eye look','3402005030':'Tom Ford Hazy Sensuality eye quad eye look','3401011402':'Tom Ford Ultra Shine Lip Color 158 Ile Nue on lips','3401010869':'Tom Ford Gloss Luxe 20 Phantome on lips'};
+const EN={'3401007739':'Chanel Rouge Coco Flash 56 Moment on lips','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3402000188':'Chanel Les 4 Ombres 79 Spices eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005015':'Tom Ford Sous Le Sable eye quad eye look','3402005073':'Tom Ford 29 Euphoric Rosé eye quad eye look','3402005012':'Tom Ford Rose Topaz eye quad eye look','3402005030':'Tom Ford Hazy Sensuality eye quad eye look','3401011402':'Tom Ford Ultra Shine Lip Color 158 Ile Nue on lips','3401010869':'Tom Ford Gloss Luxe 20 Phantome on lips'};
 const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
 const isLip=id=>id.startsWith('3401');
 const alt=id=>`<a class="look none" href="${REVIEW[id]||more(id)}" target="_blank" rel="noopener">${REVIEW[id]?'看評測上妝照':'搜尋上妝照'}</a>`;
