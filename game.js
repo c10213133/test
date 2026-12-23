@@ -11,6 +11,7 @@ import { World, rnd } from './world.js';
 import { Bear } from './actors.js';
 import { canalZ } from './day2.js';
 import { installBites } from './bites.js';
+import { installBonus } from './bonus.js';
 import * as A from './audio.js';
 
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -104,7 +105,7 @@ function fitLens(dt) { // vertical field of view for this subject, distance and 
   if (at && size) { const d = Math.max(.6, lv.copy(at).sub(camera.position).length()), r = $('fr').getBoundingClientRect(), fh = r.height / innerHeight || .6; want = 2 * Math.atan(size / d / .74 / fh) * 180 / Math.PI; }
   want = clamp(want * zm, 9, 88); lens = dt < 0 ? want : lens + (want - lens) * Math.min(1, dt * 7); fov = lens; camera.fov = lens; camera.updateProjectionMatrix();
 }
-function photo(on) { if (on && mode === 'play') { mode = 'photo'; show('hud', 'photo'); $('task').hidden = true; zm = 1; lensNew = true; $('pr').hidden = true; camPit = -.05; fov = 46; aimAt(); $('keys').hidden = $('pad').hidden = true; $('pS').focus({ preventScroll: true }); } else if (!on && mode === 'photo') { mode = 'play'; show('hud'); $('task').hidden = false; camPit = .2; fov = 52; act.root.visible = fol.root.visible = true; $('keys').hidden = $('pad').hidden = false; } }
+function photo(on) { if (on && mode === 'play') { mode = 'photo'; show('hud', 'photo'); document.body.classList.add('shot'); $('task').hidden = true; zm = 1; lensNew = true; $('pr').hidden = true; camPit = -.05; fov = 46; aimAt(); $('keys').hidden = $('pad').hidden = true; $('pS').focus({ preventScroll: true }); } else if (!on && mode === 'photo') { document.body.classList.remove('shot'); mode = 'play'; show('hud'); $('task').hidden = false; camPit = .2; fov = 52; act.root.visible = fol.root.visible = true; $('keys').hidden = $('pad').hidden = false; } }
 function aimAt() { // raise the camera already facing the subject
   const a = step.photo && (aim(step.photo)?.[1] || world.fire.lastAt); if (!a) return; const p = act.root.position, x = a.x - p.x, z = a.z - p.z; camYaw = Math.atan2(-x, -z); camPit = -Math.atan2(a.y - p.y - 1.6, Math.hypot(x, z));
 }
@@ -138,6 +139,7 @@ function move(b, dt, wx, wz, speed, jump) {
   const st = Math.floor(b.ph / Math.PI); if (st !== b.st && b.ground && Math.hypot(b.vel.x, b.vel.z) > .8) { b.st = st; A.play('step', b === big ? 1 : .5); }
 }
 function follow(dt) {
+  const L = bonus?.lead(); if (L) { fol.going = false; move(fol, dt, L[0], L[1], L[2], L[2] && fol.blocked > 0 && fol.ground && Math.random() < .1); fol.blocked = Math.max(0, (fol.blocked || 0) - dt); return; } // racing
   const b = fol, dx = act.l.x - b.l.x, dz = act.l.z - b.l.z, d = Math.hypot(dx, dz), gap = 1.35; b.blocked = Math.max(0, (b.blocked || 0) - dt); if (d > 15) { b.l.copy(act.l); b.l.x -= Math.sin(act.yaw); b.l.z -= Math.cos(act.yaw); return; }
   const go = d > gap + (b.going ? 0 : .7); b.going = go; const sp = go ? clamp((d - gap) * 3.2, 1.2, inp.run ? 10 : 7.4) : 0; move(b, dt, go ? dx / d : 0, go ? dz / d : 0, sp, go && b.blocked > 0 && b.ground && Math.random() < .1); if (!go && b.idle > .6) b.yaw = Math.atan2(dx, dz);
 }
@@ -162,7 +164,11 @@ function cam(dt) {
 }
 
 // ---------- what a day's own mechanic can use: zone.play(dt, api) returns true when it handled the frame ----------
+let bonus = null; // small random surprises, see bonus.js
+const freeAt = (x, z, y = 0) => zone.rects.some(([a, c, d, e]) => x > a + .45 && x < c - .45 && z > d + .45 && z < e - .45) && !zone.cols.some(([a, c, d, e, top]) => top > y + .12 && x > a - .45 && x < c + .45 && z > d - .45 && z < e + .45);
+function bonusButton(label, f) { const b = $('bn'); b.hidden = !label; if (label) { b.textContent = label; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; b.onclick = e => { if (e.detail === 0 && !b.hidden) f(); }; } }
 const api = {
+  target: () => mode === 'play' && step ? targetPos() : null,
   THREE, get S() { return S; }, get step() { return step; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, get fol() { return fol; }, get big() { return big; }, get cub() { return cub; }, inp, camera, camP, look, touch, T: () => T, world: () => world,
   get yaw() { return camYaw; }, set yaw(v) { camYaw = v; }, get pitch() { return camPit; }, set pitch(v) { camPit = v; }, dragging: () => ptr.size > 0 || T - lookT < 1.1, off, st: save.set,
   finish: () => finish(), walk: dt => walk(dt), toast, hud, place: () => place(), play: (k, a) => A.play(k, a), clamp, hhmm, marker: () => marker(), checkAim: () => checkAim(), stamp(s) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); store(); },
@@ -202,7 +208,7 @@ function spaTick(dt) {
 let last = 0, slow = 0, cnt = 0; const pv = new V3();
 function tick(dt) {
   A.special(mode === 'bite' ? 'cook' : S && mode !== 'menu' && mode !== 'end' ? zone?.guard?.on ? 'guard' : zone?.flip?.on ? 'sneak' : fwOn === true && zone?.id === 'boat' ? 'party' : step?.id === 'whale' ? 'whale' : null : null);
-  T += dt; if (mode === 'pause' || !$('setup').hidden && S) return; const live = mode === 'play' || mode === 'photo' || mode === 'talk';
+  T += dt; bonus?.dress(!zone?.dive && mode !== 'spa' && !big.lying); if (mode === 'pause' || !$('setup').hidden && S) return; const live = mode === 'play' || mode === 'photo' || mode === 'talk';
   if (mode === 'bite') { bites.tick(dt); return; }
   if (cutFn) { cutFn(dt); world.update(dt, T, camera.position); if (zone.id === 'hsr') world.setTime(S.clock / 60); return; }
   if (mode === 'menu') { world.update(dt, T, big.root.position); big.animate(dt, T); cub.animate(dt, T); const a = Math.sin(T * .07) * .16, port = innerWidth < innerHeight; camera.position.set(262.6 + Math.sin(a) * 6 + (port ? 0 : -.9), 1.35, 3.4 + (port ? 1.6 : 0)); camera.lookAt(port ? 263.4 : 261.9, port ? 1.6 : 1.75, -4); return; }
@@ -215,7 +221,7 @@ function tick(dt) {
 }
 function walk(dt) {
   let x = 0, z = 0; if (mode === 'play') { const s = Math.sin(camYaw), c = Math.cos(camYaw), m = Math.min(1, Math.hypot(inp.x, inp.z)); if (m > .08) { const n = Math.hypot(inp.x, inp.z); x = (inp.x * c + inp.z * s) / n * m; z = (-inp.x * s + inp.z * c) / n * m; } }
-  const run = inp.run || (touch && Math.hypot(inp.x, inp.z) > .92); move(act, dt, x, z, act === big ? (inp.run ? 8.8 : run ? 6.4 : 3.7) : (inp.run ? 7.6 : run ? 5.6 : 3.4), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); big.animate(dt, T); cub.animate(dt, T);
+  const run = inp.run || (touch && Math.hypot(inp.x, inp.z) > .92); move(act, dt, x, z, act === big ? (inp.run ? 8.8 : run ? 6.4 : 3.7) : (inp.run ? 7.6 : run ? 5.6 : 3.4), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); bonus?.tick(dt); big.animate(dt, T); cub.animate(dt, T);
   for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(); break; } }
   near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
   cam(dt); world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); marker(); $('clk').textContent = hhmm(S.clock);
@@ -252,7 +258,7 @@ const on = (i, f) => $(i).addEventListener('click', () => { A.initAudio(); A.pla
 on('pr', interact); on('bR', () => setRun(!sprint)); on('bQ', swap); on('bF', () => photo(true)); on('bB', greet); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); inp.jump = true; }); on('spa', breathe); on('pX', () => photo(false)); on('pS', shoot);
 
 // ---------- screens ----------
-function pause() { if (!['play', 'photo'].includes(mode)) return; photo(false); mode = 'pause'; back = 'play'; $('pT').textContent = 'Paused'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = false; $('pR').textContent = 'Resume'; show('hud', 'pause'); $('pR').focus(); }
+function pause() { if (!['play', 'photo'].includes(mode)) return; photo(false); mode = 'pause'; back = 'play'; bonus?.menu($('wO')); $('pT').textContent = 'Paused'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = false; $('pR').textContent = 'Resume'; show('hud', 'pause'); $('pR').focus(); }
 function resume() { store(); if (back === 'menu') { mode = 'menu'; go('menu'); } else { mode = 'play'; show('hud'); } }
 function menuScene() { S = null; step = null; fwOn = false; $('cnt').hidden = true; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); act = big; fol = cub; world.lights.forEach((l, i) => { l.visible = i < 2; l.userData.a = [[260.4, 2.7, 4.4, 7.5], [265, 2.2, 3.4, 5]][i]; }); big.l.set(262.1, 0, 0); cub.l.set(263.35, 0, .25); for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.ground = true; b.root.visible = true; } big.yaw = .12; cub.yaw = -.18; place(); world.setTime(18.12, true); camera.fov = innerWidth < innerHeight ? 62 : 50; camera.updateProjectionMatrix(); }
 function go(s) { mode = 'menu'; show(s); if (s === 'menu') { $('mCont').hidden = !save.run; $('mNew').textContent = save.run ? 'Start over' : 'Start trip'; $('mNew').classList.toggle('alt', !!save.run); (save.run ? $('mCont') : $('mNew')).focus({ preventScroll: true }); } if (s === 'days') days(); }
@@ -273,7 +279,7 @@ async function start(cont, id = 1231, at = 0) {
   const f = { lv: id, step: at, clock: 0, stamps: kept, eaten: LV.steps.slice(0, at).flatMap(s => s.count || []), album: [], late: 0, over: false };
   await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { await ensure(id); zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 415][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); mode = 'play'; if (!r) toast(touch ? 'Use the stick to move. The camera follows you.' : 'Use WASD to move. The camera follows you.', 4000);
 }
-on('mNew', () => start(false)); on('mCont', () => start(true)); on('mDays', () => go('days')); on('mSet', () => { back = 'menu'; mode = 'menu'; $('pT').textContent = 'Settings'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = true; $('pR').textContent = 'Done'; show('pause'); }); document.querySelector('[data-back]').onclick = () => go('menu');
+on('mNew', () => start(false)); on('mCont', () => start(true)); on('mDays', () => go('days')); on('mSet', () => { bonus?.menu($('wO')); back = 'menu'; mode = 'menu'; $('pT').textContent = 'Settings'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = true; $('pR').textContent = 'Done'; show('pause'); }); document.querySelector('[data-back]').onclick = () => go('menu');
 on('bP', () => { if (stickId === null && !ptr.size) pause(); }); /* not while a thumb is steering or looking */ on('pR', resume); on('pN', () => start(false, S.lv)); on('pJ', () => setup(S.lv, 'pause')); on('pM', () => { menuScene(); go('menu'); }); on('eD', () => { menuScene(); go('days'); }); on('eN', () => setup(S.lv, 'end')); on('uB', () => { if (setBack === 'pause') { mode = 'pause'; back = 'play'; show('hud', 'pause'); } else { if (S) menuScene(); go('days'); } }); on('eF', () => { mode = 'play'; show('hud'); });
 const st = save.set; for (const [i, k] of [['sM', 'music'], ['sS', 'sfx'], ['sC', 'cam']]) { $(i).value = st[k]; $(i).oninput = e => { st[k] = +e.target.value; A.setVol(st.music, st.sfx); store(); }; } $('sQ').value = st.q; $('sQ').onchange = e => { st.q = e.target.value; store(); applyQuality(); }; $('sI').checked = st.inv; $('sI').onchange = e => { st.inv = e.target.checked; store(); }; $('uG').onchange = e => { st.temper = e.target.value; store(); }; $('uR').onchange = e => { st.relax = e.target.checked; store(); }; $('uK').onchange = e => { st.keep = e.target.checked; store(); }; for (const i of ['sF', 'uF']) { $(i).checked = st.bites !== false; $(i).onchange = e => { st.bites = $('sF').checked = $('uF').checked = e.target.checked; store(); }; } $('sA').checked = st.auto !== false; $('sA').onchange = e => { st.auto = e.target.checked; store(); }; A.setVol(st.music, st.sfx);
 
@@ -288,7 +294,7 @@ const bitesHost = () => ({ world, scene, camera, big, cub, touch, play: (k, a) =
     const fonts = Promise.race([document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123').catch(() => { }), wait(3500)]);
     const [kit, bears] = await Promise.all([load('kit.json'), load('bears.json'), fonts]); $('ltxt').textContent = 'Setting up Bangkok'; await wait(30);
     world = new World(scene, renderer, kit.scene, camera); const sh = { wind: world.wind }; big = new Bear(bears.scene, 'A', .95, sh, 26); cub = new Bear(bears.scene, 'B', .40, sh, 26); for (const b of [big, cub]) { b.l = new V3(); scene.add(b.root); for (const f of b.furs) f.layers.set(1); }
-    act = big; fol = cub; bites = installBites(bitesHost()); applyQuality(); menuScene(); tick(.016); render(); $('bar').style.width = '100%'; $('load').hidden = true; go('menu'); requestAnimationFrame(t => { last = t; frame(t); });
-    window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
+    act = big; fol = cub; bites = installBites(bitesHost()); bonus = installBonus({ scene, camera, renderer, api, save, store, big, cub, play: (k, a) => A.play(k, a), button: bonusButton, free: freeAt }); applyQuality(); menuScene(); tick(.016); render(); $('bar').style.width = '100%'; $('load').hidden = true; go('menu'); requestAnimationFrame(t => { last = t; frame(t); });
+    window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get bonus() { return bonus; }, freeAt, api, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
   } catch (e) { console.error(e); $('ltxt').textContent = 'Could not load the game. Please refresh the page. (' + (e.message || e) + ')'; }
 })();
