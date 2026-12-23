@@ -16,7 +16,7 @@ h1{font-size:clamp(22px,5.6vw,32px);line-height:1.25;margin:0;text-wrap:balance}
 header p{margin:6px 0 0;color:#c3c9ce;font-size:14px}
 h2{display:inline-block;background:var(--sign);font-size:17px;margin:30px 0 10px;padding:4px 14px;border-radius:4px}
 ul.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius:8px}
-.items li{display:grid;grid-template-columns:40px 92px 1fr auto;gap:6px 12px;padding:14px 16px 14px 8px;align-items:center}
+.items li{display:grid;grid-template-columns:40px auto 1fr auto;gap:6px 12px;padding:14px 16px 14px 8px;align-items:center}
 .items li+li{border-top:1px solid var(--line)}
 .tick{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
 .tick input{width:22px;height:22px;accent-color:var(--ink);cursor:pointer}
@@ -26,10 +26,17 @@ ul.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius
 .note{font-size:13px;color:var(--muted)}
 .pic{display:block;width:92px;height:92px}
 .pic img{display:block;width:100%;height:100%;object-fit:contain}
-li.done .pic{opacity:.5}
+.pics{display:flex;gap:8px}
+.look{display:block;overflow:hidden;border-radius:6px;background:var(--bg)}
+.mk .pic,.look{width:132px;height:132px}
+.look img{display:block;width:100%;height:100%;object-fit:cover}
+.look.zoom img{transform:scale(1.75);transform-origin:48% 92%}
+.look.none{display:grid;place-items:center;text-align:center;padding:10px;font-size:14px;color:var(--ink);text-underline-offset:4px}
+.more{display:inline-block;padding:6px 0;font-size:14px;color:var(--ink);text-underline-offset:4px}
+li.done .pics{opacity:.5}
 .note.warn{color:#b3261e;font-weight:600}
 .right{text-align:right}
-@media(max-width:560px){.items li{grid-template-columns:36px 92px 1fr;padding:14px 14px 14px 4px;gap:6px 10px}.tick{width:40px}.tick,.pic{grid-row:1/3}.right{grid-column:3;display:flex;justify-content:space-between;align-items:center}.qty{margin:0}}
+@media(max-width:560px){.items li{grid-template-columns:36px 92px 1fr;padding:14px 14px 14px 4px;gap:6px 10px}.tick{width:40px}.tick,.pics{grid-row:1/3}.items li.mk .pics{grid-column:2/4;grid-row:1;display:grid;grid-template-columns:1fr 1fr}.items li.mk .pic,.items li.mk .look{width:100%;height:auto;aspect-ratio:1}.items li.mk .info,.items li.mk .right{grid-column:2/4}.items li.mk .tick{grid-row:1}.right{grid-column:3;display:flex;justify-content:space-between;align-items:center}.qty{margin:0}}
 .price{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qty{display:inline-flex;align-items:center;margin-top:4px;border:1px solid var(--line);border-radius:6px}
 .qty button{width:36px;height:36px;border:0;background:none;font-size:19px;color:var(--ink);cursor:pointer}
@@ -57,7 +64,7 @@ li.done .name{text-decoration:line-through}
 <li>TOM FORD 杏茶盤線上暫時缺貨，合計已包含這件；其他八款彩妝都標示「限量供應」。</li>
 <li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
 <li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
-<li>商品圖片直接讀取自 KIX DUTY FREE 官網。</li>
+<li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、Dior、MECCA、TOM FORD。實際顯色會因膚色和光線不同，點圖可放大。</li>
 <li>勾選和數量只存在你自己的瀏覽器，其他人看不到。</li>
 </ul></section>
 </main>
@@ -87,13 +94,29 @@ const NOTE={'3402005012':'線上暫時缺貨，店內或有售'};
 const IMG={'3402005015':'dw76228565','3402005030':'dwa39c2ac0','3402005012':'dw5ec4912f','3427000364':'dw169da469','3402004528':'dwf827c1a9','3402005073':'dw00537bb9','3401011402':'dwd469a383','3401010869':'dwa07e9db4','3402000188':'dwa0d1aaed','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
 const FILE={'3402004528':'3402004528_1.jpg','3401011402':'3401011402_1_b.png'};
 const pic=id=>`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
+const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
+// 上妝圖：網址, 裁切 class
+const LOOK={
+'3402004528':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwa1aa35d6/Y0364006/Y0364006_C036400743_E04_RHC.jpg?sw=800'],
+'3402000188':[K('dw3c373f7a','3402000188_4_b.jpg'),'zoom'],
+'3402005015':[K('dw46c67144','3402005015_2_b.jpg')],
+'3402005012':[K('dw439cd5bf','3402005012_2_b.jpg')],
+'3402005030':[K('dw0d50d852','3402005030_2_b.jpg')],
+'3401011402':['https://contenthub-delivery.mecca.com/api/public/content/I-063647-3-I-063647-a3-TomFord-UltraShineIleNue-Hop5Mj3ONEel7W9SejWjug.webp'],
+'3401010869':['https://www.tomfordbeauty.com/cdn/shop/files/tf_sku_T76A20_2000x2000_6_86b05f24-3173-4995-be1c-9a67c506851e.jpg?v=1797960048&width=840']};
+const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
+const EN={'3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3402000188':'Chanel Les 4 Ombres 79 Spices eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005015':'Tom Ford Sous Le Sable eye quad eye look','3402005073':'Tom Ford 29 Euphoric Rosé eye quad eye look','3402005012':'Tom Ford Rose Topaz eye quad eye look','3402005030':'Tom Ford Hazy Sensuality eye quad eye look','3401011402':'Tom Ford Ultra Shine Lip Color 158 Ile Nue on lips','3401010869':'Tom Ford Gloss Luxe 20 Phantome on lips'};
+const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
+const isLip=id=>id.startsWith('3401');
+const alt=id=>`<a class="look none" href="${REVIEW[id]||more(id)}" target="_blank" rel="noopener">${REVIEW[id]?'看評測上妝照':'搜尋上妝照'}</a>`;
+const look=(id,n)=>!EN[id]?'':LOOK[id]?`<a class="look ${LOOK[id][1]||''}" data-look="${id}" href="${LOOK[id][0]}" target="_blank" rel="noopener"><img src="${LOOK[id][0]}" alt="${n} ${isLip(id)?'上唇':'上眼'}效果" loading="lazy" referrerpolicy="no-referrer"></a>`:alt(id);
 const KEY='kix-shopping-list';let state={};
 try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const yen=n=>'¥'+n.toLocaleString('en-US'),$=id=>document.getElementById(id);
 const all=DATA.flatMap(c=>c[1]);
 all.forEach(p=>{state[p[0]]=Object.assign({q:1,done:false},state[p[0]])});
 const esc=s=>s.replace(/&/g,'&amp;');
-$('list').innerHTML=DATA.map(([cat,ps])=>`<section><h2>${cat}</h2><ul class="items">${ps.map(([id,b,n,pr,max,u])=>`<li data-id="${id}"><label class="tick"><input type="checkbox" aria-label="已買 ${esc(b+' '+n)}"></label><a class="pic" href="${B+u}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${pic(id)}" alt="" width="92" height="92"></a><div class="info"><div class="brand">${b}</div><a class="name" href="${B+u}" target="_blank" rel="noopener">${esc(n)}</a><div class="note${NOTE[id]?' warn':''}">${NOTE[id]||(max?`每人限購 ${max} 件`:'')}</div></div><div class="right"><div class="price">${yen(pr)}</div><div class="qty"><button data-d="-1" aria-label="減少數量">−</button><output></output><button data-d="1" aria-label="增加數量">+</button></div></div></li>`).join('')}</ul></section>`).join('');
+$('list').innerHTML=DATA.map(([cat,ps])=>`<section><h2>${cat}</h2><ul class="items">${ps.map(([id,b,n,pr,max,u])=>`<li data-id="${id}"${EN[id]?' class="mk"':''}><label class="tick"><input type="checkbox" aria-label="已買 ${esc(b+' '+n)}"></label><div class="pics"><a class="pic" href="${B+u}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${pic(id)}" alt="" width="92" height="92"></a>${look(id,esc(n))}</div><div class="info"><div class="brand">${b}</div><a class="name" href="${B+u}" target="_blank" rel="noopener">${esc(n)}</a><div class="note${NOTE[id]?' warn':''}">${NOTE[id]||(max?`每人限購 ${max} 件`:'')}</div>${EN[id]?`<a class="more" href="${more(id)}" target="_blank" rel="noopener">更多實擦照</a>`:''}</div><div class="right"><div class="price">${yen(pr)}</div><div class="qty"><button data-d="-1" aria-label="減少數量">−</button><output></output><button data-d="1" aria-label="增加數量">+</button></div></div></li>`).join('')}</ul></section>`).join('');
 function draw(){
  let sum=0,cnt=0,done=0;
  all.forEach(([id,,,pr,max])=>{const s=state[id],li=document.querySelector(`[data-id="${id}"]`),[m,p]=li.querySelectorAll('button');
@@ -102,6 +125,7 @@ function draw(){
  $('count').textContent=`共 ${cnt} 件`;$('bought').textContent=`已買 ${done} 件`;$('total').textContent=yen(sum);
  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 }
+document.querySelectorAll('[data-look] img').forEach(i=>{const f=()=>{const p=i.closest('.look');if(p)p.outerHTML=alt(p.dataset.look)};i.onerror=f;if(i.complete&&!i.naturalWidth&&i.currentSrc)f()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state[b.closest('li').dataset.id].q+=+b.dataset.d;draw()});
 $('list').addEventListener('change',e=>{state[e.target.closest('li').dataset.id].done=e.target.checked;draw()});
 draw();
