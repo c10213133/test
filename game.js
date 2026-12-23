@@ -55,7 +55,7 @@ async function fade(a, b, fn) { $('f1').textContent = a || ''; $('f2').textConte
 
 function enter(id) {
   zone = world.zones[id]; world.show(id); setOff(); const [x, y, z, r] = zone.spawn; for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.root.visible = true; b.yaw = b.root.rotation.y = r; } act.l.set(x, y, z); fol.l.set(x - Math.sin(r) * 1.3 + Math.cos(r) * .5, y, z - Math.cos(r) * 1.3 - Math.sin(r) * .5);
-  camYaw = r + Math.PI; camPit = .2; place(); snapCam(); for (const s of zone.stamps) s.o.visible = !S.stamps.includes(s.id); A.setMood(id === 'boat' ? 'party' : 'calm', zone.water); for (const b of [big, cub]) { b.wrap(zone.sarong && !(id === 'palace' && S.step === 0)); b.lie(false); } if (zone.drive) { Object.assign(zone.drive, { x: 0, off: 0, v: 0, yaw: 0, got: 0, bump: 0 }); zone.lotus.forEach(q => { q.o.visible = true; }); zone.boat.position.set(0, 0, canalZ(0)); }
+  camYaw = r + Math.PI; camPit = .2; place(); snapCam(); for (const s of zone.stamps) s.o.visible = !S.stamps.includes(s.id); A.setMood(id, zone.water); for (const b of [big, cub]) { b.wrap(zone.sarong && !(id === 'palace' && S.step === 0)); b.lie(false); } if (zone.drive) { Object.assign(zone.drive, { x: 0, off: 0, v: 0, yaw: 0, got: 0, bump: 0 }); zone.lotus.forEach(q => { q.o.visible = true; }); zone.boat.position.set(0, 0, canalZ(0)); }
   if (id === 'boat') { world.boat.position.set(128, 0, -9.6); setOff(); place(); snapCam(); }
 }
 const place = () => { for (const b of [big, cub]) b.root.position.copy(b.l).add(off); };
@@ -76,7 +76,7 @@ async function finish() {
 const cutscene = (dur, fn) => new Promise(r => { let k = 0; show('skip'); cutFn = dt => { k += dt; fn(k, dt); if (k >= dur) { cutFn = null; $('skip').hidden = true; r(); } }; $('skip').onclick = () => { k = dur; }; });
 async function trainLeaves(tr, oz, tz) { big.root.visible = cub.root.visible = false; const p = tr.position; await cutscene(4.6, k => { p.x = Math.max(0, k - .8) ** 2 * 2.6; camera.position.set(17, 1.7, oz + tz + 10.5); camera.lookAt(8 + p.x * .35, 1.3, oz + tz); }); await fade('', '', () => { p.x = 0; }); }
 async function fly() {
-  await fade('To Bangkok', 'Departing 10:05', () => { world.show('sky'); zone = world.zones.sky; off.set(0, 0, 1500); big.root.visible = cub.root.visible = false; }); A.setMood('calm', true);
+  await fade('To Bangkok', 'Departing 10:05', () => { world.show('sky'); zone = world.zones.sky; off.set(0, 0, 1500); big.root.visible = cub.root.visible = false; }); A.setMood('sky', true);
   await cutscene(11, k => { const a = -.75 + k * .13; camera.position.set(Math.sin(a) * 44, 306 + Math.sin(k * .25) * 6, 1500 + Math.cos(a) * 44); camera.lookAt(0, 300, 1500); });
 }
 
@@ -201,6 +201,7 @@ function spaTick(dt) {
 // ---------- main loop ----------
 let last = 0, slow = 0, cnt = 0; const pv = new V3();
 function tick(dt) {
+  A.special(mode === 'bite' ? 'cook' : S && mode !== 'menu' && mode !== 'end' ? zone?.guard?.on ? 'guard' : zone?.flip?.on ? 'sneak' : fwOn === true && zone?.id === 'boat' ? 'party' : step?.id === 'whale' ? 'whale' : null : null);
   T += dt; if (mode === 'pause' || !$('setup').hidden && S) return; const live = mode === 'play' || mode === 'photo' || mode === 'talk';
   if (mode === 'bite') { bites.tick(dt); return; }
   if (cutFn) { cutFn(dt); world.update(dt, T, camera.position); if (zone.id === 'hsr') world.setTime(S.clock / 60); return; }

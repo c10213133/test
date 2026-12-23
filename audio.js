@@ -1,5 +1,6 @@
-// All sound is synthesised here; the tune is original.
-let ctx, master, mus, sfx, amb, timer, noiseBuf, step = 0, next = 0, mood = 'calm';
+// All sound is synthesised; the music lives in music.js.
+import { makePlayer, SCENE } from './music.js';
+let ctx, master, mus, sfx, amb, timer, noiseBuf, band = null, mood = 'city', extra = null;
 const vol = { music: .6, sfx: .8 };
 export function initAudio() {
   if (ctx) { ctx.resume(); return; }
@@ -11,10 +12,13 @@ export function initAudio() {
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
   const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; n.connect(f).connect(amb); n.start();
-  setVol(vol.music, vol.sfx); next = ctx.currentTime + .1; timer = setInterval(sched, 60);
+  setVol(vol.music, vol.sfx); band = makePlayer(ctx, mus); band.set(extra || mood, .1); timer = setInterval(() => { if (ctx.state === 'running') band.tick(document.hidden ? 1.4 : .3); }, 60);
 }
-export function setVol(m, s) { vol.music = m; vol.sfx = s; if (ctx) { mus.gain.value = m * .34; sfx.gain.value = s; } }
-export function setMood(m, water) { mood = m; if (ctx) amb.gain.setTargetAtTime(water ? .07 : .018, ctx.currentTime, 1); }
+export function setVol(m, s) { vol.music = m; vol.sfx = s; if (ctx) { mus.gain.value = m * .62; sfx.gain.value = s; } }
+// the song belongs to the scene; a mini game can borrow the band for a while
+export function setMood(id, water) { mood = SCENE[id] || (id in SCENE ? id : 'city'); band?.set(extra || mood); if (ctx) amb.gain.setTargetAtTime(water ? .07 : .018, ctx.currentTime, 1); }
+export function special(name) { if (name === extra) return; extra = name; band?.set(extra || mood, .8); }
+export const song = () => band?.name;
 export function suspend(b) { if (ctx) b ? ctx.suspend() : ctx.resume(); }
 function tone(f, t, len, v, type = 'triangle', out = mus) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
@@ -26,21 +30,6 @@ function hiss(t, len, v, freq, out = sfx, type = 'bandpass') {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); n.connect(f).connect(g).connect(out); n.start(t, Math.random()); n.stop(t + len);
 }
 const N = n => 220 * 2 ** (n / 12);
-const CH = [[0, 7, 12, 16], [-3, 4, 9, 12], [-7, 0, 5, 9], [-5, 2, 7, 11]];
-const MEL = [16, null, 19, 21, null, 19, 16, null, 14, null, 16, 12, null, null, 9, null, 12, null, 14, 16, null, 21, 19, null, 14, null, 11, null, 14, null, null, null];
-function sched() {
-  if (ctx.state !== 'running') { next = ctx.currentTime + .1; return; }
-  const party = mood === 'party', dt = party ? .235 : .29;
-  while (next < ctx.currentTime + .25) {
-    const c = CH[(step >> 3) % 4], i = step % 8;
-    if (i % 2 === 0) tone(N(c[(i / 2) % 4]), next, .9, .13, 'sine');
-    if (i === 0 || i === 5) tone(N(c[0] - 12), next, .7, .26, 'triangle');
-    const m = MEL[step % 32]; if (m != null && (step >> 5) % 4 !== 3) { tone(N(m), next, 1.1, .15); tone(N(m + 12), next, .4, .035, 'sine'); }
-    if (party) { if (i % 4 === 0) { const o = tone(110, next, .16, .5, 'sine'); o.frequency.exponentialRampToValueAtTime(42, next + .12); } hiss(next, .04, .05, 7500, mus, 'highpass'); }
-    else if (i % 4 === 2) hiss(next, .05, .035, 5200, mus);
-    step++; next += dt;
-  }
-}
 export function play(k, a = 1) {
   if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime;
   ({
