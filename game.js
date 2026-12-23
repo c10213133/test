@@ -6,10 +6,11 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Grade, paintU } from './paint.js';
-import { DAYS, LEVELS, TALK, FOOD, REG } from './levels.js';
+import { DAYS, LEVELS, TALK, FOOD, REG, useFood } from './levels.js';
 import { World, rnd } from './world.js';
 import { Bear } from './actors.js';
 import { canalZ } from './day2.js';
+import { installBites } from './bites.js';
 import * as A from './audio.js';
 
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -40,7 +41,7 @@ function applyQuality() {
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } if (world) world.fire.u.px.value = renderer.getPixelRatio() * h / 760; }
 addEventListener('resize', resize);
 const busy = b => b.root.visible && (b.vel.x * b.vel.x + b.vel.y * b.vel.y + b.vel.z * b.vel.z > 1e-4 || b.wave > 0 || b.eat > 0 || b.land > 0);
-function render() { if (mode === 'photo' && S) { fitLens(lensNew ? -1 : 1 / 60); lensNew = false; } if (busy(big) || busy(cub) || mode === 'cut' || mode === 'spa') world.stir = .5; world.pre(); { const px = canvas.height / 2 / Math.tan(camera.fov * Math.PI / 360); big.lod(camera, px); cub.lod(camera, px); } renderer.toneMappingExposure = world.exposure * (world.zone_.indoor ? 1.1 : 1); if (bloom) bloom.strength = .12 + .34 * world.night; composer ? composer.render() : renderer.render(scene, camera); }
+function render() { if (mode === 'photo' && S) { fitLens(lensNew ? -1 : 1 / 60); lensNew = false; } if (busy(big) || busy(cub) || mode === 'cut' || mode === 'spa' || mode === 'bite') world.stir = .5; world.pre(); { const px = canvas.height / 2 / Math.tan(camera.fov * Math.PI / 360); big.lod(camera, px); cub.lod(camera, px); } renderer.toneMappingExposure = world.exposure * (world.zone_.indoor ? 1.1 : 1); if (bloom) bloom.strength = .12 + .34 * world.night; composer ? composer.render() : renderer.render(scene, camera); }
 
 // ---------- state ----------
 let mode = 'load', S = null, step = null, zone = null, camYaw = 0, camPit = .22, camD = 4.6, fov = 52, cutFn = null, back = 'menu', capture = null, boomAt = -9, fwOn = false, nextFw = 0, T = 0;
@@ -48,7 +49,7 @@ const off = new V3(), camP = new V3(), inp = { x: 0, z: 0, run: false, jump: fal
 const loc = b => b.l;
 const setOff = () => zone.rel ? off.copy(world.boat.position).setY(0) : off.set(zone.off?.[0] || 0, 0, zone.off?.[1] || 0);
 const hhmm = m => { m = Math.floor(m) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const show = (...ids) => { for (const i of ['menu', 'days', 'setup', 'hud', 'pause', 'end', 'photo', 'talk', 'skip', 'spa']) $(i).hidden = !ids.includes(i); };
+const show = (...ids) => { for (const i of ['menu', 'days', 'setup', 'hud', 'pause', 'end', 'photo', 'talk', 'skip', 'spa', 'bite']) $(i).hidden = !ids.includes(i); };
 let toastT; function toast(s, ms = 2600) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 async function fade(a, b, fn) { $('f1').textContent = a || ''; $('f2').textContent = b || ''; $('fade').classList.add('on'); await wait(480); await fn?.(); await wait(a ? 1100 : 150); $('fade').classList.remove('on'); }
 
@@ -86,8 +87,11 @@ let near = null; const tmp = new V3();
 function targetPos() { if (step.count) { let b = null, d = 1e9; for (const k of step.count) if (!S.eaten.includes(k)) { const p = zone.taste[k].p, q = Math.hypot(p[0] - act.l.x, p[2] - act.l.z); if (q < d) { d = q; b = { k, p, d: q }; } } return b; } if (step.photo || step.drive) return null; const p = zone.spots[step.target]; return { k: step.target, p, d: Math.hypot(p[0] - act.l.x, p[2] - act.l.z) }; }
 function interact() {
   if (mode !== 'play' || !near) return; const k = near.k, np = near.p; near = null; if (S.eaten.includes(k)) return; act.yaw = Math.atan2(np[0] - act.l.x, np[2] - act.l.z); const face = step.count ? null : zone.npc?.[k]; if (face) { face.wai = 1.6; const w = face.root.position; act.yaw = Math.atan2(w.x - act.l.x, w.z - act.l.z); }
-  if (step.count) { S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1700); } }
+  if (step.count) { if (save.set.bites !== false && bites.has(S.lv, k)) { inp.x = inp.z = 0; inp.jump = false; bites.open(S.lv, k, () => { upd(); eat(k); }); } else eat(k); }
   else if (step.prompt || k === 'door') finish(); else talk(k, () => { if (step.spa) return spa(); if (k === 'buffet') { big.eat = cub.eat = 2.2; A.play('eat'); } finish(); });
+}
+function eat(k) {
+  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1700); }
 }
 
 // ---------- photo mode ----------
@@ -198,6 +202,7 @@ function spaTick(dt) {
 let last = 0, slow = 0, cnt = 0; const pv = new V3();
 function tick(dt) {
   T += dt; if (mode === 'pause' || !$('setup').hidden && S) return; const live = mode === 'play' || mode === 'photo' || mode === 'talk';
+  if (mode === 'bite') { bites.tick(dt); return; }
   if (cutFn) { cutFn(dt); world.update(dt, T, camera.position); if (zone.id === 'hsr') world.setTime(S.clock / 60); return; }
   if (mode === 'menu') { world.update(dt, T, big.root.position); big.animate(dt, T); cub.animate(dt, T); const a = Math.sin(T * .07) * .16, port = innerWidth < innerHeight; camera.position.set(262.6 + Math.sin(a) * 6 + (port ? 0 : -.9), 1.35, 3.4 + (port ? 1.6 : 0)); camera.lookAt(port ? 263.4 : 261.9, port ? 1.6 : 1.75, -4); return; }
   if (!S || !step) return;
@@ -226,11 +231,11 @@ function frame(ms) {
 // ---------- input ----------
 const keys = {}; const upd = () => { inp.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); inp.z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); inp.run = keys.ShiftLeft || keys.ShiftRight; };
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input,select')) return; if (['menu', 'end', 'load'].includes(mode)) { if (e.code === 'Escape' && !$('days').hidden) go('menu'); return; } if (/Arrow|Space/.test(e.code) && mode !== 'pause') e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; upd();
+  if (e.target.matches?.('input,select')) return; if (['menu', 'end', 'load'].includes(mode)) { if (e.code === 'Escape' && !$('days').hidden) go('menu'); return; } if (/Arrow|Space/.test(e.code) && mode !== 'pause') e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; upd(); if (mode === 'bite') { bites.key(e.code, true); return; }
   if (mode === 'spa') { if (['Space', 'KeyE', 'Enter'].includes(e.code)) breathe(); return; }
   if (mode === 'talk') { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); say?.(); } return; } if (mode === 'photo') { if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); shoot(); } if (['KeyF', 'Escape'].includes(e.code)) photo(false); return; }
   ({ Space: () => inp.jump = true, KeyE: interact, KeyQ: swap, KeyF: () => photo(true), KeyB: greet, Escape: () => mode === 'pause' ? resume() : pause(), KeyP: () => mode === 'pause' ? resume() : pause() })[e.code]?.();
-}); addEventListener('keyup', e => { delete keys[e.code]; upd(); }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; upd(); if (mode === 'play' && S) pause(); });
+}); addEventListener('keyup', e => { delete keys[e.code]; upd(); if (mode === 'bite') bites.key(e.code, false); }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; upd(); if (mode === 'play' && S) pause(); });
 document.addEventListener('visibilitychange', () => A.suspend(document.hidden));
 const ptr = new Map(); let stickId = null, pinch = 0; const stick = $('stick'), nub = stick.firstElementChild;
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && mode === 'play' && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .4 && stickId === null) { stickId = e.pointerId; stickMove(e); return; } ptr.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -249,7 +254,7 @@ function go(s) { mode = 'menu'; show(s); if (s === 'menu') { $('mCont').hidden =
 function days() { $('dl').innerHTML = DAYS.map(d => { const r = save.done[d.id]; return `<${d.open ? 'button' : 'div'} class="day ${d.open ? 'go' : 'lock'}" ${d.open ? `data-go="${d.id}"` : ''}><b>${d.d}</b><span><strong>${d.title}</strong><em>${d.place}</em>${d.plan.join('<br>')}<br><u>${d.open ? (r ? `Complete: ${r.stars} of 3 stars, ${r.stamps} / ${LEVELS[d.id]?.stamps} stamps` : 'Ready to play') : 'Coming soon'}</u></span></${d.open ? 'button' : 'div'}>`; }).join(''); $('dl').querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { A.initAudio(); setup(b.dataset.go, 'days'); }; }); }
 let setLv = 1231, setBack = 'days';
 function setup(id, from) { // choose where in the day to begin, and how strict the day is
-  setLv = id; setBack = from; const d = DAYS.find(q => q.id === id); if (from !== 'pause') mode = 'menu'; show('setup'); $('uT').textContent = `${d.d}  ${d.title}`; $('uR').checked = !!st.relax; $('uGl').hidden = id !== '0105'; $('uG').value = st.temper || 'normal'; $('uK').checked = st.keep !== false; const f = save.found?.[id]?.length || 0; $('uN').textContent = `${f} / ${LEVELS[id].stamps} found`;
+  setLv = id; setBack = from; const d = DAYS.find(q => q.id === id); if (from !== 'pause') mode = 'menu'; show('setup'); $('uT').textContent = `${d.d}  ${d.title}`; $('uR').checked = !!st.relax; $('uGl').hidden = id !== '0105'; $('uG').value = st.temper || 'normal'; $('uK').checked = st.keep !== false; $('uF').checked = st.bites !== false; const f = save.found?.[id]?.length || 0; $('uN').textContent = `${f} / ${LEVELS[id].stamps} found`;
   $('uL').replaceChildren(...LEVELS[id].chapters.map(([i, n, t, note], k) => { const b = document.createElement('button'); b.className = 'chap'; b.innerHTML = `<b>${t}</b><span><strong>${n}</strong>${note}</span>`; b.onclick = () => { A.initAudio(); A.play('ui'); start(false, id, i); }; return b; })); $('uL').firstChild.focus({ preventScroll: true });
 }
 const built = { 1231: true }; async function ensure(id) { // later days load their own scenes and models the first time they are opened
@@ -257,14 +262,19 @@ const built = { 1231: true }; async function ensure(id) { // later days load the
   const [build, g] = await Promise.all([R.build(), R.json ? loadGLB(R.json, pct) : null]); await wait(30); build(world, g?.scene); built[id] = true; world.bake(); world.reflect(Q.water); $('f2').textContent = t;
 }
 async function start(cont, id = 1231, at = 0) {
+  bites.abort();
   if (mode === 'spa') { spaS = null; big.lie(false); cub.lie(false); } $('keys').hidden = $('pad').hidden = false;
-  mode = 'cut'; const r = cont && save.run; if (r) id = save.run.lv || '1231'; id = String(id); LV = LEVELS[id]; const ch = LV.chapters.find(c => c[0] === at), kept = st.keep !== false ? [...(save.found?.[id] || [])] : [];
+  mode = 'cut'; const r = cont && save.run; if (r) id = save.run.lv || '1231'; id = String(id); LV = LEVELS[id]; useFood(id); const ch = LV.chapters.find(c => c[0] === at), kept = st.keep !== false ? [...(save.found?.[id] || [])] : [];
   const f = { lv: id, step: at, clock: 0, stamps: kept, eaten: LV.steps.slice(0, at).flatMap(s => s.count || []), album: [], late: 0, over: false };
   await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { await ensure(id); zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 415][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); mode = 'play'; if (!r) toast(touch ? 'Use the stick to move. The camera follows you.' : 'Use WASD to move. The camera follows you.', 4000);
 }
 on('mNew', () => start(false)); on('mCont', () => start(true)); on('mDays', () => go('days')); on('mSet', () => { back = 'menu'; mode = 'menu'; $('pT').textContent = 'Settings'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = true; $('pR').textContent = 'Done'; show('pause'); }); document.querySelector('[data-back]').onclick = () => go('menu');
 on('bP', pause); on('pR', resume); on('pN', () => start(false, S.lv)); on('pJ', () => setup(S.lv, 'pause')); on('pM', () => { menuScene(); go('menu'); }); on('eD', () => { menuScene(); go('days'); }); on('eN', () => setup(S.lv, 'end')); on('uB', () => { if (setBack === 'pause') { mode = 'pause'; back = 'play'; show('hud', 'pause'); } else { if (S) menuScene(); go('days'); } }); on('eF', () => { mode = 'play'; show('hud'); });
-const st = save.set; for (const [i, k] of [['sM', 'music'], ['sS', 'sfx'], ['sC', 'cam']]) { $(i).value = st[k]; $(i).oninput = e => { st[k] = +e.target.value; A.setVol(st.music, st.sfx); store(); }; } $('sQ').value = st.q; $('sQ').onchange = e => { st.q = e.target.value; store(); applyQuality(); }; $('sI').checked = st.inv; $('sI').onchange = e => { st.inv = e.target.checked; store(); }; $('uG').onchange = e => { st.temper = e.target.value; store(); }; $('uR').onchange = e => { st.relax = e.target.checked; store(); }; $('uK').onchange = e => { st.keep = e.target.checked; store(); }; $('sA').checked = st.auto !== false; $('sA').onchange = e => { st.auto = e.target.checked; store(); }; A.setVol(st.music, st.sfx);
+const st = save.set; for (const [i, k] of [['sM', 'music'], ['sS', 'sfx'], ['sC', 'cam']]) { $(i).value = st[k]; $(i).oninput = e => { st[k] = +e.target.value; A.setVol(st.music, st.sfx); store(); }; } $('sQ').value = st.q; $('sQ').onchange = e => { st.q = e.target.value; store(); applyQuality(); }; $('sI').checked = st.inv; $('sI').onchange = e => { st.inv = e.target.checked; store(); }; $('uG').onchange = e => { st.temper = e.target.value; store(); }; $('uR').onchange = e => { st.relax = e.target.checked; store(); }; $('uK').onchange = e => { st.keep = e.target.checked; store(); }; for (const i of ['sF', 'uF']) { $(i).checked = st.bites !== false; $(i).onchange = e => { st.bites = $('sF').checked = $('uF').checked = e.target.checked; store(); }; } $('sA').checked = st.auto !== false; $('sA').onchange = e => { st.auto = e.target.checked; store(); }; A.setVol(st.music, st.sfx);
+
+// ---------- food games (bites.js) ----------
+let bites = null;
+const bitesHost = () => ({ world, scene, camera, big, cub, touch, play: (k, a) => A.play(k, a), show, fade, T: () => T, clock: () => S.clock, setMode: v => { mode = v; near = null; if (v === 'bite') $('pr').hidden = $('way').hidden = true; }, pixels: () => canvas.height, load: f => loadGLB(f, () => { }).then(g => g.scene) });
 
 // ---------- boot ----------
 (async () => {
@@ -273,7 +283,7 @@ const st = save.set; for (const [i, k] of [['sM', 'music'], ['sS', 'sfx'], ['sC'
     const fonts = Promise.race([document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123').catch(() => { }), wait(3500)]);
     const [kit, bears] = await Promise.all([load('kit.json'), load('bears.json'), fonts]); $('ltxt').textContent = 'Setting up Bangkok'; await wait(30);
     world = new World(scene, renderer, kit.scene, camera); const sh = { wind: world.wind }; big = new Bear(bears.scene, 'A', .95, sh, 26); cub = new Bear(bears.scene, 'B', .40, sh, 26); for (const b of [big, cub]) { b.l = new V3(); scene.add(b.root); for (const f of b.furs) f.layers.set(1); }
-    act = big; fol = cub; applyQuality(); menuScene(); tick(.016); render(); $('bar').style.width = '100%'; $('load').hidden = true; go('menu'); requestAnimationFrame(t => { last = t; frame(t); });
-    window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
+    act = big; fol = cub; bites = installBites(bitesHost()); applyQuality(); menuScene(); tick(.016); render(); $('bar').style.width = '100%'; $('load').hidden = true; go('menu'); requestAnimationFrame(t => { last = t; frame(t); });
+    window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
   } catch (e) { console.error(e); $('ltxt').textContent = 'Could not load the game. Please refresh the page. (' + (e.message || e) + ')'; }
 })();

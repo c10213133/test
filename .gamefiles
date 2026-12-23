@@ -1,6 +1,10 @@
 actors.js
 audio.js
 bears.json
+bites.js
+bites.json
+bites_data.js
+bites_models.js
 clown.js
 data.js
 day2.js
