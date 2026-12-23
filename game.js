@@ -21,7 +21,7 @@ async function loadGLB(f, prog) { // models are GLB files stored as base64 text,
   const s = atob(JSON.parse(await new Blob(parts).text()).join('')), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, '');
 }
 const save = Object.assign({ set: { music: .6, sfx: .8, cam: 1, q: 'auto', inv: false }, done: {}, run: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-const OLD = { 鄭王廟: 'Wat Arun', 拉瑪八世橋: 'Rama VIII Bridge', 跨年煙火: 'New Year fireworks', 旅途隨拍: 'Travel snap' }; save.run?.album?.forEach(p => { p.n = OLD[p.n] || p.n; });
+const OLD = { 鄭王廟: 'Wat Arun', 拉瑪八世橋: 'Rama VIII Bridge', 跨年煙火: 'New Year fireworks', 旅途隨拍: 'Travel snap' }; if (save.run && save.run.v !== 2) save.run = null; /* the trip got shorter, so old step numbers no longer fit */ save.run?.album?.forEach(p => { p.n = OLD[p.n] || p.n; });
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.classList.add('touch');
 
@@ -60,8 +60,8 @@ function enter(id) {
 }
 const place = () => { for (const b of [big, cub]) b.root.position.copy(b.l).add(off); };
 function begin(i) {
-  S.step = i; step = LV.steps[i]; if (step.at) S.clock = LV.multi ? step.at : Math.max(step.at, S.clock); if (step.zone !== zone?.id || mode === 'menu') enter(step.zone); hud(); S.tasteDone = S.tasteDone || [];
-  save.run = { ...S }; store();
+  S.step = i; step = LV.steps[i]; for (const k of step.gives || []) if (!S.eaten.includes(k)) S.eaten.push(k); if (step.at) S.clock = LV.multi ? step.at : Math.max(step.at, S.clock); if (step.zone !== zone?.id || mode === 'menu') enter(step.zone); hud(); S.tasteDone = S.tasteDone || [];
+  save.run = { ...S, v: 2 }; store();
 }
 function hud() { $('tt').textContent = step.task + (step.count ? ` (${step.count.filter(k => S.eaten.includes(k)).length}\u00a0/\u00a0${step.count.length})` : ''); $('th').textContent = step.hint; $('loc').textContent = zone.label || ''; $('sc').textContent = `${S.stamps.length} / ${LV.stamps}`; }
 async function finish() {

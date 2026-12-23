@@ -24,3 +24,5 @@ addDay('0108', { get json() { return beach.json; }, get size() { return beach.si
 addDay('0109', beach, { level: DAY9, food: FOOD6 });
 import { DAY10, TALK7, FOOD7 } from './day7_data.js';
 addDay('0110', { json: 'day7.json', size: 2093486, build: () => import('./day7.js').then(m => m.buildDay7) }, { level: DAY10, talk: TALK7, food: FOOD7 });
+// a shorter, livelier trip: see plan.js
+import { trim } from './plan.js'; for (const id in LEVELS) trim(id, LEVELS[id]);

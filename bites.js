@@ -320,7 +320,8 @@ class Halve extends Game {
     for (const f of this.F) { if (f.gone > 0) { f.gone -= dt * 2.6; const g = Math.max(0, f.gone); for (const o of [f.l, f.r]) { o.scale.multiplyScalar(Math.max(.01, 1 - dt * 7)); o.visible = g > 0; } if (g <= 0) this.tt = 0; } if (f.in !== undefined && f.in < 1) { f.in = Math.min(1, f.in + dt * 4); f.w.scale.setScalar(f.w.userData.k * (.4 + .6 * smooth(f.in))); f.w.position.y = this.y + (1 - smooth(f.in)) * .25; } }
   }
 }
-const GAMES = { grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, pound: Pound, halve: Halve };
+import { more } from './bites_more.js';
+const GAMES = { ...more(Game), grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, pound: Pound, halve: Halve };
 
 // ---------- the stage and the visit ----------
 export function installBites(H) { // H: { world, scene, camera, big, cub, toast, play, show, fade, load(file) -> scene, touch, T(), clock(), swapMode(m) }

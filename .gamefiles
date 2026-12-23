@@ -5,6 +5,7 @@ bites.js
 bites.json
 bites_data.js
 bites_models.js
+bites_more.js
 clown.js
 data.js
 day2.js
@@ -37,6 +38,7 @@ kit.json
 levels.js
 music.js
 paint.js
+plan.js
 ringflip.js
 world.js
 wreck.json
