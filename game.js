@@ -171,13 +171,19 @@ function frameCam(f, dt) { // dt < 0: no easing
 }
 function snapCam() { pivot(look); frameCam(look, -1); camLast.copy(camP); camMix = 0; camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); }
 let lookT = -9; // last time the player turned the camera by hand
-function autoCam(dt) { // swing in behind the bear while it moves; walking toward the lens leaves the view alone
-  if (st.auto === false || mode !== 'play' || ptr.size || T - lookT < 1.3) return; const ease = Math.min(1, (T - lookT - 1.3) / .9); dt *= ease; const v = Math.hypot(act.vel.x, act.vel.z); if (v < .6) return;
-  let d = Math.atan2(act.vel.x, act.vel.z) + Math.PI - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const k = Math.min(1, v / 5);
-  camYaw += Math.sin(Math.abs(d) > 2.6 ? 0 : d) * dt * (1.1 + 1.1 * k); camPit += (.2 - camPit) * Math.min(1, dt * 1.4 * k);
+// The camera stays behind the bear. Sideways on the stick turns the bear and the camera together, so its back is always in view;
+// pulling the stick back turns the bear round once and the camera swings in behind. After a look around by hand it takes over again.
+let chase = 0, turn = 0, round = null; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), way = [0, 0];
+function steer(dt) { // the stick as a direction in the world: fills way with x, z
+  way[0] = way[1] = 0; const m = Math.min(1, Math.hypot(inp.x, inp.z)); if (m < .08) { round = null; turn *= Math.exp(-dt * 12); return; }
+  const a = Math.atan2(inp.x, -inp.z), free = T - lookT < (touch ? .7 : 1.1); chase = st.auto === false ? 0 : clamp(chase + dt * (free ? -9 : 3), 0, 1);
+  if (round !== null && (Math.abs(a) < 2.1 || !chase)) round = null; if (round === null && Math.abs(a) > 2.45 && chase > .5) round = camYaw - a; // towards the lens
+  let d; if (round !== null) { d = round; const q = wrap(round - camYaw); camYaw += clamp(q * (1 - Math.exp(-dt * 6)), -6 * dt, 6 * dt) * chase; turn = 0; }
+  else { const b = Math.abs(a), k = clamp((b - .12) / 1.1, 0, 1), want = Math.sign(a) * k * k * (3 - 2 * k) * 2.7 * (.55 + .45 * m) * chase; turn += (want - turn) * (1 - Math.exp(-dt * 14)); camYaw -= turn * dt; d = camYaw - a * (1 - .62 * chase); }
+  camPit += (.2 - camPit) * Math.min(1, dt * 1.4) * chase; way[0] = -Math.sin(d) * m; way[1] = -Math.cos(d) * m;
 }
 function cam(dt) {
-  if (spin) { if (!ptr.size) camYaw += spin * dt; spin *= Math.exp(-dt * 9); if (Math.abs(spin) < .03) spin = 0; } autoCam(dt);
+  if (spin) { if (!ptr.size) camYaw += spin * dt; spin *= Math.exp(-dt * 9); if (Math.abs(spin) < .03) spin = 0; }
   if (mode === 'photo') { const h = act === big ? 1.62 : 1.05; act.root.visible = false; fol.root.visible = false; camera.position.set(act.root.position.x, act.root.position.y + h, act.root.position.z); const p = clamp(-camPit, -.6, 1.2); camera.rotation.order = 'YXZ'; camera.rotation.set(p, camYaw, 0); }
   else { if (camLast.distanceToSquared(camP) > 1e-4) { camFrom.copy(camP); camMix = 1; } /* another camera was here: glide over */ pivot(goal); { const k = 1 - Math.exp(-dt * 16); look.x += (goal.x - look.x) * k; look.z += (goal.z - look.z) * k; look.y += (goal.y - look.y) * (1 - Math.exp(-dt * 9)); } frameCam(look, dt); if (camMix > 0) { camMix = Math.max(0, camMix - dt * 2.4); camP.lerp(camFrom, camMix * camMix * (3 - 2 * camMix)); } camLast.copy(camP); camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); for (const b of [act, fol]) { const q = b.root.position, h = 1.5 * b.scale + .15, y = clamp(camP.y, q.y, q.y + h); b.root.visible = Math.hypot(camP.x - q.x, camP.y - y, camP.z - q.z) > .5 * b.scale + .2; } } // a bear that would fill the lens steps out of the picture
   const w = innerWidth < innerHeight ? 14 : 0, g = (mode === 'photo' ? fov : 52 + (calm.matches ? 0 : Math.hypot(act.vel.x, act.vel.z) * .6)) + w; if (Math.abs(camera.fov - g) > .05) { camera.fov += (g - camera.fov) * Math.min(1, dt * 8); camera.updateProjectionMatrix(); }
@@ -190,8 +196,8 @@ function bonusButton(label, f) { const b = $('bn'); b.hidden = !label; if (label
 const api = {
   target: () => mode === 'play' && step ? targetPos() : null,
   THREE, get S() { return S; }, get step() { return step; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, get fol() { return fol; }, get big() { return big; }, get cub() { return cub; }, inp, camera, camP, look, touch, T: () => T, world: () => world,
-  get yaw() { return camYaw; }, set yaw(v) { camYaw = v; }, get pitch() { return camPit; }, set pitch(v) { camPit = v; }, dragging: () => ptr.size > 0 || T - lookT < 1.1, off, st: save.set,
-  finish: () => finish(), walk: dt => walk(dt), toast, hud, place: () => place(), play: (k, a) => A.play(k, a), clamp, hhmm, marker: () => marker(), way: (p, s) => { camera.updateMatrixWorld(); mark(camera, p, s); }, fast, view, checkAim: () => checkAim(), stamp(s) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); store(true); buzz(18); },
+  get yaw() { return camYaw; }, set yaw(v) { camYaw = v; }, get pitch() { return camPit; }, set pitch(v) { camPit = v; }, dragging: () => T - lookT < 1.1, off, st: save.set,
+  steer: dt => { steer(dt); return way; }, finish: () => finish(), walk: dt => walk(dt), toast, hud, place: () => place(), play: (k, a) => A.play(k, a), clamp, hhmm, marker: () => marker(), way: (p, s) => { camera.updateMatrixWorld(); mark(camera, p, s); }, fast, view, checkAim: () => checkAim(), stamp(s) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); store(true); buzz(18); },
   swap: () => { [act, fol] = [fol, act]; }, hint: s => { if ($('th').textContent !== s) $('th').textContent = s; }, clock: () => { clockUI(); }, prompt(s) { const p = $('pr'); p.hidden = !s; if (s && p.textContent !== s) p.textContent = s; }, fade: (a, b, f) => fade(a, b, f), show,
 };
 // ---------- driving the longtail boat ----------
@@ -208,7 +214,7 @@ function drive(dt) {
   const c = Math.cos(D.yaw), s = Math.sin(D.yaw), seat = (bear, f, l) => { bear.l.set(D.x + c * f - s * l, b.position.y + .12, wz + s * f + c * l); bear.vel.set(0, 0, 0); bear.ground = true; bear.yaw = Math.PI / 2 - D.yaw; bear.root.rotation.y = bear.yaw; }; seat(big, -3.6, 0); seat(cub, 2.6, 0); place(); big.animate(dt, T); cub.animate(dt, T); big.p.armR.rotation.x = -1.1 + st_ * .3;
   S.clock = Math.max(S.clock, 870 + clamp(D.x / D.len, 0, 1) * 80);
   if (mode === 'photo') { const h = 1.7; act.root.visible = fol.root.visible = false; camera.position.set(act.root.position.x, act.root.position.y + h, act.root.position.z); camera.rotation.order = 'YXZ'; camera.rotation.set(clamp(-camPit, -.6, 1.2), camYaw, 0); }
-  else { if (!ptr.size && T - lookT > 1.1) { let d = -Math.PI / 2 - D.yaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 2.4); camPit += (.24 - camPit) * Math.min(1, dt * 1.5); } const R = 11.5, e = clamp(camPit, .05, 1), f = tmp.set(D.x + c * 1.5, 1.5, 3100 + wz + s * 1.5); goal.set(f.x + Math.sin(camYaw) * Math.cos(e) * R, f.y + Math.sin(e) * R, f.z + Math.cos(camYaw) * Math.cos(e) * R); const k = 1 - Math.exp(-dt * 7); camP.lerp(goal, k); look.lerp(f, k); camera.position.copy(camP); camera.lookAt(look); }
+  else { if (T - lookT > 1.1) { let d = -Math.PI / 2 - D.yaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 2.4); camPit += (.24 - camPit) * Math.min(1, dt * 1.5); } const R = 11.5, e = clamp(camPit, .05, 1), f = tmp.set(D.x + c * 1.5, 1.5, 3100 + wz + s * 1.5); goal.set(f.x + Math.sin(camYaw) * Math.cos(e) * R, f.y + Math.sin(e) * R, f.z + Math.cos(camYaw) * Math.cos(e) * R); const k = 1 - Math.exp(-dt * 7); camP.lerp(goal, k); look.lerp(f, k); camera.position.copy(camP); camera.lookAt(look); }
   $('pr').hidden = true; near = null; world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); clockUI();
   if (mode !== 'play') $('way').hidden = true; else { pv.set(D.x + 45, 2.6, 3100 + canalZ(D.x + 45)); camera.updateMatrixWorld(); mark(camera, pv, Math.max(0, Math.round(D.len - D.x)) + ' m'); }
   if (D.x >= D.len && mode === 'play') { toast(`Lotus flowers: ${D.got} / ${zone.lotus.length}`); finish(); }
@@ -242,7 +248,7 @@ function tick(dt) {
   walk(dt);
 }
 function walk(dt) {
-  let x = 0, z = 0; if (mode === 'play') { const s = Math.sin(camYaw), c = Math.cos(camYaw), m = Math.min(1, Math.hypot(inp.x, inp.z)); if (m > .08) { const n = Math.hypot(inp.x, inp.z); x = (inp.x * c + inp.z * s) / n * m; z = (-inp.x * s + inp.z * c) / n * m; } }
+  let x = 0, z = 0; if (mode === 'play') { steer(dt); x = way[0]; z = way[1]; }
   const push = touch ? clamp((Math.hypot(inp.x, inp.z) - .72) / .28, 0, 1) : 0; /* the last quarter of the stick goes from walk to jog */ move(act, dt, x, z, act === big ? (inp.run ? 8.8 : 3.7 + 2.7 * push) : (inp.run ? 7.6 : 3.4 + 2.2 * push), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); { const d = act.yaw - act.root.rotation.y; act.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); } bonus?.tick(dt); big.animate(dt, T); cub.animate(dt, T);
   for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(true); buzz(18); break; } }
   near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
@@ -284,6 +290,7 @@ function stickMove(e) {
   let dx = e.clientX - sx, dy = e.clientY - sy, l = Math.hypot(dx, dy); if (l > REACH * 1.3) { const k = 1 - REACH * 1.3 / l; sx += dx * k; sy += dy * k; dx -= dx * k; dy -= dy * k; l = REACH * 1.3; stick.style.transform = `translate3d(${sx - hx}px,${sy - hy}px,0)`; } // the base follows a thumb that wanders off
   const m = clamp((l - DEAD) / (REACH - DEAD), 0, 1), k = l ? m / l : 0; inp.x = dx * k; inp.z = dy * k; const n = Math.min(1, 44 / (l || 1)); nub.style.transform = `translate3d(${dx * n}px,${dy * n}px,0)`;
 }
+for (const k of ['touchend', 'touchcancel']) document.addEventListener(k, e => { if (!e.touches.length) ptr.clear(); }, { passive: true }); // a finger the app took away must not keep the camera waiting
 const letGo = () => { stickId = null; inp.x = inp.z = 0; nub.style.transform = stick.style.transform = ''; stick.classList.remove('on'); };
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId === stickId) return stickMove(e); const p = ptr.get(e.pointerId); if (!p) return;
