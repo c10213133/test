@@ -139,7 +139,7 @@ function move(b, dt, wx, wz, speed, jump) {
 }
 function follow(dt) {
   const b = fol, dx = act.l.x - b.l.x, dz = act.l.z - b.l.z, d = Math.hypot(dx, dz), gap = 1.35; b.blocked = Math.max(0, (b.blocked || 0) - dt); if (d > 15) { b.l.copy(act.l); b.l.x -= Math.sin(act.yaw); b.l.z -= Math.cos(act.yaw); return; }
-  const go = d > gap + (b.going ? 0 : .7); b.going = go; const sp = go ? clamp((d - gap) * 3.2, 1.2, 7.4) : 0; move(b, dt, go ? dx / d : 0, go ? dz / d : 0, sp, go && b.blocked > 0 && b.ground && Math.random() < .1); if (!go && b.idle > .6) b.yaw = Math.atan2(dx, dz);
+  const go = d > gap + (b.going ? 0 : .7); b.going = go; const sp = go ? clamp((d - gap) * 3.2, 1.2, inp.run ? 10 : 7.4) : 0; move(b, dt, go ? dx / d : 0, go ? dz / d : 0, sp, go && b.blocked > 0 && b.ground && Math.random() < .1); if (!go && b.idle > .6) b.yaw = Math.atan2(dx, dz);
 }
 function swap() { if (mode !== 'play') return;[act, fol] = [fol, act]; act.wave = .7; A.play('ui'); toast(act === big ? 'Big Bear: runs faster' : 'Middle Bear: jumps higher', 1500); }
 function greet() { if (mode !== 'play') return; act.wave = 1.4; A.play('growl', act === big ? 1 : 2); setTimeout(() => { fol.wave = 1.2; A.play('growl', fol === big ? 1 : 2); }, 420); }
@@ -215,7 +215,7 @@ function tick(dt) {
 }
 function walk(dt) {
   let x = 0, z = 0; if (mode === 'play') { const s = Math.sin(camYaw), c = Math.cos(camYaw), m = Math.min(1, Math.hypot(inp.x, inp.z)); if (m > .08) { const n = Math.hypot(inp.x, inp.z); x = (inp.x * c + inp.z * s) / n * m; z = (-inp.x * s + inp.z * c) / n * m; } }
-  const run = inp.run || (touch && Math.hypot(inp.x, inp.z) > .92); move(act, dt, x, z, act === big ? (run ? 7 : 3.7) : (run ? 5.8 : 3.4), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); big.animate(dt, T); cub.animate(dt, T);
+  const run = inp.run || (touch && Math.hypot(inp.x, inp.z) > .92); move(act, dt, x, z, act === big ? (inp.run ? 8.8 : run ? 6.4 : 3.7) : (inp.run ? 7.6 : run ? 5.6 : 3.4), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); big.animate(dt, T); cub.animate(dt, T);
   for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(); break; } }
   near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
   cam(dt); world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); marker(); $('clk').textContent = hhmm(S.clock);
@@ -230,12 +230,13 @@ function frame(ms) {
 }
 
 // ---------- input ----------
-const keys = {}; const upd = () => { inp.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); inp.z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); inp.run = keys.ShiftLeft || keys.ShiftRight; };
+const keys = {}; const upd = () => { inp.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); inp.z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); inp.run = !!(keys.ShiftLeft || keys.ShiftRight || sprint); };
+let sprint = false; const setRun = on => { sprint = on; $('bR').setAttribute('aria-pressed', on); upd2(); }, upd2 = () => { inp.run = !!(keys.ShiftLeft || keys.ShiftRight || sprint); };
 addEventListener('keydown', e => {
   if (e.target.matches?.('input,select')) return; if (['menu', 'end', 'load'].includes(mode)) { if (e.code === 'Escape' && !$('days').hidden) go('menu'); return; } if (/Arrow|Space/.test(e.code) && mode !== 'pause') e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; upd(); if (mode === 'bite') { bites.key(e.code, true); return; }
   if (mode === 'spa') { if (['Space', 'KeyE', 'Enter'].includes(e.code)) breathe(); return; }
   if (mode === 'talk') { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); say?.(); } return; } if (mode === 'photo') { if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); shoot(); } if (['KeyF', 'Escape'].includes(e.code)) photo(false); return; }
-  ({ Space: () => inp.jump = true, KeyE: interact, KeyQ: swap, KeyF: () => photo(true), KeyB: greet, Escape: () => mode === 'pause' ? resume() : pause(), KeyP: () => mode === 'pause' ? resume() : pause() })[e.code]?.();
+  ({ Space: () => inp.jump = true, KeyE: interact, KeyQ: swap, KeyF: () => photo(true), KeyB: greet, KeyR: () => setRun(!sprint), Escape: () => mode === 'pause' ? resume() : pause(), KeyP: () => mode === 'pause' ? resume() : pause() })[e.code]?.();
 }); addEventListener('keyup', e => { delete keys[e.code]; upd(); if (mode === 'bite') bites.key(e.code, false); }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; upd(); if (mode === 'play' && S) pause(); });
 document.addEventListener('visibilitychange', () => A.suspend(document.hidden));
 const ptr = new Map(); let stickId = null, pinch = 0; const stick = $('stick'), nub = stick.firstElementChild;
@@ -245,7 +246,7 @@ canvas.addEventListener('pointermove', e => { if (e.pointerId === stickId) retur
 const up = e => { if (e.pointerId === stickId) { stickId = null; inp.x = inp.z = 0; nub.style.transform = ''; } ptr.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 const zoom = d => { if (mode === 'photo') zm = clamp(zm * (1 + d * .16), .35, 1.9); else camD = clamp(camD + d, 2.4, 8); }; canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.sign(e.deltaY) * .4); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const on = (i, f) => $(i).addEventListener('click', () => { A.initAudio(); A.play('ui'); f(); $(i).blur(); });
-on('pr', interact); on('bQ', swap); on('bF', () => photo(true)); on('bB', greet); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); inp.jump = true; }); on('spa', breathe); on('pX', () => photo(false)); on('pS', shoot);
+on('pr', interact); on('bR', () => setRun(!sprint)); on('bQ', swap); on('bF', () => photo(true)); on('bB', greet); $('bJ').addEventListener('pointerdown', e => { e.preventDefault(); inp.jump = true; }); on('spa', breathe); on('pX', () => photo(false)); on('pS', shoot);
 
 // ---------- screens ----------
 function pause() { if (!['play', 'photo'].includes(mode)) return; photo(false); mode = 'pause'; back = 'play'; $('pT').textContent = 'Paused'; $('pN').hidden = $('pM').hidden = $('pJ').hidden = false; $('pR').textContent = 'Resume'; show('hud', 'pause'); $('pR').focus(); }
