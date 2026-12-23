@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 // Clownfish Guard: small fish, big temper. They shake, mark a lane on the sand, then dart along it. Roll or swim out of the lane.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const NEED = 10, HOME = V(), WAVES = [ // [fish, shake time, dart speed]
+const NEED = 5, HOME = V(), WAVES = [ // [fish, shake time, dart speed]
   [1, 1.35, 8.5], [1, 1.2, 9.5], [1, 1.1, 10.5], [2, 1.25, 10], [2, 1.15, 11], [2, 1.05, 12], [3, 1.15, 12]];
 let ui = null;
 function makeUI() {

@@ -46,6 +46,7 @@ export class Bear {
       im.computeBoundingSphere(); im.boundingSphere.radius += len * 2; o.renderOrder = -2; im.renderOrder = -1; im.receiveShadow = true; o.add(im); this.furs.push(im); // skin, then the coat from the tips inward, then the rest of the scene
     }
     this.bag = body.getObjectByName(pre + '_bag'); this.mask = body.getObjectByName(pre + '_mask'); this.strap = body.getObjectByName(pre + '_strap'); this.hat = body.getObjectByName(pre + '_hat'); this.maskUp = this.mask.position.clone(); this.gear({});
+    if (pre === 'A') { let blue = null; this.root.traverse(o => { if (o.isMesh && o.material.name === 'eye') { if (!blue) { blue = o.material.clone(); blue.color.set('#3d9df0'); blue.emissive.set('#10508f'); blue.emissiveIntensity = .55; blue.onBeforeCompile = o.material.onBeforeCompile; blue.customProgramCacheKey = o.material.customProgramCacheKey; } o.material = blue; } }); } // Big Bear has blue eyes
     this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };
     this.pos = this.root.position; this.vel = new THREE.Vector3(); this.yaw = 0; this.ph = 0; this.ground = true; this.idle = 0; this.wave = 0; this.eat = 0; this.land = 0;
   }

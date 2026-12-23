@@ -19,7 +19,7 @@ export const LEVEL = {
     { id: 'stop3', zone: 'rich', task: 'One last safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true, quiet: ['Back on deck', 'Hot tea, dry towels and one very full log book.'] },
   ],
   caps: { eden: ['West of Eden', 'Day 6, 11:30 AM'], numchai: ['Numchai Bay', 'Day 6, 6:45 PM, night dive'], bon: ['Koh Bon', 'Day 7, 11:00 AM'], rich: ['Richelieu Rock', 'Day 8, 2:00 PM'] },
-  chapters: [[0, 'Dive deck', '07:30', 'Gear up and jump in'], [3, 'West of Eden', '11:30', 'Turtle and clownfish'], [5, 'Clownfish Guard', '11:30', 'Dodge ten nips from a tiny, furious fish'], [7, 'Numchai Bay by night', '18:45', 'Octopus and glowing water'], [9, 'Koh Bon', '11:00', 'Manta rays'], [11, 'Richelieu Rock', '14:00', 'Soft corals, seahorse, whale shark']],
+  chapters: [[0, 'Dive deck', '07:30', 'Gear up and jump in'], [3, 'West of Eden', '11:30', 'Turtle and clownfish'], [5, 'Clownfish Guard', '11:30', 'Dodge five nips from a tiny, furious fish'], [7, 'Numchai Bay by night', '18:45', 'Octopus and glowing water'], [9, 'Koh Bon', '11:00', 'Manta rays'], [11, 'Richelieu Rock', '14:00', 'Soft corals, seahorse, whale shark']],
 };
 export const TALK = { guide: ['Dive guide', ['Good morning, bears! Stay close to your buddy and watch your air.', 'Look, but never touch. Come up slowly, and stop at 5 metres before the surface.']] };
 export const FOOD = { gmask: ['masks', 'Both bears put on their masks. Middle Bear: "Everything looks pinker already."'], gtank: ['tanks', 'Both bears strap on their tanks. Big Bear: "Heavy up here. Light down there."'], gfins: ['fins', 'Both bears step into their fins. Middle Bear: "Flap, flap, flap."'] };
