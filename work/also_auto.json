@@ -1,0 +1,51 @@
+{
+ "also2": [
+  [
+   "Raga",
+   "Jan 4",
+   "Double cabin full (Dec 4)"
+  ],
+  [
+   "Lapat",
+   "Jan 3",
+   "Double cabin full (Dec 11)"
+  ]
+ ],
+ "also3": [
+  [
+   "Manta Queen 2",
+   "Jan 12",
+   "Double cabin full (Dec 9)"
+  ],
+  [
+   "Pawara",
+   "Jan 9",
+   "Double cabin full (Dec 9)"
+  ],
+  [
+   "Camic",
+   "Jan 10",
+   "Double cabin full (Dec 14)"
+  ],
+  [
+   "Manta Queen 7",
+   "Jan 9",
+   "Double cabin full (Dec 16)"
+  ],
+  [
+   "Deep Andaman Queen",
+   "Jan 11",
+   "Double cabin full (Dec 21)"
+  ]
+ ],
+ "_drop": {
+  "also2": [
+   "Manta Queen 2",
+   "Krishna 2",
+   "Pawara"
+  ],
+  "also3": [
+   "Raga"
+  ]
+ }
+}

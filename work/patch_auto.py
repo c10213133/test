@@ -1,6 +1,6 @@
 # applies /tmp/updates.json : {"flights":{"FROM|TO|DATE|DEP":price}, "cabins":{"tab|name":[price,status]}, "remove":["tab|name"]}
 import json,os,data
-U=json.load(open('/tmp/updates.json')) if os.path.exists('/tmp/updates.json') else {}
+U=json.load(open('/home/claude/build/updates.json')) if os.path.exists('/home/claude/build/updates.json') else {}
 F=U.get('flights',{}); C=U.get('cabins',{}); R=set(U.get('remove',[]))
 def fix(t):
     dep=[w for w in t[5].split(' ') if '→' in w][0].split('→')[0]

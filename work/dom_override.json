@@ -1,0 +1,126 @@
+{
+ "dec|Bavaria|0": {
+  "date": "2026-12-19",
+  "label": "Thai AirAsia 12:00→13:35"
+ },
+ "ny|Manta Queen 2|1": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 19:40→21:10"
+ },
+ "ny|Lapat|1": {
+  "date": "2027-01-07",
+  "label": "Thai VietJet 19:40→21:10"
+ },
+ "ny|Krishna 2|1": {
+  "date": "2027-01-08",
+  "label": "Thai VietJet 19:35→21:05"
+ },
+ "ny|Bunmee 4|1": {
+  "date": "2027-01-08",
+  "label": "Thai VietJet 19:35→21:05"
+ },
+ "ny|Manta Queen 2|0": {
+  "date": "2027-01-05",
+  "label": "Thai AirAsia 07:45→09:30"
+ },
+ "ny|Lapat|0": {
+  "date": "2027-01-02",
+  "label": "Thai VietJet 19:20→20:50"
+ },
+ "ny|Krishna 2|0": {
+  "date": "2027-01-04",
+  "label": "Thai AirAsia 14:35→15:55"
+ },
+ "ny|Bunmee 4|0": {
+  "date": "2027-01-03",
+  "label": "Thai VietJet 13:15→14:50"
+ },
+ "jan|Camic|0": {
+  "date": "2027-01-10",
+  "label": "Thai VietJet 06:50→08:25"
+ },
+ "jan|Deep Andaman Queen|0": {
+  "date": "2027-01-11",
+  "label": "Thai VietJet 13:15→14:50"
+ },
+ "xmas|Bunmee 4|0": {
+  "date": "2026-12-29",
+  "label": "Thai VietJet 13:15→14:50"
+ },
+ "jan|Manta Queen 7|0": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 06:50→08:25"
+ },
+ "jan|Sawasdee Fasai|0": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 10:20→11:50"
+ },
+ "jan|Bunmee 4|0": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 13:15→14:50"
+ },
+ "jan|Raga|0": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 10:20→11:50"
+ },
+ "dec|Bavaria|1": {
+  "date": "2026-12-23",
+  "label": "Thai VietJet 20:00→21:30"
+ },
+ "jan|Manta Queen 7|1": {
+  "date": "2027-01-14",
+  "label": "Thai VietJet 19:40→21:10"
+ },
+ "jan|Camic|1": {
+  "date": "2027-01-15",
+  "label": "Thai VietJet 19:35→21:05"
+ },
+ "jan|Sawasdee Fasai|1": {
+  "date": "2027-01-14",
+  "label": "Thai AirAsia 16:25→18:10"
+ },
+ "jan|Bunmee 4|1": {
+  "date": "2027-01-14",
+  "label": "Thai AirAsia 16:25→18:10"
+ },
+ "jan|Deep Andaman Queen|1": {
+  "date": "2027-01-16",
+  "label": "Thai AirAsia 16:25→18:10"
+ },
+ "jan|Raga|1": {
+  "date": "2027-01-14",
+  "label": "Thai AirAsia 16:25→18:10"
+ },
+ "ny|Raga|0": {
+  "date": "2027-01-04",
+  "label": "Thai VietJet 10:20→11:50"
+ },
+ "ny|Raga|1": {
+  "date": "2027-01-09",
+  "label": "Thai AirAsia 14:05→15:45"
+ },
+ "jan|Manta Queen 2|0": {
+  "date": "2027-01-12",
+  "label": "Thai VietJet 06:50→08:25"
+ },
+ "jan|Manta Queen 2|1": {
+  "date": "2027-01-16",
+  "label": "Thai VietJet 17:30→19:00"
+ },
+ "ny|Pawara|0": {
+  "date": "2027-01-04",
+  "label": "Thai VietJet 10:20→11:50"
+ },
+ "ny|Pawara|1": {
+  "date": "2027-01-09",
+  "label": "Thai AirAsia 14:05→15:45"
+ },
+ "jan|Pawara|0": {
+  "date": "2027-01-09",
+  "label": "Thai VietJet 10:20→11:50"
+ },
+ "jan|Pawara|1": {
+  "date": "2027-01-14",
+  "label": "Thai VietJet 19:40→21:10"
+ }
+}

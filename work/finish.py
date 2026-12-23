@@ -23,6 +23,28 @@ body=body.replace('<h1>Richelieu','<p class="eyebrow tagline">小班要去～ �
 body=re.sub(r'checked Nov (9–)?10, 2026\.','rechecked '+UPD+' (Taipei).',body)
 import sys;sys.path.insert(0,'/home/claude/work');import rtny;body=rtny.insert(body)
 body=body.replace('</body>',open('/home/claude/work/lightbox.html').read()+'</body>',1)
+# cute interactive addon (11-26) + phone tidy; insert before the LAST </body> (the addon's own comment mentions </body>)
+def _addon(page):
+    """cute-addon with ROUTE generated from scrapers/routes.py (work/routes.json + routes_manual.json), keyed by section id."""
+    import json as J, os as O
+    a = open('/home/claude/work/cute-addon.html').read()
+    R = {}
+    for f in ('routes.json', 'routes_manual.json'):
+        p = '/home/claude/work/' + f
+        if O.path.exists(p): R.update(J.load(open(p)))
+    P = {'2': 'ny', '3': 'jan', '4': 'dec', '1': 'xmas'}
+    old = re.search(r'var ROUTE=(\{.*?\});', a, re.S)
+    route = dict(re.findall(r"(\w+):(\[[^\]]*\])", old.group(1))) if old else {}
+    route = {k: J.loads(v.replace("'", '"')) for k, v in route.items()}
+    for pm in re.finditer(r'<div class="panel" data-p="(\d)"', page):
+        nxt = page.find('<div class="panel" data-p="', pm.end()); seg = page[pm.end(): nxt if nxt > 0 else len(page)]
+        for sid, name in re.findall(r'<section class="opt [^"]*" id="(\w+)">\s*<div class="head"><h3>([^<]+?) <', seg):
+            k = f"{P.get(pm.group(1))}|{name.strip()}"
+            if k in R: route[sid] = R[k]
+    if old: a = a[:old.start(1)] + J.dumps(route, ensure_ascii=False) + a[old.end(1):]
+    return a
+_i=body.rfind('</body>'); body=body[:_i]+_addon(body)+body[_i:]
+_i=body.rfind('</body>'); body=body[:_i]+open('/home/claude/work/cute-addon-mobile.html').read()+body[_i:]
 open('/home/claude/thailand-liveaboard-plan.html','w').write(head+body)
 s=head+body
 s=re.sub(r'\s*<img class="hero"[^>]*>','',s,count=1)
@@ -31,3 +53,5 @@ s=re.sub(r'<div class="gallery">.*?</div></div>',lambda m:'    <p class="label">
 s=s.replace('</style>','  .cabin-link{display:block;margin:0 0 16px;padding:12px 14px;border:1px dashed currentColor;border-radius:12px;font-weight:600;font-size:14px;text-decoration:none}\n</style>',1)
 if not s.lstrip().upper().startswith('<!DOCTYPE'): s='<!DOCTYPE html>\n'+s
 open('/home/claude/artifact/index.html','w').write(s)
+
+import only_tabs; only_tabs.run(['/home/claude/thailand-liveaboard-plan.html','/home/claude/artifact/index.html'])

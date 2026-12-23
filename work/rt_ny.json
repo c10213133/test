@@ -1,6 +1,54 @@
 {
-"checked": "Nov 20, 2026 02:04",
+"checked": "Dec 23, 2026 12:08",
 "rows": [
+{
+"k": "TPE|2026-12-31|2027-01-10|長榮航空|09:45",
+"adj": 0,
+"air": "EVA Air",
+"from": "Taipei",
+"out": "Dec 31 09:45 → 12:50",
+"ret": "Jan 10 02:15 → 06:50 (red-eye) · used in boat totals above",
+"price": 14500,
+"bags": true,
+"ok": true,
+"cur": true
+},
+{
+"k": "TPE|2026-12-31|2027-01-10|中華航空|10:05",
+"adj": 0,
+"air": "China Airlines",
+"from": "Taipei",
+"out": "Dec 31 10:05 → 13:05",
+"ret": "Jan 10 02:35 → 07:15 (red-eye)",
+"price": 16079,
+"bags": true,
+"ok": true,
+"cur": false
+},
+{
+"k": "TPE|2026-12-30|2027-01-10|中華航空|22:30",
+"adj": 0,
+"air": "China Airlines",
+"from": "Taipei",
+"out": "Dec 30 22:30 → Dec 31 01:35",
+"ret": "Jan 10 02:35 → 07:15 (red-eye)",
+"price": 19739,
+"bags": true,
+"ok": true,
+"cur": false
+},
+{
+"k": "TPE|2026-12-30|2027-01-10|長榮航空|20:45",
+"adj": 0,
+"air": "EVA Air",
+"from": "Taipei",
+"out": "Dec 30 20:45 → 23:40",
+"ret": "Jan 10 02:15 → 06:50 (red-eye)",
+"price": 21944,
+"bags": true,
+"ok": true,
+"cur": false
+},
 {
 "k": "TPE|2026-12-30|2027-01-10|泰越捷航空|19:50",
 "adj": 283,
@@ -8,42 +56,10 @@
 "from": "Taipei",
 "out": "Dec 30 19:50 → 22:50",
 "ret": "Jan 10 09:05 → 13:45",
-"price": 11323,
+"price": 11387,
 "bags": false,
-"cur": false
-},
-{
-"k": "TPE|2026-12-30|2027-01-11|泰越捷航空|19:50",
-"air": "Thai VietJet",
-"from": "Taipei",
-"out": "Dec 30 19:50 → 22:50",
-"ret": "Jan 11 01:50 → 06:30 (red-eye)",
-"price": 10748,
-"bags": false,
-"cur": false
-},
-{
-"k": "TPE|2026-12-31|2027-01-11|長榮航空|09:45",
-"air": "EVA Air",
-"from": "Taipei",
-"out": "Dec 31 09:45 → 12:50",
-"ret": "Jan 11 02:15 → 06:50 (red-eye)",
-"price": 14497,
-"bags": true,
-"best": true,
-"ok": true,
-"cur": false
-},
-{
-"k": "TPE|2026-12-31|2027-01-11|中華航空|10:05",
-"air": "China Airlines",
-"from": "Taipei",
-"out": "Dec 31 10:05 → 13:05",
-"ret": "Jan 11 02:35 → 07:15 (red-eye) · used in boat totals above",
-"price": 13969,
-"bags": true,
-"ok": true,
-"cur": true
+"cur": false,
+"ok": false
 },
 {
 "k": "KHH|2026-12-30|2027-01-10|THAI|17:15",
@@ -51,19 +67,10 @@
 "from": "Kaohsiung",
 "out": "Dec 30 17:15 → 19:45",
 "ret": "Jan 10 11:55 → 16:15",
-"price": 15680,
+"price": 15105,
 "bags": true,
-"cur": false
-},
-{
-"k": "TPE|2026-12-30|2027-01-11|中華航空|22:30",
-"air": "China Airlines",
-"from": "Taipei",
-"out": "Dec 30 22:30 → Dec 31 01:35",
-"ret": "Jan 11 02:35 → 07:15 (red-eye)",
-"price": 14604,
-"bags": true,
-"cur": false
+"cur": false,
+"ok": false
 },
 {
 "k": "TPE|2026-12-31|2027-01-10|星宇航空|09:50",
@@ -71,19 +78,10 @@
 "from": "Taipei",
 "out": "Dec 31 09:50 → 12:55",
 "ret": "Jan 10 17:40 → 22:30",
-"price": 20872,
+"price": 22029,
 "bags": true,
-"cur": false
-},
-{
-"k": "TPE|2026-12-30|2027-01-11|長榮航空|20:45",
-"air": "EVA Air",
-"from": "Taipei",
-"out": "Dec 30 20:45 → 23:40",
-"ret": "red-eye home (from-price)",
-"price": 22548,
-"bags": true,
-"cur": false
+"cur": false,
+"ok": false
 },
 {
 "k": "TPE-DMK|2026-12-30|2027-01-10|泰國亞洲航空|18:40",
@@ -91,9 +89,10 @@
 "from": "Taipei ⇄ Don Mueang (DMK)",
 "out": "Dec 30 18:40 → 21:30",
 "ret": "Jan 10 07:45 → 12:25",
-"price": 11464,
+"price": 14049,
 "bags": false,
-"cur": false
+"cur": false,
+"ok": false
 },
 {
 "k": "KHH-DMK|2026-12-30|2027-01-10|泰國獅航|19:05",
@@ -101,9 +100,10 @@
 "from": "Kaohsiung ⇄ Don Mueang (DMK)",
 "out": "Dec 30 19:05 → 21:30",
 "ret": "Jan 10 05:40 → 10:10",
-"price": 11059,
+"price": 10055,
 "bags": false,
-"cur": false
+"cur": false,
+"ok": false
 },
 {
 "k": "KHH-DMK|2026-12-30|2027-01-10|泰國亞洲航空|18:00",
@@ -111,9 +111,10 @@
 "from": "Kaohsiung ⇄ Don Mueang (DMK)",
 "out": "Dec 30 18:00 → 20:35",
 "ret": "Jan 10 02:35 → 07:00 (red-eye)",
-"price": 13028,
+"price": 11228,
 "bags": false,
-"cur": false
+"cur": false,
+"ok": false
 }
 ]
 }

@@ -1,6 +1,6 @@
 import re,sys
-sys.path.insert(0,'/tmp'); from data import INTL,BOATS
-BUILT={'krishna-2':'2024 (new)','raga':'2018 · renovated 2024','bavaria':'2016','lapat':'2012 · renovated 2024','manta-queen-7':'2010 · renovated 2026','deep-andaman-queen':'2008 · renovated 2019','camic':'2005 · renovated 2024','sawasdee-fasai':'2004 · renovated 2016','dolphin-queen':'1999 · renovated 2008','bunmee-4':'1996 · renovated 2023','manta-queen-2':'1993 · renovated 2026','pawara':'renovated 2016','manta-queen-8':'renovated 2017'}
+sys.path.insert(0,'/home/claude/build'); from data import INTL,BOATS
+BUILT={'krishna-2':'2024 (new)','raga':'2024 (new)','bavaria':'2016','lapat':'2012 · renovated 2024','manta-queen-7':'2010 · renovated 2026','deep-andaman-queen':'2008 · renovated 2019','camic':'2005 · renovated 2024','sawasdee-fasai':'2004 · renovated 2016','dolphin-queen':'1999 · renovated 2008','bunmee-4':'1996 · renovated 2023','manta-queen-2':'1993 · renovated 2026','pawara':'renovated 2016','manta-queen-8':'renovated 2017'}
 def f(n): return f"{n:,}" if isinstance(n,int) else n
 def gf(a,b,d): return f"https://www.google.com/travel/flights?q=Flights%20from%20{a}%20to%20{b}%20on%20{d}%20one%20way&amp;curr=TWD&amp;hl=zh-TW&amp;gl=TW"
 def frow(t):
@@ -9,7 +9,7 @@ def frow(t):
 def img(url,alt): return f'    <figure class="cabin"><img src="{url}?tr=w-720,h-480,q-70,fo-auto" alt="{alt}" loading="lazy"><figcaption>{alt} · photo: liveaboard.com</figcaption></figure>'
 COLS=['a1','a2','a3']
 import json
-GAL=json.load(open('/tmp/gallery.json'))
+GAL=json.load(open('/home/claude/build/gallery.json'))
 def gal(slug):
     items=GAL.get(slug,[])
     if not items: return ''
@@ -26,7 +26,7 @@ def build(key,intl_key=None):
     words={1:'One option',2:'Two options',3:'Three options',4:'Four options',5:'Five options',6:'Six options',7:'Seven options',8:'Eight options'}
     sub='tap a name for details'+(' · swipe 👉' if n>3 else '')
     th=''.join(f'<th class="{COLS[i%3]}"><a href="#{b["id"]}"><b>{b["name"]}</b></a><span class="t">{b["tag"]}</span></th>' for i,b in enumerate(boats))
-    rows=[('Boat / person',lambda b:f'<b>{f(b["btot"])}</b>'),('Dates',lambda b:b['boat']),('Cabin',lambda b:b['cabinname']),('Days / dives',lambda b:b['days']),('Rating',lambda b:b['rating']),('Built',lambda b:BUILT.get(b['slug'],'—').replace(' · ','<br>')),('Bangkok',lambda b:b['bkk']),('Bangkok hours',lambda b:b['hours']),('Richelieu Rock',lambda b:b['rich']),('Night dives',lambda b:b['night']),('Nitrox',lambda b:b['nitrox']),('Last dive → flight',lambda b:b['last'])]
+    rows=[('Boat / person',lambda b:f'<b>{f(b["boatcost"][0][1])}</b>'),('Dates',lambda b:b['boat']),('Cabin',lambda b:b['cabinname']),('Days / dives',lambda b:b['days']),('Rating',lambda b:b['rating']),('Built',lambda b:BUILT.get(b['slug'],'—').replace(' · ','<br>')),('Bangkok',lambda b:b['bkk']),('Bangkok hours',lambda b:b['hours']),('Richelieu Rock',lambda b:b['rich']),('Night dives',lambda b:b['night']),('Nitrox',lambda b:b['nitrox']),('Last dive → flight',lambda b:b['last'])]
     tr='\n'.join(f'      <tr><td>{k}</td>'+''.join(f'<td>{fn(b)}</td>' for b in boats)+'</tr>' for k,fn in rows)
     wide=' cmpw' if n>3 else ''
     out=[f'\n  <h2>{words[n]} <span class="sub">{sub}</span></h2>\n  <div class="cmp{wide}"><div class="cmpin"><table>\n    <thead><tr><th></th>{th}</tr></thead>\n    <tbody>\n{tr}\n    </tbody>\n  </table></div></div>\n']

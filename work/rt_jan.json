@@ -1,5 +1,5 @@
 {
-"checked": "Nov 20, 2026 02:04",
+"checked": "Dec 23, 2026 12:08",
 "rows": [
 {
 "k": "J|TPE|2027-01-08|2027-01-18|泰越捷航空|19:50",
@@ -19,7 +19,7 @@
 "from": "Taipei",
 "out": "Jan 8 22:30 → Jan 9 01:35",
 "ret": "Jan 18 02:35 → 07:15 (red-eye) · used in boat totals above",
-"price": 9935,
+"price": 12614,
 "bags": true,
 "cur": true,
 "ok": true
@@ -31,7 +31,7 @@
 "from": "Taipei",
 "out": "Jan 8 20:45 → 23:40",
 "ret": "Jan 18 02:15 → 06:50 (red-eye)",
-"price": 10332,
+"price": 10423,
 "bags": true,
 "cur": false
 }

@@ -21,3 +21,697 @@ Nov20 02:00: dec Bavaria out switched to VJ Dec19 06:50 (2315; AA 07:45 rose to 
 Nov20 15:30 (manual, computer offline mid-run): domestic refreshed via browser; Bavaria out back to AA Dec19 07:45 (1958); jan return now VJ Jan16 21:05 (1460; AA 14:30 rose to 2484). Intl RT NOT refreshed (still 02:00). Boat availability checked via WebFetch of liveaboard.com/diving/thailand/<slug> (trip-level only). Page has an extra yellow note div inserted after .upd (added by hand post-finish; remove/replace on next full run — finish.py does not add it).
 OFFLINE FALLBACK: if built-in browser tools are unavailable, WebFetch boat pages for availability, rebuild with a note stating which data is stale, publish, report.
 DUPLICATE: two 20:00 Nov 20 tasks exist. trig_01EtDLTYsZpK2WXCX4xsYYeH (old, skip-if-offline) could not be deleted (permission denied). When it fires, do NOTHING and do NOT schedule a follow-up; only trig_01TFMEXEhAcRfRCpTbEGw3sR (new, with OFFLINE FALLBACK) continues the chain.
+[Nov 20 16:59 server cron] new FULL ny|Raga; dec Bavaria 去程 -> Thai VietJet 06:50→08:25 (2615); stale: 國際線
+[Nov 20 17:04 server cron] no changes
+[Nov 20 17:10] xmas EVA click-verified same-airline RT 18,390 (adj 427); xmas intl now EVA Dec24 20:45/Jan4 02:15.
+[Nov 20 17:06 server cron] no changes
+[Nov 20 17:06 server cron] dec Bavaria 去程 -> Thai AirAsia 07:45→09:30 (1959); ny Manta Queen 2 回程 -> Thai VietJet 21:05→22:35 (1836); ny Lapat 回程 -> Thai VietJet 21:05→22:35 (1836); ny Krishna 2 回程 -> Thai VietJet 21:05→22:35 (1836); ny Bunmee 4 回程 -> Thai VietJet 21:05→22:35 (1836)
+[Nov 20 20:00 server cron] ny Manta Queen 2 去程 -> Thai VietJet 19:20→20:50 (1835); ny Lapat 去程 -> Thai VietJet 19:20→20:50 (1835); ny Krishna 2 去程 -> Thai VietJet 19:20→20:50 (1835); ny Bunmee 4 去程 -> Thai VietJet 19:20→20:50 (1835)
+[Nov 21 02:00 server cron] new FULL ny|Manta Queen 2, jan|Manta Queen 2
+[Nov 21 08:00 server cron] ny Lapat 回程 -> Thai AirAsia 07:30→08:55 (1559); ny Krishna 2 回程 -> Thai AirAsia 07:30→08:55 (1559); ny Bunmee 4 回程 -> Thai AirAsia 07:30→08:55 (1559); jan Camic 去程 -> Thai VietJet 06:50→08:25 (1648); jan Deep Andaman Queen 去程 -> Thai VietJet 18:45→20:25 (1461)
+[Nov 21 14:00 server cron] ny Lapat 回程 -> Thai AirAsia 22:20→23:45 (1554); ny Krishna 2 回程 -> Thai AirAsia 22:20→23:45 (1554); ny Bunmee 4 回程 -> Thai AirAsia 22:20→23:45 (1554); jan Deep Andaman Queen 去程 -> Thai VietJet 22:20→23:55 (1456)
+[Nov 21 20:00 server cron] dec Bavaria 去程 -> Thai VietJet 06:50→08:25 (2614); xmas Bunmee 4 去程 -> Thai VietJet 21:00→22:35 (2313)
+[Nov 22 02:00 server cron] no changes
+[Nov 22 08:00 server cron] no changes
+[Nov 22 14:00 server cron] no changes
+[Nov 22 20:00 server cron] ny Lapat 回程 -> Thai VietJet 21:05→22:35 (1835); ny Krishna 2 回程 -> Thai VietJet 21:05→22:35 (1835); ny Bunmee 4 回程 -> Thai VietJet 21:05→22:35 (1835)
+[Nov 23 02:00 server cron] xmas Bunmee 4 去程 -> Thai VietJet 22:20→23:55 (2313)
+[Nov 23 08:00 server cron] no changes
+[Nov 23 14:00 server cron] dec Bavaria 去程 -> Thai AirAsia 07:45→09:30 (2057); jan Manta Queen 7 去程 -> Thai VietJet 06:50→08:25 (1456); jan Sawasdee Fasai 去程 -> Thai VietJet 06:50→08:25 (1456); jan Bunmee 4 去程 -> Thai VietJet 06:50→08:25 (1456); jan Raga 去程 -> Thai VietJet 06:50→08:25 (1456)
+[Nov 23 20:00 server cron] no changes
+[Nov 24 02:00 server cron] dec Bavaria 去程 -> Thai VietJet 06:50→08:25 (2599)
+[Nov 24 08:00 server cron] no changes
+[Nov 24 14:00 server cron] no changes
+[Nov 24 14:45 server cron] ny Lapat 去程 -> Thai VietJet 19:20→20:50 (3233); ny Krishna 2 去程 -> Thai VietJet 06:50→08:25 (2309); ny Bunmee 4 去程 -> Thai VietJet 06:50→08:25 (2610); jan Deep Andaman Queen 去程 -> Thai VietJet 06:50→08:25 (1459); xmas Bunmee 4 去程 -> Thai VietJet 06:50→08:25 (3544)
+[Nov 24] RULE (user): domestic outbound flies on boarding day, landing 4h (Khao Lak/Thap Lamu) / 3h (Phuket pickup) / 2h (airport) before boarding; if impossible the evening before, never Dec 31 (no NYE in Phuket). Implemented in scrapers/select_dom.py + work/patch_sel.py.
+[Nov 24 20:00 server cron] no changes
+[Nov 25 02:00 server cron] no changes
+[Nov 25 07:24 server cron] dec Bavaria 去程 -> Thai AirAsia 12:00→13:35 (3108); dec Bavaria 回程 -> Thai VietJet 19:35→21:05 (1647); ny Lapat 去程 -> Thai AirAsia 20:10→21:50 (3432); ny Lapat 回程 -> Thai VietJet 19:40→21:10 (2313); ny Krishna 2 去程 -> Thai AirAsia 14:35→15:55 (3521); ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2313); ny Bunmee 4 去程 -> Thai Airways 13:55→15:25 (7059); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2313); jan Manta Queen 7 去程 -> Bangkok Airways 08:00→09:35 (3596); jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1835); jan Camic 去程 -> Bangkok Airways 08:00→09:35 (4956); jan Camic 回程 -> Thai VietJet 19:35→21:05 (1647); jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (2619); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1835); jan Bunmee 4 去程 -> Thai Airways 13:55→15:25 (5519); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1835); jan Deep Andaman Queen 去程 -> Thai VietJet 13:15→14:50 (2313); jan Deep Andaman Queen 回程 -> Thai VietJet 17:30→19:00 (1835); jan Raga 去程 -> Thai Airways 11:30→13:00 (5519); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1835); xmas Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (5421)
+[Nov 25 07:35 server cron] ny Lapat 去程 -> Thai VietJet 19:20→20:50 (3238); ny Krishna 2 去程 -> Thai VietJet 13:15→14:50 (3238); ny Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (3550); jan Manta Queen 7 去程 -> Thai VietJet 06:50→08:25 (1647); jan Camic 去程 -> Thai VietJet 06:50→08:25 (1461); jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2313); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2313); jan Raga 去程 -> Thai VietJet 09:40→11:15 (2074)
+[Nov 25] RULES (user): outbound = boarding day, land within 2h of the LATEST safe flight (buffer 4h Khao Lak/Thap Lamu, 3h Phuket pickup, 2h airport), cheapest of those; evening before only if impossible, never Dec 31. Return = earliest feasible day after the boat (last dive +24h, off +3h), cheapest that day. Domestic departures only 06:00-21:00 (no night/red-eye). Intl red-eye unchanged pending user answer.
+[Nov 25 08:00 server cron] no changes
+[Nov 25 14:00 server cron] no changes
+[Nov 25 15:01 server cron] ny Manta Queen 2 去程 -> Thai AirAsia 07:45→09:30 (1638); ny Manta Queen 2 回程 -> Thai VietJet 19:40→21:10 (2311); ny Raga 去程 -> Thai VietJet 10:20→11:50 (3235); ny Raga 回程 -> Thai VietJet 19:40→21:10 (2311); jan Manta Queen 2 去程 -> Thai VietJet 06:50→08:25 (1334); jan Manta Queen 2 回程 -> Thai VietJet 17:30→19:00 (1833)
+[Nov 25 15:21 server cron] no changes
+[Nov 25] Reopened boats auto re-added (ny MQ2, ny Raga, jan MQ2); <2 spaces counts as FULL. Bunmee 4 now tracks ensuite 'Marina Double Cabin' (fallback 'Marina Double/Twin Cabin') via cabl.json + work/patch_cabin.py; Horizon = shared bathroom.
+[Nov 25 19:25 server cron] no changes
+[Nov 25] User: removed Manta Queen 2 from New Year tab permanently (dropped from scrapers/cabl.json, in remove list; Jan tab keeps it).
+[Nov 25 20:00 server cron] no changes
+[Nov 26 02:00 server cron] no changes
+[Nov 26 08:00 server cron] dec Bavaria 回程 -> Thai VietJet 20:00→21:30 (1654); jan Manta Queen 7 回程 -> Thai AirAsia 14:30→16:10 (1646); jan Sawasdee Fasai 回程 -> Thai AirAsia 14:30→16:10 (1646); jan Bunmee 4 回程 -> Thai AirAsia 14:30→16:10 (1646); jan Raga 回程 -> Thai AirAsia 14:30→16:10 (1646)
+[Nov 26] User: cron now every 20 minutes (*/20, Taipei). A run takes ~13 min; run.py lock skips overlapping runs.
+[Nov 26] Correction: cron runs once an hour at minute 20 (20 * * * *, Taipei).
+[Nov 26] User changes: page keeps only New Year + January tabs (work/keep_tabs.json, work/only_tabs.py called from finish.py; scrapers skip other tabs). NY intl now returns Jan 10 red-eye (rt_ny.json Jan 10 rows verified: EVA 14,493 / CI 14,560 / CI Dec30 16,492 / EVA Dec30 22,544; Jan 11 rows dropped; patch_ny derives dates from the cur row). Park fee removed from all boats; "Boat / person" row shows cabin price only (gen.py); night dives = dives starting >=17:00 per sample itinerary (patch_cabin.py NIGHT).
+[Nov 26 11:11 server cron] no changes
+[Nov 26 12:00] cute-addon integrated: work/cute-addon.html is inserted before </body> right after lightbox.html in finish.py. Keep <p class="eyebrow tagline"> in the HTML (addon hides it via CSS and reads its text; run.py tagline check needs it). Addon has hand-maintained ROUTE/NOTE (dive sites keyed by section id b2,n5,n6,b1,j1,j2,c1,j4,j5,c3,c2) and RULES (row names Boat / person, Rating, Richelieu Rock, Night dives, Days / dives, Built). run.py now adds a report note if a page boat id has no ROUTE entry or a RULES row name is missing. Addon relies on .panel[data-p], .cmp table, section.opt[id], tr.tot td.num, a.gf URL dates, ul.timeline, header .hero, .tagline. Verified headless: no JS errors, no page overflow (desktop 1280 / mobile 390), night mode table text readable. Preview server on 8770 stopped.
+[Nov 26 12:30] Phone tidy for addon: work/cute-addon-mobile.html (icon-only night button, depth badge only while scrolling, bottom padding). finish.py now inserts addon + tidy before the LAST </body> (the addon's first comment contains "</body>"). Dive-site map ROUTE is now generated each run by scrapers/routes.py from each departure's itinerary (title + Sample Itinerary) -> work/routes.json; work/routes_manual.json overrides (Lapat = user's list); finish.py injects it into the addon by section id. cute-addon.html itself is unchanged.
+[Nov 26 12:45] Phone: work/cute-addon-mobile.html now adds a fixed bottom dock (52px) holding the icon-only night button (left) and the depth badge (right, always visible); body gets bottom padding so content ends above the dock. Desktop unchanged.
+[Nov 26 12:20 server cron] no changes
+[Nov 26 13:20 server cron] no changes
+[Nov 26 14:20 server cron] no changes
+[Nov 26 15:20 server cron] no changes
+[Nov 26 16:20 server cron] no changes
+[Nov 26 17:20 server cron] jan Raga 去程 -> Thai VietJet 10:20→11:50 (2304)
+[Nov 26 18:20 server cron] no changes
+[Nov 26 19:20 server cron] no changes
+[Nov 26 20:20 server cron] no changes
+[Nov 26 21:20 server cron] no changes
+[Nov 26 22:20 server cron] jan Camic 回程 -> Thai AirAsia 16:25→18:10 (1635)
+[Nov 26 23:20 server cron] no changes
+[Nov 27 00:20 server cron] no changes
+[Nov 27 01:20 server cron] no changes
+[Nov 27 02:20 server cron] no changes
+[Nov 27 03:20 server cron] jan Camic 回程 -> Thai AirAsia 14:05→15:45 (1633)
+[Nov 27 04:20 server cron] no changes
+[Nov 27 05:20 server cron] jan Manta Queen 7 回程 -> Thai AirAsia 16:25→18:10 (1634); jan Sawasdee Fasai 回程 -> Thai AirAsia 16:25→18:10 (1634); jan Bunmee 4 回程 -> Thai AirAsia 16:25→18:10 (1634); jan Raga 回程 -> Thai AirAsia 16:25→18:10 (1634)
+[Nov 27 06:20 server cron] no changes
+[Nov 27 07:20 server cron] no changes
+[Nov 27 08:20 server cron] no changes
+[Nov 27 09:20 server cron] jan Camic 回程 -> Thai VietJet 19:35→21:05 (1641)
+[Nov 27 10:20 server cron] no changes
+[Nov 27 11:20 server cron] ny Lapat 回程 -> Thai AirAsia 07:30→08:55 (1661)
+[Nov 27 12:20 server cron] ny Lapat 回程 -> Thai VietJet 19:40→21:10 (2309)
+[Nov 27 13:20 server cron] new FULL ny|Raga
+[Nov 27 14:20 server cron] no changes
+[Nov 27 15:20 server cron] no changes
+[Nov 27 16:20 server cron] ny Pawara 去程 -> Thai VietJet 10:20→11:50 (2915); ny Pawara 回程 -> Thai VietJet 11:45→13:15 (2312); ny Krishna 2 回程 -> Thai VietJet 17:30→19:00 (2312); ny Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (2312); jan Manta Queen 2 回程 -> Thai VietJet 19:40→21:10 (1647); jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1647); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1647); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1647); jan Deep Andaman Queen 回程 -> Thai VietJet 19:40→21:10 (1647); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1647)
+[Nov 27 17:20 server cron] no changes
+[Nov 27 18:20 server cron] no changes
+[Nov 27 19:20 server cron] no changes
+[Nov 27 20:20 server cron] no changes
+[Nov 27 21:20 server cron] no changes
+[Nov 27 22:20 server cron] no changes
+[Nov 27 23:20 server cron] no changes
+[Nov 28 00:20 server cron] no changes
+[Nov 28 01:20 server cron] ny Lapat 去程 -> Thai AirAsia 20:10→21:50 (3499)
+[Nov 28 02:20 server cron] no changes
+[Nov 28 03:20 server cron] new FULL ny|Krishna 2
+[Nov 28 04:20 server cron] no changes
+[Nov 28 05:20 server cron] no changes
+[Nov 28 06:20 server cron] no changes
+[Nov 28 07:20 server cron] no changes
+[Nov 28 08:20 server cron] no changes
+[Nov 28 09:20 server cron] no changes
+[Nov 28 10:20 server cron] no changes
+[Nov 28 11:20 server cron] no changes
+[Nov 28 12:20 server cron] no changes
+[Nov 28 13:20 server cron] no changes
+[Nov 28 14:20 server cron] no changes
+[Nov 28 15:20 server cron] no changes
+[Nov 28 16:20 server cron] no changes
+[Nov 28 17:20 server cron] no changes
+[Nov 28 18:20 server cron] no changes
+[Nov 28 19:20 server cron] no changes
+[Nov 28 20:20 server cron] no changes
+[Nov 28 21:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1836); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1836); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1836); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1836)
+[Nov 28 22:20 server cron] no changes
+[Nov 28 23:20 server cron] ny Pawara 回程 -> Thai VietJet 19:40→21:10 (2314)
+[Nov 29 00:20 server cron] no changes
+[Nov 29 01:20 server cron] no changes
+[Nov 29 02:20 server cron] no changes
+[Nov 29 03:20 server cron] no changes
+[Nov 29 04:20 server cron] no changes
+[Nov 29 05:20 server cron] no changes
+[Nov 29 06:20 server cron] no changes
+[Nov 29 07:20 server cron] no changes
+[Nov 29 08:20 server cron] no changes
+[Nov 29 09:20 server cron] no changes
+[Nov 29 10:20 server cron] no changes
+[Nov 29 11:20 server cron] no changes
+[Nov 29 12:20 server cron] jan Camic 回程 -> Thai VietJet 19:40→21:10 (1648)
+[Nov 29 13:20 server cron] jan Camic 回程 -> Thai VietJet 19:35→21:05 (1648)
+[Nov 29 14:20 server cron] no changes
+[Nov 29 15:20 server cron] no changes
+[Nov 29 16:20 server cron] jan Raga 去程 -> Thai VietJet 09:40→11:15 (2075)
+[Nov 29 17:20 server cron] no changes
+[Nov 29 18:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2314); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2314); jan Camic 回程 -> Thai VietJet 19:40→21:10 (1648)
+[Nov 29 19:20 server cron] no changes
+[Nov 29 20:20 server cron] no changes
+[Nov 29 21:20 server cron] ny Krishna 2 回程 -> Thai VietJet 17:30→19:00 (2314); ny Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (2314)
+[Nov 29 22:20 server cron] no changes
+[Nov 29 23:20 server cron] no changes
+[Nov 30 00:20 server cron] no changes
+[Nov 30 01:20 server cron] ny Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (4325)
+[Nov 30 02:20 server cron] no changes
+[Nov 30 03:20 server cron] no changes
+[Nov 30 04:20 server cron] no changes
+[Nov 30 05:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2314); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2314)
+[Nov 30 06:20 server cron] no changes
+[Nov 30 07:20 server cron] no changes
+[Nov 30 08:20 server cron] no changes
+[Nov 30 09:20 server cron] no changes
+[Nov 30 10:20 server cron] no changes
+[Nov 30 11:20 server cron] no changes
+[Nov 30 12:20 server cron] ny Pawara 回程 -> Thai VietJet 12:25→13:55 (2314); jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1648); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1648); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1648); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1648)
+[Nov 30 13:20 server cron] ny Lapat 回程 -> Thai VietJet 17:30→19:00 (2922); ny Krishna 2 去程 -> Thai AirAsia 14:35→15:55 (3594); jan Manta Queen 2 回程 -> Thai VietJet 08:55→10:25 (1838); jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1838); jan Camic 回程 -> Thai VietJet 19:35→21:05 (1650); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1838); jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2950); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1838); jan Deep Andaman Queen 去程 -> Thai AirAsia 12:00→13:35 (2951); jan Deep Andaman Queen 回程 -> Thai VietJet 17:30→19:00 (1838); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1838)
+[Nov 30 14:20 server cron] ny Lapat 回程 -> Thai AirAsia 16:25→18:10 (3302); ny Pawara 去程 -> Thai Airways 09:40→11:10 (5542); ny Pawara 回程 -> Thai VietJet 11:45→13:15 (2928); jan Manta Queen 7 回程 -> Thai AirAsia 14:30→16:10 (2958); jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (2957); jan Sawasdee Fasai 回程 -> Thai VietJet 11:45→13:15 (2322); jan Bunmee 4 回程 -> Thai AirAsia 14:30→16:10 (2958); jan Deep Andaman Queen 回程 -> Thai AirAsia 16:25→18:10 (2103); jan Raga 回程 -> Thai VietJet 11:45→13:15 (2322)
+[Nov 30 15:20 server cron] ny Lapat 回程 -> Thai VietJet 19:40→21:10 (2620); ny Pawara 去程 -> Thai VietJet 10:20→11:50 (3246); ny Pawara 回程 -> Thai VietJet 12:25→13:55 (2319); ny Krishna 2 去程 -> Thai VietJet 13:15→14:50 (3246); jan Manta Queen 2 回程 -> Thai VietJet 19:40→21:10 (1464); jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1651); jan Camic 回程 -> Thai VietJet 19:40→21:10 (1464); jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2319); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1651); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2079); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1651); jan Deep Andaman Queen 去程 -> Thai VietJet 13:15→14:50 (2319); jan Deep Andaman Queen 回程 -> Thai VietJet 19:40→21:10 (1464); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1651)
+[Nov 30 16:20 server cron] new FULL ny|Pawara
+[Nov 30 17:20 server cron] ny Krishna 2 去程 -> Thai VietJet 18:45→20:25 (3242); jan Manta Queen 2 去程 -> Thai VietJet 21:00→22:35 (1337); jan Manta Queen 2 回程 -> Thai VietJet 07:20→08:55 (1650); jan Deep Andaman Queen 回程 -> Thai VietJet 07:20→08:55 (1650)
+[Nov 30 18:20 server cron] ny Krishna 2 去程 -> Thai VietJet 13:15→14:50 (3241); jan Manta Queen 2 去程 -> Thai VietJet 06:50→08:25 (1462); jan Manta Queen 2 回程 -> Thai VietJet 19:40→21:10 (1462); jan Deep Andaman Queen 回程 -> Thai VietJet 19:40→21:10 (1462)
+[Nov 30 19:20 server cron] no changes
+[Nov 30 20:20 server cron] no changes
+[Nov 30 21:20 server cron] no changes
+[Nov 30 22:20 server cron] jan Camic 回程 -> Thai VietJet 19:35→21:05 (1646)
+[Nov 30 23:20 server cron] no changes
+[Dec 1 00:20 server cron] no changes
+[Dec 1 01:20 server cron] no changes
+[Dec 1 02:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1831); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1831); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1831); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1831)
+[Dec 1 03:20 server cron] ny Lapat 去程 -> Thai VietJet 19:20→20:50 (3232); ny Lapat 回程 -> Thai VietJet 17:30→19:00 (2609); ny Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (3854); jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1644); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1644); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1644); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1644)
+[Dec 1 04:20 server cron] no changes
+[Dec 1 05:20 server cron] no changes
+[Dec 1 06:20 server cron] no changes
+[Dec 1 07:20 server cron] no changes
+[Dec 1 08:20 server cron] no changes
+[Dec 1 09:20 server cron] no changes
+[Dec 1 10:20 server cron] ny Raga 回程 -> Thai VietJet 12:25→13:55 (2307)
+[Dec 1 11:20 server cron] no changes
+[Dec 1 12:20 server cron] ny Lapat 去程 -> Thai AirAsia 20:10→21:50 (2245); ny Krishna 2 去程 -> Thai AirAsia 14:35→15:55 (3207)
+[Dec 1 13:20 server cron] no changes
+[Dec 1 14:20 server cron] no changes
+[Dec 1 15:20 server cron] no changes
+[Dec 1 16:20 server cron] no changes
+[Dec 1 17:20 server cron] no changes
+[Dec 1 18:20 server cron] no changes
+[Dec 1 19:20 server cron] ny Bunmee 4 去程 -> Thai AirAsia 20:10→21:50 (2473)
+[Dec 1 20:20 server cron] ny Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (3867)
+[Dec 1 21:20 server cron] no changes
+[Dec 1 22:20 server cron] no changes
+[Dec 1 23:20 server cron] no changes
+[Dec 2 00:20 server cron] ny Lapat 去程 -> Thai VietJet 19:20→20:50 (3233); ny Raga 回程 -> Thai VietJet 19:40→21:10 (2309)
+[Dec 2 01:20 server cron] ny Lapat 回程 -> Thai VietJet 19:40→21:10 (2610)
+[Dec 2 02:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:40→21:10 (2311); ny Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (2311)
+[Dec 2 03:20 server cron] no changes
+[Dec 2 04:20 server cron] no changes
+[Dec 2 05:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2310); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2310)
+[Dec 2 06:20 server cron] no changes
+[Dec 2 07:20 server cron] no changes
+[Dec 2 08:20 server cron] no changes
+[Dec 2 09:20 server cron] no changes
+[Dec 2 10:20 server cron] no changes
+[Dec 2 11:20 server cron] no changes
+[Dec 2 12:20 server cron] no changes
+[Dec 2 13:20 server cron] no changes
+[Dec 2 14:20 server cron] ny Lapat 去程 -> Thai AirAsia 20:10→21:50 (3489)
+[Dec 2 15:20 server cron] no changes
+[Dec 2 16:20 server cron] no changes
+[Dec 2 17:20 server cron] no changes
+[Dec 2 18:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1829); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1829); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1829); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1829)
+[Dec 2 19:20 server cron] no changes
+[Dec 2 20:20 server cron] no changes
+[Dec 2 21:20 server cron] no changes
+[Dec 2 22:20 server cron] no changes
+[Dec 2 23:20 server cron] no changes
+[Dec 3 00:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1830); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1830); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1830); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1830)
+[Dec 3 01:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 17:30→19:00 (1830); jan Sawasdee Fasai 回程 -> Thai VietJet 17:30→19:00 (1830); jan Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (1830); jan Raga 回程 -> Thai VietJet 17:30→19:00 (1830)
+[Dec 3 02:20 server cron] no changes
+[Dec 3 03:20 server cron] no changes
+[Dec 3 04:20 server cron] no changes
+[Dec 3 05:20 server cron] no changes
+[Dec 3 06:20 server cron] no changes
+[Dec 3 07:20 server cron] no changes
+[Dec 3 08:20 server cron] no changes
+[Dec 3 09:20 server cron] no changes
+[Dec 3 10:20 server cron] no changes
+[Dec 3 11:20 server cron] no changes
+[Dec 3 12:20 server cron] no changes
+[Dec 3 13:20 server cron] no changes
+[Dec 3 14:20 server cron] ny Lapat 回程 -> Thai AirAsia 16:25→18:10 (2244); ny Krishna 2 回程 -> Thai AirAsia 14:05→15:45 (2244); ny Bunmee 4 回程 -> Thai AirAsia 16:25→18:10 (2244); ny Raga 回程 -> Thai AirAsia 16:25→18:10 (2244); jan Deep Andaman Queen 去程 -> Thai AirAsia 12:00→13:35 (2244)
+[Dec 3 15:20 server cron] ny Raga 回程 -> Thai AirAsia 14:05→15:45 (2093); jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (2093); jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2093)
+[Dec 3 16:20 server cron] no changes
+[Dec 3 17:20 server cron] no changes
+[Dec 3 18:20 server cron] no changes
+[Dec 3 19:20 server cron] no changes
+[Dec 3 20:20 server cron] no changes
+[Dec 3 21:20 server cron] no changes
+[Dec 3 22:20 server cron] no changes
+[Dec 3 23:20 server cron] no changes
+[Dec 4 00:20 server cron] no changes
+[Dec 4 01:20 server cron] no changes
+[Dec 4 02:20 server cron] no changes
+[Dec 4 03:20 server cron] no changes
+[Dec 4 04:20 server cron] no changes
+[Dec 4 05:20 server cron] no changes
+[Dec 4 06:20 server cron] no changes
+[Dec 4 07:20 server cron] no changes
+[Dec 4 08:20 server cron] no changes
+[Dec 4 09:20 server cron] no changes
+[Dec 4 10:20 server cron] new FULL ny|Raga
+[Dec 4 11:20 server cron] no changes
+[Dec 4 12:20 server cron] no changes
+[Dec 4 13:20 server cron] no changes
+[Dec 4 14:20 server cron] new FULL jan|Deep Andaman Queen
+[Dec 4 15:20 server cron] no changes
+[Dec 4 16:20 server cron] no changes
+[Dec 4 17:20 server cron] no changes; stale: 國內線
+[Dec 4 18:20 server cron] jan Pawara 去程 -> Thai VietJet 09:40→11:15 (2071); jan Pawara 回程 -> Thai VietJet 17:30→19:00 (1832)
+[Dec 4 19:20 server cron] no changes
+[Dec 4 20:20 server cron] no changes
+[Dec 4 21:20 server cron] no changes
+[Dec 4 22:20 server cron] no changes
+[Dec 4 23:20 server cron] no changes
+[Dec 5 00:20 server cron] ny Krishna 2 回程 -> Thai AirAsia 16:25→18:10 (2096)
+[Dec 5 01:20 server cron] no changes
+[Dec 5 02:20 server cron] no changes
+[Dec 5 03:20 server cron] no changes
+[Dec 5 04:20 server cron] no changes
+[Dec 5 05:20 server cron] no changes
+[Dec 5 06:20 server cron] no changes
+[Dec 5 07:20 server cron] no changes
+[Dec 5 08:20 server cron] no changes
+[Dec 5 09:20 server cron] no changes
+[Dec 5 10:20 server cron] no changes
+[Dec 5 11:20 server cron] no changes
+[Dec 5 12:20 server cron] no changes
+[Dec 5 13:20 server cron] no changes
+[Dec 5 14:20 server cron] no changes
+[Dec 5 15:20 server cron] no changes
+[Dec 5 16:20 server cron] no changes
+[Dec 5 17:20 server cron] no changes
+[Dec 5 18:20 server cron] no changes
+[Dec 5 19:20 server cron] no changes
+[Dec 5 20:20 server cron] no changes
+[Dec 5 21:20 server cron] no changes
+[Dec 5 22:20 server cron] no changes
+[Dec 5 23:20 server cron] no changes
+[Dec 6 00:20 server cron] no changes
+[Dec 6 01:20 server cron] no changes
+[Dec 6 02:20 server cron] no changes
+[Dec 6 03:20 server cron] no changes
+[Dec 6 04:20 server cron] no changes
+[Dec 6 05:20 server cron] no changes
+[Dec 6 06:20 server cron] no changes
+[Dec 6 07:20 server cron] no changes
+[Dec 6 08:20 server cron] no changes
+[Dec 6 09:20 server cron] no changes
+[Dec 6 10:20 server cron] no changes
+[Dec 6 11:20 server cron] no changes
+[Dec 6 12:20 server cron] no changes
+[Dec 6 13:20 server cron] no changes
+[Dec 6 14:20 server cron] no changes
+[Dec 6 15:20 server cron] no changes
+[Dec 6 16:20 server cron] no changes
+[Dec 6 17:20 server cron] no changes; stale: 國內線
+[Dec 6 18:20 server cron] no changes
+[Dec 6 19:20 server cron] no changes
+[Dec 6 20:20 server cron] no changes
+[Dec 6 21:20 server cron] no changes
+[Dec 6 22:20 server cron] no changes
+[Dec 6 23:20 server cron] no changes
+[Dec 7 00:20 server cron] no changes
+[Dec 7 01:20 server cron] no changes
+[Dec 7 02:20 server cron] ny Lapat 去程 -> Thai VietJet 19:20→20:50 (3241); ny Lapat 回程 -> Thai VietJet 17:30→19:00 (2617)
+[Dec 7 03:20 server cron] no changes
+[Dec 7 04:20 server cron] no changes
+[Dec 7 05:20 server cron] no changes
+[Dec 7 06:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1836); jan Pawara 回程 -> Thai VietJet 19:40→21:10 (1836); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1836); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1836); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1836)
+[Dec 7 07:20 server cron] no changes
+[Dec 7 08:20 server cron] no changes
+[Dec 7 09:20 server cron] no changes
+[Dec 7 10:20 server cron] no changes
+[Dec 7 11:20 server cron] no changes
+[Dec 7 12:20 server cron] jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2082); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2082)
+[Dec 7 13:20 server cron] no changes
+[Dec 7 14:20 server cron] jan Manta Queen 2 回程 -> Thai VietJet 07:20→08:55 (1656); jan Camic 回程 -> Thai VietJet 07:20→08:55 (1656)
+[Dec 7 15:20 server cron] jan Manta Queen 2 回程 -> Thai VietJet 17:30→19:00 (1655); jan Camic 回程 -> Thai VietJet 19:35→21:05 (1655)
+[Dec 7 16:20 server cron] no changes
+[Dec 7 17:20 server cron] no changes
+[Dec 7 18:20 server cron] no changes
+[Dec 7 19:20 server cron] jan Manta Queen 2 回程 -> Thai VietJet 19:40→21:10 (1466)
+[Dec 7 20:20 server cron] no changes
+[Dec 7 21:20 server cron] no changes
+[Dec 7 22:20 server cron] no changes
+[Dec 7 23:20 server cron] no changes
+[Dec 8 00:20 server cron] ny Krishna 2 去程 -> Thai VietJet 13:15→14:50 (2619)
+[Dec 8 01:20 server cron] jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2098)
+[Dec 8 02:20 server cron] no changes
+[Dec 8 03:20 server cron] no changes
+[Dec 8 04:20 server cron] jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2078)
+[Dec 8 05:20 server cron] no changes
+[Dec 8 06:20 server cron] no changes
+[Dec 8 07:20 server cron] no changes
+[Dec 8 08:20 server cron] jan Manta Queen 2 回程 -> Thai VietJet 17:30→19:00 (1653)
+[Dec 8 09:20 server cron] no changes
+[Dec 8 10:20 server cron] no changes
+[Dec 8 11:20 server cron] no changes
+[Dec 8 12:20 server cron] no changes
+[Dec 8 13:20 server cron] no changes
+[Dec 8 14:20 server cron] jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (2096)
+[Dec 8 15:20 server cron] no changes
+[Dec 8 16:20 server cron] no changes
+[Dec 8 17:20 server cron] no changes
+[Dec 8 18:20 server cron] jan Camic 回程 -> Thai VietJet 19:40→21:10 (1650)
+[Dec 8 19:20 server cron] jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2098)
+[Dec 8 20:20 server cron] jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2077)
+[Dec 8 21:20 server cron] no changes
+[Dec 8 22:20 server cron] jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2098)
+[Dec 8 23:20 server cron] no changes
+[Dec 9 00:20 server cron] ny Lapat 回程 -> Thai AirAsia 16:25→18:10 (2538)
+[Dec 9 01:20 server cron] no changes
+[Dec 9 02:20 server cron] jan Manta Queen 7 回程 -> Thai AirAsia 14:05→15:45 (1678); jan Pawara 回程 -> Thai AirAsia 14:05→15:45 (1678); jan Sawasdee Fasai 回程 -> Thai AirAsia 14:05→15:45 (1678); jan Bunmee 4 回程 -> Thai AirAsia 14:05→15:45 (1678); jan Raga 回程 -> Thai AirAsia 14:05→15:45 (1678)
+[Dec 9 03:20 server cron] no changes
+[Dec 9 04:20 server cron] no changes
+[Dec 9 05:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1653); jan Pawara 回程 -> Thai VietJet 19:40→21:10 (1653); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1653); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1653); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1653)
+[Dec 9 06:20 server cron] no changes
+[Dec 9 07:20 server cron] no changes
+[Dec 9 08:20 server cron] no changes
+[Dec 9 09:20 server cron] no changes
+[Dec 9 10:20 server cron] jan Pawara 去程 -> Thai VietJet 10:20→11:50 (2321); jan Raga 去程 -> Thai VietJet 10:20→11:50 (2321)
+[Dec 9 11:20 server cron] new FULL jan|Manta Queen 2
+[Dec 9 12:20 server cron] no changes
+[Dec 9 13:20 server cron] no changes
+[Dec 9 14:20 server cron] new FULL jan|Pawara; ny Lapat 回程 -> Thai VietJet 17:30→19:00 (2623)
+[Dec 9 15:20 server cron] no changes
+[Dec 9 16:20 server cron] ny Lapat 回程 -> Thai AirAsia 07:30→08:55 (1677); jan Camic 去程 -> Thai VietJet 19:20→20:50 (1464)
+[Dec 9 17:20 server cron] ny Lapat 回程 -> Thai VietJet 19:40→21:10 (2316); jan Camic 去程 -> Thai VietJet 06:50→08:25 (1651)
+[Dec 9 18:20 server cron] no changes
+[Dec 9 19:20 server cron] no changes
+[Dec 9 20:20 server cron] jan Camic 回程 -> Thai AirAsia 16:25→18:10 (1679)
+[Dec 9 21:20 server cron] jan Camic 回程 -> Thai VietJet 19:40→21:10 (1653)
+[Dec 9 22:20 server cron] no changes
+[Dec 9 23:20 server cron] no changes
+[Dec 10 00:20 server cron] no changes
+[Dec 10 01:20 server cron] no changes
+[Dec 10 02:20 server cron] no changes
+[Dec 10 03:20 server cron] no changes
+[Dec 10 04:20 server cron] no changes
+[Dec 10 05:20 server cron] no changes
+[Dec 10 06:20 server cron] no changes
+[Dec 10 07:20 server cron] no changes
+[Dec 10 08:20 server cron] no changes
+[Dec 10 09:20 server cron] no changes
+[Dec 10 10:20 server cron] jan Camic 回程 -> Thai AirAsia 16:25→18:10 (1678)
+[Dec 10 11:20 server cron] no changes
+[Dec 10 12:20 server cron] no changes
+[Dec 10 13:20 server cron] no changes
+[Dec 10 14:20 server cron] no changes
+[Dec 10 15:20 server cron] no changes
+[Dec 10 16:20 server cron] no changes
+[Dec 10 17:20 server cron] no changes
+[Dec 10 18:20 server cron] no changes
+[Dec 10 19:20 server cron] no changes
+[Dec 10 20:20 server cron] no changes
+[Dec 10 21:20 server cron] no changes
+[Dec 10 22:20 server cron] no changes
+[Dec 10 23:20 server cron] new FULL jan|Camic
+[Dec 11 00:20 server cron] jan Camic 回程 -> Thai VietJet 17:30→19:00 (1843)
+[Dec 11 01:20 server cron] no changes
+[Dec 11 02:20 server cron] no changes
+[Dec 11 03:20 server cron] no changes
+[Dec 11 04:20 server cron] no changes
+[Dec 11 05:20 server cron] no changes
+[Dec 11 06:20 server cron] no changes
+[Dec 11 07:20 server cron] no changes
+[Dec 11 08:20 server cron] no changes
+[Dec 11 09:20 server cron] new FULL ny|Lapat
+[Dec 11 10:20 server cron] no changes
+[Dec 11 11:20 server cron] no changes
+[Dec 11 12:20 server cron] no changes
+[Dec 11 13:20 server cron] no changes
+[Dec 11 14:20 server cron] no changes
+[Dec 11 15:20 server cron] no changes
+[Dec 11 16:20 server cron] no changes
+[Dec 11 17:20 server cron] no changes
+[Dec 11 18:20 server cron] no changes
+[Dec 11 19:20 server cron] jan Camic 回程 -> Thai VietJet 19:35→21:05 (1841)
+[Dec 11 20:20 server cron] no changes
+[Dec 11 21:06 server cron] no changes
+[Dec 11 21:20 server cron] no changes
+[Dec 11 22:20 server cron] no changes
+[Dec 11 23:20 server cron] no changes
+[Dec 12 00:20 server cron] no changes
+[Dec 12 01:20 server cron] no changes
+[Dec 12 02:20 server cron] no changes
+[Dec 12 03:20 server cron] no changes
+[Dec 12 04:20 server cron] no changes
+[Dec 12 05:20 server cron] no changes
+[Dec 12 06:20 server cron] no changes
+[Dec 12 07:20 server cron] no changes
+[Dec 12 08:20 server cron] no changes
+[Dec 12 09:20 server cron] no changes
+[Dec 12 10:20 server cron] no changes
+[Dec 12 11:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2318); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2318)
+[Dec 12 12:20 server cron] no changes
+[Dec 12 13:20 server cron] no changes
+[Dec 12 14:20 server cron] no changes
+[Dec 12 15:20 server cron] no changes
+[Dec 12 16:20 server cron] no changes
+[Dec 12 17:20 server cron] no changes
+[Dec 12 18:20 server cron] no changes
+[Dec 12 19:20 server cron] no changes
+[Dec 12 20:20 server cron] no changes
+[Dec 12 21:20 server cron] no changes
+[Dec 12 22:20 server cron] no changes
+[Dec 12 23:20 server cron] no changes
+[Dec 13 00:20 server cron] no changes
+[Dec 13 01:20 server cron] no changes
+[Dec 13 02:20 server cron] no changes
+[Dec 13 03:20 server cron] no changes
+[Dec 13 04:20 server cron] no changes
+[Dec 13 05:20 server cron] no changes
+[Dec 13 06:20 server cron] no changes
+[Dec 13 07:20 server cron] no changes
+[Dec 13 08:20 server cron] no changes
+[Dec 13 09:20 server cron] no changes
+[Dec 13 10:20 server cron] no changes
+[Dec 13 11:20 server cron] no changes
+[Dec 13 12:20 server cron] no changes
+[Dec 13 13:20 server cron] no changes
+[Dec 13 14:20 server cron] no changes
+[Dec 13 15:20 server cron] no changes
+[Dec 13 16:20 server cron] no changes
+[Dec 13 17:20 server cron] no changes
+[Dec 13 18:20 server cron] jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2318); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2318)
+[Dec 13 19:20 server cron] no changes
+[Dec 13 20:20 server cron] no changes
+[Dec 13 21:20 server cron] no changes
+[Dec 13 22:20 server cron] no changes
+[Dec 13 23:20 server cron] no changes
+[Dec 14 00:20 server cron] no changes
+[Dec 14 01:20 server cron] no changes
+[Dec 14 02:20 server cron] no changes
+[Dec 14 03:20 server cron] no changes
+[Dec 14 04:20 server cron] no changes
+[Dec 14 05:20 server cron] no changes
+[Dec 14 06:20 server cron] no changes
+[Dec 14 07:20 server cron] no changes
+[Dec 14 08:20 server cron] no changes
+[Dec 14 09:20 server cron] no changes
+[Dec 14 10:20 server cron] no changes
+[Dec 14 11:20 server cron] no changes
+[Dec 14 12:20 server cron] no changes
+[Dec 14 13:20 server cron] jan Deep Andaman Queen 去程 -> Thai VietJet 13:15→14:50 (1834); jan Deep Andaman Queen 回程 -> Thai VietJet 17:30→19:00 (1834)
+[Dec 14 14:20 server cron] no changes
+[Dec 14 15:20 server cron] no changes
+[Dec 14 16:20 server cron] new FULL jan|Camic
+[Dec 14 17:20 server cron] no changes
+[Dec 14 18:20 server cron] no changes
+[Dec 14 19:20 server cron] no changes
+[Dec 14 20:20 server cron] no changes
+[Dec 14 21:20 server cron] no changes
+[Dec 14 22:20 server cron] no changes
+[Dec 14 23:20 server cron] no changes
+[Dec 15 00:20 server cron] jan Manta Queen 7 回程 -> Thai AirAsia 14:30→16:10 (1673); jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (1992); jan Sawasdee Fasai 回程 -> Thai AirAsia 14:30→16:10 (1673); jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (1992); jan Bunmee 4 回程 -> Thai AirAsia 14:30→16:10 (1673); jan Deep Andaman Queen 回程 -> Thai AirAsia 14:05→15:45 (1673); jan Raga 回程 -> Thai AirAsia 14:30→16:10 (1673)
+[Dec 15 01:20 server cron] no changes
+[Dec 15 02:20 server cron] no changes
+[Dec 15 03:20 server cron] no changes
+[Dec 15 04:20 server cron] no changes
+[Dec 15 05:20 server cron] no changes
+[Dec 15 06:20 server cron] no changes
+[Dec 15 07:20 server cron] no changes
+[Dec 15 08:20 server cron] no changes
+[Dec 15 09:20 server cron] no changes
+[Dec 15 10:20 server cron] no changes
+[Dec 15 11:20 server cron] jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (1840); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (1840)
+[Dec 15 12:20 server cron] no changes
+[Dec 15 13:20 server cron] jan Manta Queen 7 回程 -> Thai VietJet 19:40→21:10 (1467); jan Sawasdee Fasai 回程 -> Thai VietJet 19:40→21:10 (1467); jan Bunmee 4 回程 -> Thai VietJet 19:40→21:10 (1467); jan Raga 回程 -> Thai VietJet 19:40→21:10 (1467)
+[Dec 15 14:20 server cron] no changes
+[Dec 15 15:20 server cron] no changes
+[Dec 15 16:20 server cron] no changes
+[Dec 15 17:20 server cron] no changes
+[Dec 15 18:20 server cron] no changes
+[Dec 15 19:20 server cron] ny Krishna 2 回程 -> Thai VietJet 17:30→19:00 (2623); ny Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (2623); jan Deep Andaman Queen 回程 -> Thai AirAsia 14:30→16:10 (1679)
+[Dec 15 20:20 server cron] jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (1998)
+[Dec 15 21:20 server cron] no changes
+[Dec 15 22:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2318); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2318)
+[Dec 15 23:20 server cron] no changes
+[Dec 16 00:20 server cron] no changes
+[Dec 16 01:20 server cron] no changes
+[Dec 16 02:20 server cron] no changes
+[Dec 16 03:20 server cron] no changes
+[Dec 16 04:20 server cron] no changes
+[Dec 16 05:20 server cron] no changes
+[Dec 16 06:20 server cron] no changes
+[Dec 16 07:20 server cron] no changes
+[Dec 16 08:20 server cron] no changes
+[Dec 16 09:20 server cron] no changes
+[Dec 16 10:20 server cron] no changes
+[Dec 16 11:20 server cron] no changes
+[Dec 16 12:20 server cron] new FULL jan|Manta Queen 7
+[Dec 16 13:20 server cron] jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (2001); jan Deep Andaman Queen 回程 -> Thai AirAsia 14:05→15:45 (1681)
+[Dec 16 14:20 server cron] jan Sawasdee Fasai 回程 -> Thai AirAsia 14:30→16:10 (1680); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (1842); jan Bunmee 4 回程 -> Thai AirAsia 14:30→16:10 (1680); jan Raga 回程 -> Thai AirAsia 14:30→16:10 (1680)
+[Dec 16 15:20 server cron] no changes
+[Dec 16 16:20 server cron] no changes
+[Dec 16 17:20 server cron] no changes
+[Dec 16 18:20 server cron] no changes
+[Dec 16 19:20 server cron] no changes
+[Dec 16 20:20 server cron] no changes
+[Dec 16 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 16 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 16 23:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 00:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 01:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 02:20 server cron] no changes; stale: 國內線
+[Dec 17 03:20 server cron] no changes; stale: 國內線
+[Dec 17 04:20 server cron] no changes; stale: 國內線
+[Dec 17 05:20 server cron] no changes; stale: 國內線
+[Dec 17 06:20 server cron] no changes; stale: 國內線
+[Dec 17 07:20 server cron] no changes; stale: 國內線
+[Dec 17 08:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 09:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 10:20 server cron] no changes; stale: 國內線
+[Dec 17 11:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 12:20 server cron] no changes; stale: 國內線
+[Dec 17 13:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 14:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 15:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 16:20 server cron] no changes; stale: 國內線
+[Dec 17 17:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 18:20 server cron] no changes; stale: 國內線
+[Dec 17 19:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 20:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 17 23:20 server cron] no changes; stale: 國內線
+[Dec 18 00:20 server cron] no changes; stale: 國內線
+[Dec 18 01:20 server cron] jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2075); jan Sawasdee Fasai 回程 -> Thai AirAsia 16:25→18:10 (1675); jan Bunmee 4 回程 -> Thai AirAsia 16:25→18:10 (1675); jan Deep Andaman Queen 回程 -> Thai AirAsia 16:25→18:10 (1675); jan Raga 回程 -> Thai AirAsia 16:25→18:10 (1675)
+[Dec 18 02:20 server cron] no changes; stale: 國內線
+[Dec 18 03:20 server cron] no changes
+[Dec 18 04:20 server cron] no changes; stale: 國內線
+[Dec 18 05:20 server cron] no changes; stale: 國內線
+[Dec 18 06:20 server cron] no changes; stale: 國內線
+[Dec 18 07:20 server cron] no changes; stale: 國內線
+[Dec 18 08:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 09:20 server cron] no changes; stale: 國內線
+[Dec 18 10:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 11:20 server cron] no changes; stale: 國內線
+[Dec 18 12:20 server cron] no changes; stale: 國內線
+[Dec 18 13:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 14:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 15:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 16:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 17:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 18:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 19:20 server cron] ny Pawara 回程 -> Thai VietJet 19:40→21:10 (2068); ny Krishna 2 回程 -> Thai AirAsia 16:25→18:10 (1987); ny Bunmee 4 回程 -> Thai AirAsia 16:25→18:10 (1987)
+[Dec 18 20:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 18 23:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 00:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2600); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2600)
+[Dec 19 01:20 server cron] no changes; stale: 國內線
+[Dec 19 02:20 server cron] ny Bunmee 4 去程 -> Thai VietJet 19:20→20:50 (2903)
+[Dec 19 03:20 server cron] no changes; stale: 國內線
+[Dec 19 04:20 server cron] ny Pawara 回程 -> Thai AirAsia 16:25→18:10 (1983); ny Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (3845); jan Sawasdee Fasai 去程 -> Thai AirAsia 12:00→13:35 (1983); jan Bunmee 4 去程 -> Thai AirAsia 12:00→13:35 (1983)
+[Dec 19 05:20 server cron] no changes; stale: 國內線
+[Dec 19 06:20 server cron] no changes; stale: 國內線
+[Dec 19 07:20 server cron] no changes; stale: 國內線
+[Dec 19 08:20 server cron] no changes; stale: 國內線
+[Dec 19 09:20 server cron] no changes; stale: 國內線
+[Dec 19 10:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 11:20 server cron] no changes; stale: 國內線
+[Dec 19 12:20 server cron] no changes; stale: 國內線
+[Dec 19 13:20 server cron] no changes
+[Dec 19 14:20 server cron] no changes; stale: 國內線
+[Dec 19 16:20 server cron] no changes; stale: 國內線
+[Dec 19 17:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 18:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 19:20 server cron] no changes; stale: 國內線
+[Dec 19 20:20 server cron] no changes; stale: 國內線
+[Dec 19 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 19 23:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 00:20 server cron] ny Pawara 回程 -> Thai VietJet 19:40→21:10 (2064); jan Sawasdee Fasai 去程 -> Thai VietJet 10:20→11:50 (2064); jan Bunmee 4 去程 -> Thai VietJet 13:15→14:50 (2302)
+[Dec 20 01:20 server cron] no changes
+[Dec 20 02:20 server cron] no changes
+[Dec 20 03:20 server cron] no changes; stale: 國內線
+[Dec 20 04:20 server cron] no changes; stale: 國內線
+[Dec 20 05:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 06:20 server cron] no changes; stale: 國內線
+[Dec 20 07:20 server cron] no changes; stale: 國內線
+[Dec 20 08:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 09:20 server cron] no changes; stale: 國內線
+[Dec 20 10:20 server cron] no changes; stale: 國內線
+[Dec 20 11:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 12:20 server cron] no changes; stale: 國內線
+[Dec 20 13:20 server cron] no changes; stale: 國內線
+[Dec 20 14:20 server cron] ny Krishna 2 回程 -> Thai VietJet 17:30→19:00 (2603); ny Bunmee 4 回程 -> Thai VietJet 17:30→19:00 (2603)
+[Dec 20 15:20 server cron] no changes; stale: 國內線
+[Dec 20 16:20 server cron] no changes; stale: 國內線
+[Dec 20 17:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 18:20 server cron] no changes; stale: 國內線
+[Dec 20 19:20 server cron] no changes; stale: 國內線
+[Dec 20 20:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 20 23:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 00:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 01:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2603); ny Bunmee 4 回程 -> Thai VietJet 19:35→21:05 (2603)
+[Dec 21 02:20 server cron] no changes; stale: 國內線
+[Dec 21 03:20 server cron] no changes
+[Dec 21 04:20 server cron] no changes
+[Dec 21 05:20 server cron] no changes; stale: 國內線
+[Dec 21 06:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 07:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 08:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 09:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 10:20 server cron] new FULL jan|Raga; stale: 國內線
+[Dec 21 11:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 12:20 server cron] no changes; stale: 國內線
+[Dec 21 13:20 server cron] no changes; stale: 國內線
+[Dec 21 14:20 server cron] no changes; stale: 國內線
+[Dec 21 15:20 server cron] no changes; stale: 國內線
+[Dec 21 16:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 17:20 server cron] new FULL jan|Deep Andaman Queen; stale: 國內線
+[Dec 21 18:20 server cron] no changes; stale: 國內線
+[Dec 21 19:20 server cron] no changes
+[Dec 21 20:20 server cron] no changes
+[Dec 21 21:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 21 23:20 server cron] no changes; stale: 國內線
+[Dec 22 00:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 01:20 server cron] no changes; stale: 國內線
+[Dec 22 02:20 server cron] no changes
+[Dec 22 03:20 server cron] no changes
+[Dec 22 04:20 server cron] no changes
+[Dec 22 05:20 server cron] no changes
+[Dec 22 06:20 server cron] no changes
+[Dec 22 07:20 server cron] no changes; stale: 國內線
+[Dec 22 08:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 09:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 10:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 11:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 12:20 server cron] no changes; stale: 國內線
+[Dec 22 13:20 server cron] ny Pawara 回程 -> Thai AirAsia 14:05→15:45 (1986); ny Krishna 2 去程 -> Thai AirAsia 14:35→15:55 (2305); ny Krishna 2 回程 -> Thai AirAsia 14:05→15:45 (1986)
+[Dec 22 14:20 server cron] no changes
+[Dec 22 15:20 server cron] no changes; stale: 國際線
+[Dec 22 16:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 17:20 server cron] no changes; stale: 國內線
+[Dec 22 18:20 server cron] no changes; stale: 國內線
+[Dec 22 19:20 server cron] no changes; stale: 國內線
+[Dec 22 20:20 server cron] ny Krishna 2 回程 -> Thai VietJet 19:35→21:05 (2663)
+[Dec 22 21:20 server cron] no changes; stale: 國內線
+[Dec 22 22:20 server cron] no changes; stale: 國內線,國際線
+[Dec 22 23:20 server cron] no changes; stale: 國內線
+[Dec 23 00:20 server cron] no changes; stale: 國內線
+[Dec 23 01:20 server cron] no changes
+[Dec 23 02:20 server cron] no changes
+[Dec 23 03:20 server cron] no changes; stale: 國內線
+[Dec 23 04:20 server cron] no changes
+[Dec 23 05:20 server cron] no changes
+[Dec 23 06:20 server cron] no changes
+[Dec 23 07:20 server cron] no changes; stale: 國內線
+[Dec 23 08:20 server cron] no changes; stale: 國內線
+[Dec 23 09:20 server cron] no changes; stale: 國內線
+[Dec 23 10:20 server cron] no changes; stale: 國內線
+[Dec 23 11:20 server cron] no changes; stale: 國內線
+[Dec 23 12:56] User: automation stopped (cron line removed; backup ~/lb/crontab.bak-20261223).

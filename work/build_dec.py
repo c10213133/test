@@ -1,4 +1,4 @@
-src=open('/tmp/build.py').read()
+src=open('/home/claude/build/build.py').read()
 exec(src[src.index('def gf'):src.index('# ---- panel 1')])
 exec(src[src.index('def section'):src.index("dec30=")])
 p='/home/claude/thailand-liveaboard-plan.html'; s=open(p).read()

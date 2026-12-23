@@ -1,5 +1,5 @@
 {
-"checked": "Nov 20, 2026 02:04",
+"checked": "Dec 23, 2026 12:08",
 "rows": [
 {
 "k": "X|TPE|2026-12-24|2027-01-04|泰越捷航空|19:50",
@@ -14,12 +14,12 @@
 },
 {
 "k": "X|TPE|2026-12-24|2027-01-04|長榮航空|20:45",
-"adj": 0,
+"adj": 1647,
 "air": "EVA Air",
 "from": "Taipei",
 "out": "Dec 24 20:45 → 23:40",
 "ret": "Jan 4 02:15 → 06:50 (red-eye)",
-"price": 20185,
+"price": 23622,
 "bags": true,
 "cur": false,
 "ok": true
@@ -31,7 +31,7 @@
 "from": "Taipei",
 "out": "Dec 24 18:50 → 21:45",
 "ret": "Jan 3 08:10 → 12:40",
-"price": 19554,
+"price": 22031,
 "bags": true,
 "cur": false
 },
@@ -42,7 +42,7 @@
 "from": "Taipei",
 "out": "Dec 24 22:30 → Dec 25 01:35",
 "ret": "Jan 4 02:35 → 07:15 (red-eye) · used in boat totals above",
-"price": 19457,
+"price": 20957,
 "bags": true,
 "cur": true,
 "ok": true
@@ -54,7 +54,7 @@
 "from": "Taipei",
 "out": "Dec 25 10:05 → 13:05",
 "ret": "Jan 3 14:05 → 18:40",
-"price": 27198,
+"price": 33898,
 "bags": true,
 "cur": false
 }

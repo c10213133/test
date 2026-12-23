@@ -1,5 +1,5 @@
 import re
-src=open('/tmp/build.py').read()
+src=open('/home/claude/build/build.py').read()
 # pull helper funcs
 exec(src[src.index('def gf'):src.index('# ---- panel 1')])
 exec(src[src.index('def section'):src.index("dec30=")])

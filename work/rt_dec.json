@@ -1,5 +1,5 @@
 {
-"checked": "Nov 20, 2026 02:04",
+"checked": "Dec 23, 2026 12:08",
 "rows": [
 {
 "k": "D|TPE|2026-12-18|2026-12-28|泰越捷航空|19:50",
@@ -14,12 +14,12 @@
 },
 {
 "k": "D|TPE|2026-12-18|2026-12-28|中華航空|22:30",
-"adj": 830,
+"adj": 229,
 "air": "China Airlines",
 "from": "Taipei",
 "out": "Dec 18 22:30 → Dec 19 01:35",
 "ret": "Dec 28 02:35 → 07:15 (red-eye) · used in boat totals above",
-"price": 17582,
+"price": 19453,
 "bags": true,
 "cur": true,
 "ok": true
@@ -31,7 +31,7 @@
 "from": "Taipei",
 "out": "Dec 19 08:05 → 11:10",
 "ret": "Dec 28 02:15 → 06:50 (red-eye)",
-"price": 18404,
+"price": 18417,
 "bags": true,
 "cur": false
 },
@@ -42,7 +42,7 @@
 "from": "Taipei",
 "out": "Dec 19 10:05 → 13:05",
 "ret": "Dec 28 02:35 → 07:15 (red-eye)",
-"price": 18598,
+"price": 20944,
 "bags": true,
 "cur": false
 }

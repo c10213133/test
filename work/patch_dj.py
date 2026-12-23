@@ -43,3 +43,6 @@ for tab,c in CFG.items():
         lv=(rd2-lastdive).total_seconds()/3600
         b['dom']=[o,r]; b['bkk']=s[2]; b['hours']=f'~{f+l}h ({f} + {l})'
         b['last']=f'~{lv:.0f}h '+('✓' if lv>=24 else '⚠️'); b['tl']=s[3]+[c['home']]; b.pop('intl',None)
+
+import patch_cabin
+import patch_sel

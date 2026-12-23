@@ -3,14 +3,22 @@ import re
 import json,data,patch_auto
 RT=json.load(open('/home/claude/work/rt_ny.json'))
 c=[r for r in RT['rows'] if r.get('cur')][0]
-o1,o2=[x.strip() for x in c['out'].split('Dec 31')[1].split('→')]
-r1,r2=[x.strip() for x in c['ret'].split('·')[0].replace('(red-eye)','').split('Jan 11')[1].split('→')]
-data.INTL['ny']=[('intl','Dec 31','TPE','BKK','2026-12-31',f"{c['air']} {o1}→{o2} · round trip",c['price']),
-                 ('intl','Jan 11','BKK','TPE','2027-01-11',f"{c['air']} {r1}→{r2} (red-eye)",0)]
+_M={'Dec':(2026,12),'Jan':(2027,1)}
+def _dt(txt):
+    m=re.match(r'(\w{3}) (\d+) (\d\d:\d\d)',txt.strip()); y,mo=_M[m[1]]
+    return f"{m[1]} {int(m[2])}", f"{y}-{mo:02d}-{int(m[2]):02d}", m[3]
+def _t2(txt): return re.findall(r'(\d\d:\d\d)',txt.split('·')[0])[:2]
+_od,_oiso,_=_dt(c['out']); o1,o2=_t2(c['out'])
+_rd,_riso,_=_dt(c['ret']); r1,r2=_t2(c['ret'])
+_red=' (red-eye)' if 'red-eye' in c['ret'] else ''
+data.INTL['ny']=[('intl',_od,'TPE','BKK',_oiso,f"{c['air']} {o1}→{o2} · round trip",c['price']),
+                 ('intl',_rd,'BKK','TPE',_riso,f"{c['air']} {r1}→{r2}{_red}",0)]
 OUT31=('dom','Dec 31','BKK','HKT','2026-12-31','Thai VietJet 18:45→20:25',1838)
 OUT5=('dom','Jan 5','BKK','HKT','2027-01-05','Thai AirAsia 07:45→09:30',1562)
 RET9=('dom','Jan 9','HKT','BKK','2027-01-09','Thai AirAsia 22:20→23:45',1562)
-END=['Bangkok Jan 9–10','Home Jan 11 (red-eye)']
+import datetime as _D
+_home=_D.date.fromisoformat(_riso); _bend=_home-_D.timedelta(days=1) if _red else _home
+END=['Bangkok Jan 9'+(f'–{_bend.day}' if _bend.day>9 else ''),f'Home {_rd}{_red}']
 S={
  'Manta Queen 2':dict(dom=[OUT31,RET9],bkk='Jan 10 (+ Dec 31 transit)',hours='~33h (6 + 27)',last='~37h ✓',
      tl=['Bangkok Dec 31 (transit)','Phuket · Khao Lak Dec 31–Jan 4','~Boat Jan 5–8','Phuket Jan 8–9']+END),

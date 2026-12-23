@@ -7,7 +7,8 @@ def add(t):
     dep=t[5].split(' ')[-1].split('→')[0] if '→' in t[5] else None
     if not dep: return
     pages.setdefault((t[2],t[3],t[4]),set()).add(dep)
-for tab in data.BOATS:
+KEEP=json.load(open('/home/claude/work/keep_tabs.json'))
+for tab in [t for t in data.BOATS if t in KEEP]:
     for t in data.INTL.get(tab,[]): add(t)
     for b in data.BOATS[tab]:
         if b['name'] in [r.split('|')[1] for r in json.load(open('/home/claude/work/updates.json'))['remove'] if r.startswith(tab+'|')]: continue
