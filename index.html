@@ -63,7 +63,7 @@ li.done .name{text-decoration:line-through}
 <div id="list"></div>
 <section class="tips"><h3>下單前注意</h3><ul>
 <li>第 2 航廈出發的旅客不能使用線上預購服務。</li>
-<li>Dior 唇油 012 線上暫時缺貨，合計已包含這件；其他十一款彩妝都標示「限量供應」。</li>
+<li>Dior 唇油 012 線上暫時缺貨，合計已包含這件；其他彩妝多半標示「限量供應」，庫存以官網為準。</li>
 <li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
 <li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
 <li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、Dior、TOM FORD。實際顯色會因膚色和光線不同，點圖可放大。</li>
@@ -84,6 +84,7 @@ const DATA=[
  ['3401007739','CHANEL','ROUGE COCO FLASH 唇膏 56 MOMENT',5700,3,'%E8%89%B2%E5%BD%A9%E7%B9%BD%E7%B4%9B%EF%BC%8C%E6%B0%B4%E6%BD%A4%E5%85%89%E6%BE%A4%EF%BC%8C%E4%B8%80%E7%AD%86%E9%A1%AF%E8%89%B2-3401007739.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3401012014','CHANEL','LE ROUGE DUO ULTRA TENUE 雙頭唇彩 148 FEEL',5700,3,'%E8%B6%85%E6%8C%81%E4%B9%85%E6%B6%B2%E6%85%8B%E5%94%87%E5%BD%A9-3401012014.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3401009198','CHANEL','ROUGE ALLURE LAQUE 唇釉 84',5700,3,'%E5%85%A8%E6%96%B0%E6%BB%8B%E6%BD%A4%E8%88%92%E9%81%A9%E6%8C%81%E8%89%B2%E9%87%89%E5%85%89%E5%94%87%E5%BD%A9-3401009198.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
+ ['3401012242','TOM FORD','雪映流光限定 細白管口紅 46 DAYBREAK',6900,3,'tom-ford%E3%80%8C%E9%9B%AA%E6%98%A0%E6%B5%81%E5%85%89%E3%80%8D%E9%99%90%E5%AE%9A-%E7%B4%B0%E7%99%BD%E7%AE%A1%E5%8F%A3%E7%B4%85-daybreak-3401012242.html'],
  ['3401010869','TOM FORD','鏡面脣蜜 暮色',6900,6,'tom-ford%E6%B9%AF%E5%A7%86%E7%A6%8F%E7%89%B9%E9%8F%A1%E9%9D%A2%E8%84%A3%E8%9C%9C-%E6%9A%AE%E8%89%B2-3401010869.html'],
  ['3401011705','Dior','Addict Lip Glow Oil 唇油 012 Rosewood',4400,0,'dior-addict-lip-glow-oil-012-rosewood-3401011705.html'],
  ['3401011712','Dior','Addict Lip Glow Oil 唇油 077 Rosy Candy',4400,3,'dior-addict-lip-glow-oil-077-rosy-candy-3401011712.html']]],
@@ -95,13 +96,14 @@ const DATA=[
  ['2124600093','札幌農學校','三種起司風味烤餅乾 8 片',740,0,'%E4%B8%89%E7%A8%AE%E8%B5%B7%E5%8F%B8%E9%A2%A8%E5%91%B3%E7%83%A4%E9%A4%85%E4%B9%BE-2124600093.html'],
  ['2123600412','砂糖奶油樹','白巧克力夾心麥片餅乾 烤起司蛋糕風味 10 個裝',954,0,'%E7%A0%82%E7%B3%96%E5%A5%B6%E6%B2%B9%E6%A8%B9-%E7%99%BD%E5%B7%A7%E5%85%8B%E5%8A%9B%E5%A4%BE%E5%BF%83%E9%BA%A5%E7%89%87%E9%A4%85%E4%B9%BE-%E7%83%A4%E8%B5%B7%E5%8F%B8%E8%9B%8B%E7%B3%95%E9%A2%A8%E5%91%B3-10%E5%80%8B%E8%A3%9D-2123600412.html']]]];
 const I='https://edge.dis.commercecloud.salesforce.com/dw/image/v2/BKBN_PRD/on/demandware.static/-/Sites-catalog_master_sfcc_krs/default/';
-const NOTE={'3401012014':'即將售完，每人限購 3 件','3401011705':'線上暫時缺貨，店內或有售',};
-const IMG={'3401012014':'dw8818e6a7','3404006260':'dw3111a72c','3401009198':'dw91960ba8','3401011712':'dw405223c8','3401011705':'dw40cb85e9','3404006798':'dwa086cbad','3401007739':'dw50d9240a','3402005013':'dw00802c39','3402005030':'dwa39c2ac0','3427000364':'dw169da469','3402004528':'dwf827c1a9','3401010869':'dwa07e9db4','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
+const NOTE={'3401012242':'即將售完，每人限購 3 件','3401012014':'即將售完，每人限購 3 件','3401011705':'線上暫時缺貨，店內或有售',};
+const IMG={'3401012242':'dw1daa4145','3401012014':'dw8818e6a7','3404006260':'dw3111a72c','3401009198':'dw91960ba8','3401011712':'dw405223c8','3401011705':'dw40cb85e9','3404006798':'dwa086cbad','3401007739':'dw50d9240a','3402005013':'dw00802c39','3402005030':'dwa39c2ac0','3427000364':'dw169da469','3402004528':'dwf827c1a9','3401010869':'dwa07e9db4','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
 const FILE={'3404006798':'3404006798_1.jpg','3402004528':'3402004528_1.jpg',};
 const pic=id=>`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
 // 上妝圖：網址, 裁切 class
 const LOOK={
+'3401012242':[K('dwded39763','3401012242_2_b.jpg')],
 '3401012014':[K('dw1e2ad80f','3401012014_4_b.jpg'),'lip'],
 '3404006260':[K('dw9489fb99','3404006260_4_b.jpg'),'face'],
 '3401009198':[K('dw8b49b2d8','3401009198_4_b.jpg'),'lip'],
@@ -113,7 +115,7 @@ const LOOK={
 '3402005030':[K('dw0d50d852','3402005030_2_b.jpg')],
 '3401010869':['https://www.tomfordbeauty.com/cdn/shop/files/tfb_sku_T76A20_2000x2000_2_7547eace-d61f-4eb0-9bd1-960ad950d19d.jpg?v=1797960048&width=840']};
 const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
-const EN={'3401012014':'Chanel Le Rouge Duo Ultra Tenue 148 Feel on lips','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3401009198':'Chanel Rouge Allure Laque 84 on lips','3401011712':'Dior Addict Lip Glow Oil 077 Rosy Candy on lips','3401011705':'Dior Addict Lip Glow Oil 012 Rosewood on lips','3404006798':'Dior Rouge Blush 100 Nude Look on cheeks','3401007739':'Chanel Rouge Coco Flash 56 Moment on lips','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005013':'Tom Ford Tiger Eye eye quad eye look','3402005030':'Tom Ford Hazy Sensuality eye quad eye look','3401010869':'Tom Ford Gloss Luxe 20 Phantome on lips'};
+const EN={'3401012242':'Tom Ford Soleil Neige Ultra Shine Lip Color 46 Daybreak on lips','3401012014':'Chanel Le Rouge Duo Ultra Tenue 148 Feel on lips','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3401009198':'Chanel Rouge Allure Laque 84 on lips','3401011712':'Dior Addict Lip Glow Oil 077 Rosy Candy on lips','3401011705':'Dior Addict Lip Glow Oil 012 Rosewood on lips','3404006798':'Dior Rouge Blush 100 Nude Look on cheeks','3401007739':'Chanel Rouge Coco Flash 56 Moment on lips','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005013':'Tom Ford Tiger Eye eye quad eye look','3402005030':'Tom Ford Hazy Sensuality eye quad eye look','3401010869':'Tom Ford Gloss Luxe 20 Phantome on lips'};
 const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
 const isLip=id=>id.startsWith('3401');
 const alt=id=>`<a class="look none" href="${REVIEW[id]||more(id)}" target="_blank" rel="noopener">${REVIEW[id]?'看評測上妝照':'搜尋上妝照'}</a>`;
