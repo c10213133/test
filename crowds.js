@@ -81,7 +81,6 @@ const PLAN = {
   float(s) { s.ring([[-53.8, 13.2, 'tourist'], [-52.9, 13.6, 'summer']], { sight: { x: -40, y: 1.5, z: 0 } }); },
   hotel3(s) { s.table([[-4.8, 4.45, PI, 'traveller', 'drink'], [-4, 2.95, 0, 'summer', 'eat']]); s.table([[-.2, .85, 0, 'officelady', 'eat']]); },
   dinner3(s) { s.talk([s.move('guest', -7, 7.1, -6.62, 6.78, PI, { sit: 1, act: 'sit' }), s.move('guest', -5.6, 7.1, -5.78, 6.78, PI, { sit: 1, act: 'sit' }), s.one(-6.62, 5.22, 0, 'summer', { sit: 1, act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] })], { gay: .35 }); s.talk([s.move('guest', -2.4, -3.6, -2.22, -3.18, 0, { sit: 1, act: 'sit' }), s.one(-1.38, -1.62, PI, 'officelady', { sit: 1, act: 'drink', hands: ['relax', 'cup'], props: ['cup'] })]); },
-  sea4(s) { s.talk([s.move('guest', -23.2, 4.7, -23.22, 4.18, PI, { sit: 1, act: 'sit' }), s.one(-22.38, 2.62, 0, 'summer', { sit: 1, act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] })], { gay: .3 }); s.talk([s.move('guest', -12.9, 4.9, -13.02, 4.38, PI, { sit: 1, act: 'sit' }), s.one(-12.18, 2.82, 0, 'local', { sit: 1, act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] })]); },
   cafe4(s) { s.talk([s.move('officelady', -5.4, 4.3, -5.02, 4.08, PI, { sit: 1, act: 'sit' }), s.one(-4.18, 2.52, 0, 'traveller', { sit: 1, act: 'drink', hands: ['relax', 'cup'], props: ['cup'] })], { gay: .3 }); },
   pier4(s) { s.one(18.2, -3, PI, 'fisher'); s.ring([[29.9, 1, 'summer'], [30.8, 1.3, 'tourist']], { sight: { x: 26, y: 2, z: -60 }, gay: .3 }); },
 };

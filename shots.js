@@ -36,9 +36,9 @@ export const SHOTS = {
   cafe4: { t: 3.6, p: [[-3, 1, 5], [-2.4, 1.4, 0]], l: [[3, 1.4, 8], [1, 1.4, 7]], lens: [40, 48] },
   pool4: { t: 4.2, p: [[8.4, .8, 13], [6.4, 1.3, 5]], l: [[13, 4, 50], [5, 3, 30]], lens: [44, 48] },
   air4: { t: 4.6, p: [[9, 3.4, -20], [22, 4.6, -10]], l: [[4, 0, 8], [0, 0, 5]], lens: [40, 46] },
-  sea4: { t: 4.4, p: [[8.4, .3, 4.5], [6.6, 1.7, -1]], l: [[-2, 1.6, 9], [0, 1.6, 8]], lens: [42, 48] },
+  din4: { first: { t: 4.2, p: [[-33, 1.6, -15], [-31, 2.4, -14], [-27, 3.4, -12]], l: [[-8, 4.6, 0], [-7, 4.4, 0], [-6, 4.2, 0]], lens: [42, 46] }, t: 2.6, p: [[-1.3, 1.8, 1.6]], l: [[-.6, .9, 8]], lens: [46] },
   pier4: { t: 4.4, p: [[-10, -.3, 0], [-6, 1.6, -4]], l: [[-2, 3, 16], [0, 2, 10]], lens: [42, 48] },
-  cabin6: { t: 4.4, p: [[1.5, 1.35, 1.2], [1.75, 1.6, .9]], l: [[.1, .95, -1.9], [.35, .8, -1.8]], lens: [40, 46] },
+  cabin6: { first: { t: 3.8, p: [[-10.3, .9, 24.2], [-23.8, 2.1, 33.2], [-38.8, 4.7, 39.2]], l: [[1.2, 1.9, 17.2], [2.2, 2.3, 9.2], [2.2, 3.1, 3.2]], lens: [40, 46] }, t: 4.4, p: [[1.5, 1.35, 1.2], [1.75, 1.6, .9]], l: [[.1, .95, -1.9], [.35, .8, -1.8]], lens: [40, 46] },
   sun6: { t: 5.2, p: [[-.7, 1.30, 3.2], [-2.4, 1.5, 2.6], [-3.3, 2.0, .1], [-2.0, 2.2, -2.6]], l: [[-.42, 1.15, 0], [-.42, 1.2, 0], [-.4, 1.4, .1], [-.35, 1.7, 2.2]], lens: [44, 48, 50] },
   deck: { first: { t: 3.8, p: [[21, 2.2, 12.5], [30, 3.4, 26], [36, 6, 41]], l: [[14, 3.2, 1], [6, 3.6, 0], [0, 4.4, 0]], lens: [40, 46] }, t: 2.4, p: [[-1.1, 1.75, 1.4]], l: [[.3, .9, 7]], lens: [44] }, // out at sea: the bow with her name, then all of her; a cut, and back between the bears
   tender6: { t: 4.4, p: [[-13, 4.5, 14], [-8, 3.2, 9]], l: [[0, 3, -8], [0, 1.4, 1]], lens: [40, 44] },
@@ -126,7 +126,7 @@ export function installShots({ camera, calm, save, store, bears, inp, onLook }) 
   // a tap or a key: at once in the play camera; from nearby it glides over within a blink
   function cut() { const near = P.distanceTo(pos) < 5; if (!on?.p) return stop(); T.copy(P); stop(); if (!near) { put(pos, quat, fov); laid = false; return; } glide.p.copy(T); glide.k = .22; }
   const glide = { p: new V3(), k: 0 };
-  return { open, moment, fresh: id => !!SHOTS[id] && !save.shots?.[id], before, stop, get on() { return !!on; }, get film() { return !!on?.p; }, get u() { return k / len; }, get k() { return k; },
+  return { open, moment, fresh: id => !!SHOTS[id] && !save.shots?.[id], before, stop, get on() { return !!on; }, get film() { return !!on?.p; }, get far() { return !!on?.then; }, get u() { return k / len; }, get k() { return k; },
     after(dt, mode, aimed) { after(dt, mode); if (mode === 'photo') hold(dt, aimed); if (glide.k > 0) { glide.k -= dt; if (!on && glide.k > 0 && mode === 'play') { pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const w = smooth(glide.k / .22); P.copy(pos).lerp(glide.p, w); put(P, quat, fov); } } },
     skip() { if (!on) return false; if (on.p) { if (laid) cut(); else stop(); return true; } if (!out) out = .001; return false; } };
 }

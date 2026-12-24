@@ -58,6 +58,7 @@ export function play(k, a = 1) {
     oops: () => { const o = tone(330, t, .3, .13, 'triangle', sfx); o.frequency.exponentialRampToValueAtTime(185, t + .26); },
     launch: () => { const o = tone(500, t, .7, .035, 'sine', sfx); o.frequency.linearRampToValueAtTime(1500, t + .7); },
     splash: () => { hiss(t, .5, .5 * a, 900, sfx, 'lowpass'); hiss(t + .04, .35, .22 * a, 3200); for (let i = 0; i < 5; i++) { const o = tone(300 + Math.random() * 300, t + .3 + i * .08, .1, .06, 'sine', sfx); o.frequency.linearRampToValueAtTime(760, t + .4 + i * .08); } },
+    horn: () => [0, 1.5].forEach(q => [98, 123.5, 147].forEach((n, i) => { const o = tone(n, t + q, 1.25, .10 * a, i ? 'triangle' : 'sawtooth', sfx); o.detune.value = i * 4; })), // a ship: two long notes
     boom: () => { hiss(t, 1.1, .6 * a, 130, sfx, 'lowpass'); hiss(t + .15, .7, .09 * a, 3800); },
   })[k]?.();
 }

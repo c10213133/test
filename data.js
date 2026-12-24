@@ -4,7 +4,7 @@ export const DAYS = [
   { id: '0101', d: 'Day 2', open: true, title: "Grand Palace and longtail boat", place: "Bangkok", plan: ['09:00 Grand Palace', '11:00 Wat Pho', '14:30 Longtail boat and Wat Arun', '20:00 Thai massage'] },
   { id: '0102', d: 'Day 3', title: "Safari and markets", place: "Bangkok", plan: ['08:20 Safari drive', '14:00 Two markets', '16:00 Talat Noi old town', '18:00 Dinner in Chinatown'] },
   { id: '0103', d: 'Day 4', title: "Floating market and Ayutthaya", place: "Bangkok and Ayutthaya", plan: ['08:45 Floating market by paddle boat', '16:10 Ayutthaya', '18:00 Sky bar', '20:00 Dinner in the garden'] },
-  { id: '0104', d: 'Day 5', title: "Fly to Phuket", place: "Bangkok → Phuket", plan: ['09:00 Cafe and a big hug', '10:00 Rooftop pool', '14:30 Flight to Phuket', '21:00 The dive boat leaves'] },
+  { id: '0104', d: 'Day 5', title: "Fly to Phuket", place: "Bangkok → Phuket", plan: ['09:00 Cafe and a big hug', '10:00 Rooftop pool', '14:30 Flight to Phuket', '20:00 Welcome aboard Raga', '20:30 Dinner on board, and off we sail'] },
   { id: '0105', d: 'Day 6–8', title: 'Liveaboard diving', place: 'Similan and Surin areas', plan: ['Turtles and angry clownfish', 'A night dive with glowing water', 'Manta rays at Koh Bon', 'Something big at Richelieu Rock'] },
   { id: '0108', d: 'Day 9', title: "Boonsung Wreck", place: "Andaman Sea → Phuket", plan: ['07:00 Tachai Island', '10:30 Boonsung Wreck', '14:00 Back to the pier', '17:00 Pool bar and sunset'] },
   { id: '0109', d: 'Day 10', title: "Free day", place: "Phuket", plan: ['08:30 A daybed by the pool', '10:30 Ring Flip', '17:00 Swim-up bar', '20:20 The starry pool'] },

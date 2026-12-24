@@ -7,6 +7,7 @@ import { skinOf, Dolphins } from './nature.js';
 import { installDive } from './dive.js';
 import { installGuard } from './clown.js';
 import { deckZone } from './raga.js';
+import { buffet } from './buffet.js';
 // 5-Day 8: liveaboard deck, West of Eden, Numchai Bay by night, Koh Bon, Richelieu Rock.
 // Every reef here is our own layout, inspired by the character of the real sites.
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -170,10 +171,9 @@ export function* buildDay5(w, extra) {
   // ---- liveaboard dive deck ----
   let g = at(5000), z; w.water2(g, 2, .001);
   [[70, -120, .4, 1.1], [-130, -90, 2, .8], [20, 170, 3.4, 1.3], [170, 60, 5, .9]].forEach(a => w.put('island', g, a[0], 0, a[1], a[2], a[3], false));
-  deckZone(w, g, { finLook, std });
+  { const q = deckZone(w, g, { finLook, std, buffet }); q.dolphins = new Dolphins(w, g, { x: -38, z: -9, dir: .9, y: 0, every: 30 }); }
 
   yield;
-  new Dolphins(w, g, { x: -38, z: -9, dir: .9, y: 0, every: 30 });
 
   // ---- reef builder ----
   const rockMs = {}, rockMat = (col, kind) => rockMs[col + kind] ||= sea(std({ color: C(col).lerp(C('#ffffff'), .72), vertexColors: true, roughness: .95, name: 'rockM' }), 'none', { turf: GROW[kind] });

@@ -184,11 +184,6 @@ export function roofPool(w, g, z) {
   const B = new Block(w, g, z); B.many('greenW', [[-10.6, .15, -8.83], [-6.6, .15, -8.83], [-2.6, .15, -8.83], [1.4, .15, -8.83]]); B.put('barWood', 7.6, 0, -6.6); B.put('cafeShelf', 9.2, 0, -8.83); B.put('cabana', 11.4, 0, 1.6, -PI / 2); B.col(11.5, 1.6, 2.4, 2.6);
   B.many('palmPot', [[12.2, 0, -4.4, 2, 1.4], [-8, 0, 8.2, 3, 1.5], [4.4, 0, 8.2, 4, 1.4], [-4.4, 0, 8.2, 5, 1.4]]); for (const [x, q] of [[12.2, -4.4], [-8, 8.2], [4.4, 8.2], [-4.4, 8.2]]) B.col(x, q, .9, .9, 1.6); const L = []; for (let i = 0; i < 9; i++) L.push([-12 + i * 3, 3.6 - .35 * Math.sin(i / 8 * PI), 8.7, i, .62]); B.many('lantG', L); B.done();
 }
-export function seaside(w, g, z) {
-  const B = new Block(w, g, z); B.many('barWood', [[-20, 0, 7.4, PI], [-13.4, 0, 7.4, PI]]); B.many('netW', [[-24.6, .5, 9.42, PI], [-9.4, .5, 9.42, PI]]); B.put('tkFish', -16.7, 0, 7.1, PI, .9); B.many('palmPot', [[-26.1, 0, 5.9, 1, 1.3], [-8.4, 0, 6.2, 2, 1.3], [-26.2, 0, -3, 3, 1.2]]); for (const [x, q] of [[-26.1, 5.9], [-8.4, 6.2]]) B.col(x, q, .8, .8, 1.4);
-  B.many('longB', [[-15, -.75, -8.2, .1], [-31, -.75, -10, 2.8]], false); const L = []; for (let i = 0; i < 9; i++) L.push([-26 + i * 2.3, 3.2, 5.35, i, .7]); B.many('lantR', L.filter((_, i) => i % 2)).many('lantG', L.filter((_, i) => i % 2 === 0)); B.done();
-}
-
 // ================= the last day: hotel room and home =================
 export function lastRoom(w, g, z) {
   const B = new Block(w, g, z, { cast: false }); for (const x of [-5.1, 5.1]) B.put('curtP', x, .03, -3.72, 0, 1.08); B.put('rugR', 1.5, .008, .7, 0, .95); B.put('fanC', .1, 3.3, .8, .4); B.put('dressM', -.9, 0, 4.62, PI); B.col(-.9, 4.6, 1.5, .55, .8); B.put('wovenP', 3.7, 2.35, 4.88, PI, 1.15); B.put('beachB', -4.8, 0, -2.9, .6); B.col(-4.7, -2.9, 1, .8, .5); B.put('palmPot', -5.3, 0, 2.5, 1); B.col(-5.3, 2.5, .7, .7, 1.2); B.done();

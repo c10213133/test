@@ -7,7 +7,7 @@ const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.ma
 const DOVE = ['#c3cad8', '#ddd6cd', '#aab4c6', '#f2ece2'], MYNA = ['#b98a62', '#a87a58', '#cfa074', '#b0896a'], GULL = ['#f2f1ec', '#e6e6e2', '#d9dde0', '#f7f6f2'];
 const BIRDS = { hotel: [6, DOVE], icon: [7, DOVE], palace: [8, DOVE], tien: [6, MYNA], arun: [8, DOVE], safari: [6, MYNA], chatu: [5, MYNA], talat: [5, DOVE], ayut: [9, MYNA], pier8: [6, GULL], day9: [5, MYNA], roof8: [5, MYNA] };
 const FLUTTER = { palace: [-6, 17, 9, 5], safari: [-5, 9, 10, 4], ayut: [0, -18, 9, 12], arun: [0, 9, 14, 5], day9: [16, 6, 7, 4], cafe4: null, pool9: [2, -1, 14, 2], hotel: [2, 13, 9, 3] };
-const GLOW = { dinner3: [0, 3, 9, 5], star9: [0, -2, 10, 5], sea4: [-17, 6, 9, 3], din8: [-14, 6, 9, 4] };
+const GLOW = { dinner3: [0, 3, 9, 5], star9: [0, -2, 10, 5], din8: [-14, 6, 9, 4] };
 const swarm = { v: 'attribute vec4 s;uniform float t;uniform vec4 box;varying vec2 u;varying vec3 c;varying float g;vec3 path(float k){return vec3(box.x+sin(t*(.21+s.x*.2)+s.y*40.+k)*box.z,.75+s.z*.9+sin(t*1.7+s.x*30.)*.22,box.y+cos(t*(.17+s.z*.2)+s.x*50.+k)*box.w);}' };
 export function installLife(w, big, cub) {
   const N = 10, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new V3(), S = new V3(), col = new THREE.Color(), root = new THREE.Group(); root.userData.live = true; w.scene.add(root);
