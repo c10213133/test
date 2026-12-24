@@ -3,7 +3,7 @@ import { Walk, Circle, DATA } from './people.js';
 // Nothing here draws a random number, so the rest of the world stays as it is. All places are in the space of the zone.
 const PI = Math.PI, E = PI / 2;
 const FREE = { hands: ['relax', 'relax'], props: [] }, calm = { ...FREE, act: 'idle' };
-class Scene {
+export class Scene {
   constructor(w, z, g, y) { this.w = w; this.z = z; this.g = g; this.y = y; this.n = [...z.id].reduce((a, c) => a * 31 + c.charCodeAt(0) & 1023, 7); }
   // one person. o.sit: on a chair; o.free: no obstacle
   one(x, zz, r, job, o = {}) { const { sit, free, flip, chair, ...look } = o; const p = this.w.person(this.g, x, zz, r, { job, seed: this.n++, lift: 0, ...look }, this.y - (sit ? .28 : 0)); if (sit) { p.still = true; p.chair = true; } if (flip) p.flip = flip; if (!free && !sit) this.w.col(this.z, x, zz, .5, .5, 99); return p; }
@@ -22,15 +22,6 @@ class Scene {
 }
 const X0 = -5.9; // the left lane of the weekend market
 const PLAN = {
-  icon(s) {
-    s.ring([[59.4, -2.5, 'officelady'], [60.4, -2.3, 'traveller', FREE]], { sight: { x: 52, y: 4, z: -70 } }); s.photo(51.6, .1, PI, 2.5, ['summer', 'local']);
-    s.family([[24, 7.2], [60, 7.2], [60, 8.5], [24, 8.5]], { s: 30 }); s.one(15.2, 34.7, .1, 'shopper', { act: 'take' }); s.one(50.8, 34.7, -.1, 'summer', { act: 'take', ...FREE });
-    s.ring([[26.2, 32.6, 'pupil'], [27.1, 32.9, 'schoolboy'], [26.5, 33.5, 'pupil']]); s.one(42, 19, .6, 'sweeper');
-  },
-  pier(s) { // one group round a high table, one by the water
-    s.talk([s.move('guest', 113, 9.5, 113.25, 7.8, 1.3), s.move('guest', 115.2, 6.1, 114.7, 7.7, -1.2), s.move('guest', 117.4, 9.5, 114, 8.85, PI)], { sight: { x: 128, y: 4, z: -9 } }); s.talk([s.move('guest', 119.6, 6.1, 123, 6.9, 1.3), s.move('guest', 121.8, 9.5, 123.9, 7.2, -1.8)], { gay: .35 });
-  },
-  boat(s) { s.talk([s.move('summer', 6, 3.4, 6, 3.4, -1.7), s.move('guest', 4, 3.2, 4, 3.2, 1.45)], { sight: { x: 5, y: 9, z: 40 }, gay: .35 }); s.move('photographer', -6, 3.2, -6.3, 3.2, E, { act: 'photo' }); s.move('guest', -4.5, 3.4, -4.4, 3.3, -E, { act: 'pose' }); },
   palace(s) {
     s.walk([[-21, 9.2], [-12.6, 9.2], [-12.6, 14.4], [-21, 14.4]], .5, [0, 1.15, 2.3, 3.45].map(l => ['alms', l, 0]), { s: 6 }); s.one(-16.6, 15.6, PI, 'local', { ...FREE, act: 'wai' }); s.one(-17.6, 15.7, PI, 'granny', { act: 'wai', ...FREE });
     s.photo(-6.6, 17.2, PI, 2.9, ['summer', 'local']); s.family([[-20, 19.4], [-8, 19.4], [-8, 21.8], [-20, 21.8]], { s: 3 }); s.ring([[16, 23.9, 'guide', { act: 'flag', hands: undefined, props: undefined }], [17.4, 24.6, 'tourist'], [17, 25.9, 'traveller', FREE], [15.4, 25.3, 'mapreader', { act: 'map', hands: undefined, props: undefined }]], { sight: { x: 24, y: 9, z: 5 }, gay: .15 }); s.one(-26, 21, 1, 'sweeper');
@@ -39,12 +30,19 @@ const PLAN = {
     s.one(-31, -3.2, E, 'dancer', {}); s.one(-31, -5, E, 'dancer', { flip: -1 }); s.ring([[-30.6, -8.6, 'granny'], [-29.7, -8.9, 'schoolboy']], { sight: { x: -31, y: 1.3, z: -4 } }); s.one(30.4, -4.4, -.8, 'monksweep');
     s.ring([[30.6, -9.4, 'guide', { act: 'present' }], [31.6, -8.7, 'tourist'], [30.8, -8.2, 'officelady']], { sight: { x: 20, y: 5, z: -3 }, gay: .12 });
   },
-  tien(s) {
-    s.talk([s.one(-34, -2.5, PI, 'fisher'), s.one(-35.7, -2.5, PI, 'fisher')], { gay: .3 }); s.one(-38.1, 9.1, .1, 'shopper', { act: 'take' }); s.one(-29.3, 9.1, -.1, 'tourist', { ...FREE, act: 'take' });
-    s.one(-49.4, 11, PI, 'florist'); s.one(-49.3, 9.5, 0, 'summer', { ...FREE, act: 'take' }); s.family([[-46, 1], [-30, 1], [-30, 2.8], [-46, 2.8]], { s: 8 }, 'local', 'local');
+  tien(s) { // the street, the hall, the pier
+    s.one(-39.4, 24.0, .1, 'shopper', { act: 'take' }); s.one(-29.9, 24.0, -.1, 'tourist', { ...FREE, act: 'take' }); for (const [x, j, k] of [[-55.6, 'granny', 1], [-47.4, 'seller', 0], [-32.4, 'granny', 0], [-12.2, 'seller', 1], [-7.6, 'cook2', 0]]) s.one(x, 15.75 - k * .1, 0, j, { free: 1, act: k ? 'fan' : 'offer', lift: .12 });
+    s.one(-51, 17.75, PI, 'local', { ...FREE, act: 'take' }); s.one(-46.6, 17.75, PI, 'shopper', { act: 'point' }); s.one(-11.8, 17.75, PI, 'officelady', { ...FREE, act: 'take' }); s.one(-26, 24.75, 0, 'grandpa', { ...FREE, act: 'take' });
+    const t = (x, z, r, j, a) => { const p = s.one(x, z, r, j, { sit: 1, act: a }); p.root.position.y += .02; return p; }; s.talk([t(-45.6, 25.5, E, 'tourist', 'eat'), t(-44.0, 25.55, -E, 'summer', 'drink')], { gay: .4 }); t(-36.4, 25.5, E, 'officeman', 'eat');
+    s.walk([[-20.7, 17], [-20.7, -1.4], [-19.3, -1.4], [-19.3, 17]], .7, [['traveller', 0, 0, FREE], ['summer', 1.1, .1, FREE], ['monksweep', 9, 0, FREE], ['backpacker', 18, 0], ['local', 26, 0, FREE]], { s: 6 }); s.family([[-52, 19.2], [-24, 19.2], [-24, 20.6], [-52, 20.6]], { s: 14 }, 'local', 'local');
+    s.one(-22.8, 10.3, E, 'seller', { free: 1, act: 'arms', lift: .1 }); s.one(-17.2, 3.75, -E, 'fruit', { free: 1, act: 'offer', lift: .1 }); s.ring([[-23.7, -7.9, 'tourist'], [-22.9, -8.1, 'photographer']], { sight: { x: 0, y: 30, z: -150 }, gay: .2 }); s.one(-25.2, -2.0, 0, 'monksweep', { ...FREE, act: 'idle' });
   },
   dinner(s) { // the terrace in the evening
-    s.table([[23, 3.55, 0, 'guest', 'eat'], [24, 5.25, PI, 'officelady', 'drink']]); s.table([[29.5, 5.25, PI, 'local', 'eat'], [28.5, 3.55, 0, 'summer', 'eat']]); s.move('summer', 23, 5.9, 33, 4.6, 2.4); s.move('waiter', 29.6, 5.9, 26.3, 6.2, -2.4);
+    s.table([[23.08, 3.45, 0, 'guest', 'eat'], [23.92, 5.35, PI, 'officelady', 'drink']]); s.table([[29.42, 5.35, PI, 'local', 'eat'], [28.58, 3.45, 0, 'summer', 'eat']]); s.move('summer', 23, 5.9, 33, 1.9, 2.4); s.move('waiter', 29.6, 5.9, 28.4, 9.1, PI);
+    s.table([[16.18, -.25, PI, 'guest', 'drink'], [17.02, -2.15, 0, 'summer', 'eat']]); s.table([[33.88, 6.35, PI, 'traveller', 'eat'], [34.72, 4.45, 0, 'officelady', 'drink']]); s.table([[18.78, 5.35, PI, 'tourist', 'eat'], [19.62, 3.45, 0, 'local', 'drink']]); s.table([[20.78, 8.65, PI, 'shopper', 'eat'], [21.62, 6.75, 0, 'guest', 'eat']]); s.table([[26.82, 8.65, PI, 'officeman', 'drink'], [25.98, 6.75, 0, 'officelady', 'eat']]); s.table([[31.18, 8.85, PI, 'granny', 'eat'], [32.02, 6.95, 0, 'local', 'eat']]);
+  },
+  massage(s) { // two guests with their feet in warm water; one foot is being cared for
+    s.one(1.1, 3.95, PI, 'summer', { sit: 1, act: 'sit', ...FREE }); s.one(4.4, 3.95, PI, 'traveller', { sit: 1, act: 'drink', hands: ['relax', 'cup'], props: ['cup'] });
   },
   arun(s) {
     s.walk([[-6.5, -8], [-6.5, -26.4], [-8.3, -26.4], [-8.3, -8]], .5, [0, 1.15, 2.3].map(l => ['alms', l, 0]), { s: 4 }); s.one(7.4, -9.4, -.6, 'monksweep'); s.photo(8.4, 12.9, PI, 2.8, ['tourist', 'summer']);
@@ -84,4 +82,4 @@ const PLAN = {
   cafe4(s) { s.talk([s.move('officelady', -5.4, 4.3, -5.02, 4.08, PI, { sit: 1, act: 'sit' }), s.one(-4.18, 2.52, 0, 'traveller', { sit: 1, act: 'drink', hands: ['relax', 'cup'], props: ['cup'] })], { gay: .3 }); },
   pier4(s) { s.one(18.2, -3, PI, 'fisher'); s.ring([[29.9, 1, 'summer'], [30.8, 1.3, 'tourist']], { sight: { x: 26, y: 2, z: -60 }, gay: .3 }); },
 };
-export function crowds(w) { if (!DATA) return; for (const id in PLAN) { const z = w.zones[id]; if (!z || z.lively) continue; z.lively = true; const g = id === 'boat' ? w.boat : z.group; PLAN[id](new Scene(w, z, g, z.floor || 0)); } }
+export function crowds(w) { if (!DATA) return; for (const id in PLAN) { const z = w.zones[id]; if (!z || z.lively) continue; z.lively = true; PLAN[id](new Scene(w, z, z.group, z.floor || 0)); } }

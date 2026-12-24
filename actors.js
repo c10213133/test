@@ -191,6 +191,7 @@ export class Bear {
     // ---- what hangs on the bear comes along late ----
     const jolt = Math.abs(c) * go, hat = this.spring(12, clamp(-push * .006 - pitch * .10, -.16, .16), h), sway = this.spring(16, clamp(-rate * .05 + a * .05 * go, -.3, .3), h), flap = this.spring(20, clamp(push * .012 + (air ? -vy * .05 : 0) + jolt * .10 * (1 + run), -.5, .5), h);
     if (this.hat) { this.hat.rotation.x = hat; this.hat.rotation.z = sway * .35; } if (P.backpack) { P.backpack.rotation.x = flap * .28; P.backpack.rotation.z = -sway * .5; P.backpack.position.y = this.rest.backpack.y - jolt * .014 * go; } if (this.bag) { this.bag.rotation.x = flap * .8; this.bag.rotation.z = sway * 1.1; }
+    if (this.hat) { const u = this.hat.visible ? 1 : 0; if (this.under !== u) { this.under = u; for (const o of [P.earL, P.earR]) { o.userData.p0 ||= o.position.clone(); o.position.copy(o.userData.p0); o.scale.setScalar(u ? .85 : 1); if (u) { o.position.y -= .12; o.position.x *= 1.05; } } } } // the ears lie flat under the brim
     const te = Math.sin(t * .9 + s * 7) > .96 ? Math.sin(t * 40) * .16 : 0; P.earL.rotation.z = te - flap * .5 + sway * .5; P.earR.rotation.z = -te + flap * .5 + sway * .5; P.earL.rotation.x = P.earR.rotation.x = -flap * .55;
     let d = this.yaw - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 11); this.free = false;
   }

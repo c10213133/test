@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { riverTower } from './arunriver.js';
 import { CARVED } from './arun_spots.js';
 import { KINDS, paintByName } from './paint.js';
 import { rnd } from './world.js';
-import { join, mixOf } from './many.js';
+import { join, mixOf, thin } from './many.js';
 // The temple and old-town places of days 2 and 4: models from build_temples2.py, their materials, and the dressing of each place.
 import { beds, greatTree } from './nature.js';
 import { LITE } from './gpu.js';
@@ -30,21 +29,34 @@ export function kitTemples(w, root) { whole(root); // the shared file (temples0)
   for (const o of [...root.children]) w.kit.add(o);
 }
 // copies of a small thing; one or two get company far below the ground, because light versions for the distance start at three
-const DARK = /^(ar_(yak|ling|kin|gar|ind|wall|tiles)|shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|lotuspick|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
-const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? l : [...l, ...Array.from({ length: 3 - l.length }, () => [l[0][0], -400, l[0][2]])], small, !DARK.test(n));
+const DARK = /^(swimmer|wspan|wpole|ferry|ar_(yak|ling|kin|gar|ind|wall|tiles)|shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|lotuspick|pigeon|rug|medallion|carved|pendant|balus)/; // these throw no shadow: walls, far things, flat things
+export const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? l : [...l, ...Array.from({ length: 3 - l.length }, () => [l[0][0], -400, l[0][2]])], small, !DARK.test(n));
 // ---- large single pieces: one mesh with the full model, one with its light version (name + '_far', made by build_temples2.py).
 // Only one of them is drawn, by the distance from the eye to the box around it; the light one throws the shadow of both.
 const box = new THREE.Box3(), eye = new THREE.Vector3();
 function fuse(w, n, top) { // all materials of a model in the one material of the place, so a building is one draw call
   const by = new Map(), one = new THREE.Matrix4(); w.get(n).traverse(k => { if (!k.isMesh) return; const x = mixOf(top, k.material), m = x ? x[0].material(true, k.material.side) : k.material, L = by.get(m) || []; L.push({ g: k.geometry, m: one, j: 0, vc: true, aI: [x ? x[1] : 0] }); by.set(m, L); }); return [...by].map(([m, L]) => [join(L, { aI: 1 }, true), m]);
 }
-export function hero(w, n, g, x, y, z, r = 0, s = 1, near = 12, cast = true) {
+// Triangles in the order of 16 slices round the upright axis, twice in a row, so any run of neighbouring slices is one draw range. A slice is
+// drawn only where its box is in the picture and, for a solid round thing (solid), only on the side that faces the eye.
+const NS = 16, fru = new THREE.Frustum(), mvp = new THREE.Matrix4(), loc = new THREE.Vector3();
+function slices(ge) {
+  const p = ge.attributes.position, ix = ge.index, S = Array.from({ length: NS }, () => []), B = S.map(() => [0, 1, 2].map(() => new THREE.Box3())), v = new THREE.Vector3(), c = ge.boundingBox.getCenter(new THREE.Vector3()); for (let i = 0; i < ix.count; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += p.getX(ix.getX(i + k)); y += p.getY(ix.getX(i + k)); z += p.getZ(ix.getX(i + k)); } const f = y < 13 ? 0 : y < 36 ? 1 : 2; /* foot, middle, top */ const k = Math.floor((Math.atan2(x / 3 - c.x, z / 3 - c.z) / (2 * PI) + 1) * NS) % NS; S[k].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); for (let j = 0; j < 3; j++) B[k][f].expandByPoint(v.fromBufferAttribute(p, ix.getX(i + j))); }
+  const at = [0], A = new ix.array.constructor(ix.count * 2); for (let k = 0; k < NS * 2; k++) { A.set(S[k % NS], at[k]); at.push(at[k] + S[k % NS].length); } ge.setIndex(new THREE.BufferAttribute(A, 1)); return { at, B, c };
+}
+function slice(ge, q, m, cam, solid) {
+  fru.setFromProjectionMatrix(mvp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(m.matrixWorld)); loc.setFromMatrixPosition(cam.matrixWorld); m.worldToLocal(loc); const a = Math.atan2(loc.x - q.c.x, loc.z - q.c.z) / (2 * PI) * NS, on = k => { if (solid) { let d = Math.abs(((k + .5 - a) % NS + NS) % NS); d = Math.min(d, NS - d); if (d > 6) return false; } return q.B[k].some(b => !b.isEmpty() && fru.intersectsBox(b)); };
+  let best = 0, end = 0, run = 0, any = false; for (let k = 0; k < NS * 2; k++) if (!on(k % NS)) { if (++run > best && run <= NS) { best = run; end = k; } } else { run = 0; any = true; } // the longest gap is left out
+  if (!any) return ge.setDrawRange(0, 0); const f = (end + 1) % NS, n = NS - best; ge.setDrawRange(q.at[f], q.at[f + n] - q.at[f]);
+}
+export function hero(w, n, g, x, y, z, r = 0, s = 1, near = 12, cast = true, solid = false) {
   let top = g; while (top.parent && top.parent !== w.scene) top = top.parent; const M = [];
-  for (const [q, far] of [[n, 0], [n + '_far', 1]]) for (const [ge, mat] of fuse(w, q, top)) { const m = new THREE.Mesh(ge, mat); m.name = q; m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.receiveShadow = true; m.castShadow = !!far && cast; m.userData.live = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); const all = ge.index.count;
-    m.onBeforeRender = (_, __, cam) => { box.copy(ge.boundingBox).applyMatrix4(m.matrixWorld); const d = box.distanceToPoint(eye.setFromMatrixPosition(cam.matrixWorld)); ge.setDrawRange(0, d < near !== !!far ? all : 0); }; if (far) { m.onBeforeShadow = () => ge.setDrawRange(0, all); } g.add(m); M.push(m); }
+  for (const [q, far] of [[n, 0], [n + '_far', 1]]) for (const [ge, mat] of fuse(w, q, top)) { const m = new THREE.Mesh(ge, mat); m.name = q; m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.receiveShadow = true; m.castShadow = !!far && cast; m.userData.live = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); const all = ge.index.count, sl = all > 9000 ? slices(ge) : null;
+    m.onBeforeRender = (_, __, cam) => { box.copy(ge.boundingBox).applyMatrix4(m.matrixWorld); let d = box.distanceToPoint(eye.setFromMatrixPosition(cam.matrixWorld)); if (solid && d < near) { const e = cam.matrixWorld.elements, c = m.matrixWorld.elements, u = c[12] - e[12], v = c[14] - e[14]; if (-(e[8] * u + e[10] * v) < -.3 * Math.hypot(u, v)) d = near; } /* it stands behind the lens */ if (d < near === !!far) ge.setDrawRange(0, 0); else if (sl) slice(ge, sl, m, cam, solid); else ge.setDrawRange(0, all); }; if (far && cast && LITE && all > 9000) { m.castShadow = false; const o = new THREE.Mesh(thin(ge, ge.boundingSphere.radius / 13), mat); o.position.copy(m.position); o.rotation.y = r; o.scale.setScalar(s); o.castShadow = true; o.layers.set(1); o.userData.live = true; o.name = q; o.onBeforeRender = () => o.geometry.setDrawRange(0, 0); o.onBeforeShadow = () => o.geometry.setDrawRange(0, Infinity); g.add(o); } /* on a phone the outline is enough for the shadow */ else if (far) { m.onBeforeShadow = () => ge.setDrawRange(0, all); } g.add(m); M.push(m); }
   return M;
 }
 export function lay(w, n, g, x, y, z, r = 0, s = 1, cast = true, small = false) { const o = w.put(n, g, x, y, z, r, s, small); if (!cast) o.traverse(k => { k.castShadow = false; }); return o; }
+export const clearOf = L => (x, y, q) => !L.some(([a, b, r, lo, hi]) => y > lo && y < hi && (x - a) ** 2 + (q - b) ** 2 < r * r); // keeps the lens out of trees and pots: [x, z, radius, from height, to height]
 const HZ = i => Math.abs(Math.sin(i * 91.7 + 1.3) * 7531.77) % 1;
 export const some = (n, f) => Array.from({ length: n }, (_, i) => f(i, HZ(i), HZ(i + 500)));
 // thin smoke of incense: a few soft points that rise and bend, one draw call for a place
@@ -83,36 +95,13 @@ export function watpho(w, g, z) {
   const D = [[-23.4, 0, 3.6], [23.4, 0, 3.6], [-28.2, 0, -10.6]]; sow(w, 'donate', g, D); solid(w, z, D, .8, .7, 1); const J = [[-32.4, 0, 4], [-3.4, 0, 3.6], [3.4, 0, 3.6], [31.8, 0, 6.2]]; sow(w, 'lotusjar', g, J); solid(w, z, J, 1.3, 1.3, .8);
   sow(w, 'shoes', g, [[-32.4, 0, 8.4, HALF]]); sow(w, 'cat_lie', g, [[29.8, 0, 11.4, 2.4], [-24.8, .18, 6.7, 1]]); sow(w, 'broom', g, [[32.9, 0, 5, -1]]); sow(w, 'pots1', g, [[32.4, 0, 12, -2.4], [-32.4, 0, 12, 2.4]]); sow(w, 'rug0', g, [-20.2, -6.8, 6.8, 20.2].map(x => [x, 0, 5.6, 0, 1.05]));
 }
-// ---- Tha Tien: old shop fronts, the ferry pier, the other bank ----
-export function thatien(w, g, z) {
-  riverTower(w, g, 0, .3, -200);
-  trees(w, g, some(36, (i, a, b) => { const x = -200 + i * 11.4 + a * 5; return [x, -.4, Math.abs(x) < 92 ? -240 - b * 14 : -154 - b * 24, a * 6, .9 + b * .7]; }));
-  for (let k = 0; k < 4; k++) { const l = []; for (let i = k; i < 25; i += 4) l.push([-92 + i * 5.12, 0, 21.2, PI, 1]); sow(w, 'shoph' + ((k * 3) % 4), g, l, false); }
-  lay(w, 'pierhall', g, -20, 0, 1.2); solid(w, z, [-6, -2, 2, 6].flatMap(x => [[-20 + x, 0, -1.8], [-20 + x, 0, 4.2]]), .4, .4); solid(w, z, [[-15.4, 0, -.4]], 2.4, 2); solid(w, z, [[-22.8, 0, .3], [-22.8, 0, 2.1]], 4.6, .7, .5);
-  sow(w, 'longtail2', g, [[-20, -1.22, -8.6, 0], [-41, -1.22, -7.4, .05], [1, -1.22, -8, PI], [-62, -1.22, -16, .1]], false); const S = [[-54.6, 0, 15.6, PI]]; sow(w, 'spirit', g, S); solid(w, z, S, 1.2, 1.2);
-  sow(w, 'parasol2', g, [[-9.4, 0, 12.8, 1], [-1.4, 0, 14.6, .4]]); sow(w, 'pots0', g, [[-43.4, 0, 18.4, PI], [-22.6, 0, 18.4, PI], [-2.4, 0, 18.3, PI]]); sow(w, 'pots1', g, [[-33, 0, 18.2, PI], [-12.4, 0, 18.4, PI], [-26.9, 0, 4.6, 1]]); sow(w, 'pots2', g, [[-49, 0, 18.3, PI], [-17.4, 0, 18.4, PI], [-13.2, 0, 4.7, 2]]);
-  sow(w, 'bunting', g, [-48, -36, -24, -8].flatMap(x => [[x, 6.2, 16.4, HALF * .94, .9]]).concat([[-20, 3.3, 4.45, 0, .8]])); sow(w, 'cat_sit', g, [[-20.9, .5, 2.1, 2.6]]); sow(w, 'cat_grey', g, [[-38.2, 0, 16.4, 2]]); sow(w, 'cat_lie', g, [[-23.8, .5, .3, .5]]); sow(w, 'broom', g, [[-13.9, 0, 1.3, -HALF]]); sow(w, 'pigeon', g, some(12, (i, a, b) => [-31 + a * 5, 0, 1 + b * 3, a * 6.28]));
-}
-// ---- the terrace on the river ----
-export function terrace(w, g, z, tb) {
-  sow(w, 'tableset', g, tb.map(a => [a[0], 1.378, a[1], 0, 1.05])); sow(w, 'pendant', g, [14.6, 19.3, 24, 28.7, 33.4].flatMap(x => [[x, 6.5, 5.2, 0, 1.15], [x + 1.2, 6.5, 9.2, 0, 1]])); sow(w, 'carvedpanel', g, [13.6, 17.8, 30.2, 34.4].map(x => [x, .75, 11.42, PI, 1.1])); sow(w, 'curtain', g, [[11.9, 3, 10.9, 0], [35.2, 3, 10.9, 0]].map(a => [a[0], .62, a[2], 0, 1.05])); const P = [[20.4, .6, 10.6], [27.6, .6, 10.6]]; sow(w, 'lotusjar', g, P); solid(w, z, P, 1.3, 1.3, .8); sow(w, 'pots0', g, [[12.7, .6, 1.8, HALF, .9], [35.3, .6, 6.6, -HALF, .9]]); sow(w, 'pots1', g, [[34.8, .6, 10.4, -2.5, .9]]); sow(w, 'cat_sit', g, [[22.4, .6, 9.9, 2.6]]); sow(w, 'rug0', g, [[16.6, .62, 3.4, HALF], [33, .62, 7.6, 0]]); trees(w, g, [[40, 0, 14, 0, .7], [43, 0, 9, 2, .6], [46, 0, 16, 1, .9]]);
-}
-// ---- Thonburi canals ----
-export function canals(w, g, z, canalZ, L, H, bridges) {
-  const yaw = x => -Math.atan2(canalZ(x + 1) - canalZ(x - 1), 2), T = [[46, 1], [196, -1], [300, 1], [408, -1]], free = q => !T.some(t => Math.abs(t[0] - q[0]) < 11 && Math.sign(q[2] - canalZ(q[0])) === t[1]); // a landing takes the place of a house
-  for (let k = 0; k < 4; k++) sow(w, 'canalh' + k, g, H.filter(free).filter((_, i) => i % 4 === k), false);
-  sow(w, 'templanding', g, T.map(([x, s]) => [x, 0, canalZ(x) + s * 13.4, (s > 0 ? PI : 0) + yaw(x), 1]), false); sow(w, 'bghall0', g, T.slice(0, 2).map(([x, s]) => [x + 12, .6, canalZ(x) + s * 36, (s > 0 ? PI : 0) + .2, 1]), false); sow(w, 'bghall1', g, T.slice(2).map(([x, s]) => [x + 10, .6, canalZ(x) + s * 36, (s > 0 ? PI : 0) - .2, 1]), false);
-  sow(w, 'spirit', g, some(9, (i, a) => { const x = 22 + i * 46, s = i % 2 ? 1 : -1; return [x, .8, canalZ(x) + s * 11.6, s > 0 ? PI : 0, 1.1]; }).filter(free)); trees(w, g, some(66, (i, a, b) => { const x = -34 + i * 8, s = i % 2 ? 1 : -1; return [x, .4, canalZ(x) + s * (22 + b * 20), a * 6, .9 + a * .8]; })); riverTower(w, g, L + 95, 0, canalZ(L) - 14, 0, .96, false);
-  sow(w, 'reed', g, some(96, (i, a, b) => { const x = -24 + i * 4.8 + a * 2, s = i % 2 ? 1 : -1; return [x, .55, canalZ(x) + s * (10.6 + b * 1.6), a * 6, .9 + b * .6]; }));
-  sow(w, 'pots0', g, some(12, (i, a) => { const x = 8 + i * 35, s = i % 2 ? 1 : -1; return [x, .75, canalZ(x) + s * 10.9, a * 6, 1.1]; })); sow(w, 'bunting', g, bridges.map(x => [x, 5.4, canalZ(x), HALF + yaw(x), 1.5]));
-}
 // ---- Wat Arun: gate of two giants, a garden walk, a terrace one can climb and walk round, the great tower ----
 export const TOWER = -79.5, TERR = 1.2; // middle of the tower, height of its terrace
 export function arun(w, g, z) {
   const Z = TOWER, Y = TERR, F = Z + 30; // F: front edge of the terrace
-  hero(w, 'ar_main', g, 0, 0, Z, 0, 1, 13, false);
+  hero(w, 'ar_main', g, 0, 0, Z, 0, 1, 13, false, true);
   for (const n in CARVED) sow(w, n, g, CARVED[n].map(([x, y, q, r, s]) => [x, y, Z + q, r, s]));
-  sow(w, 'ar_corner', g, [[-24, Y, Z + 24], [24, Y, Z + 24], [-24, Y, Z - 24], [24, Y, Z - 24]], false); sow(w, 'ar_mondop', g, [[-25.2, Y, Z, HALF], [25.2, Y, Z, -HALF]], false);
+  for (const [a, b] of [[-24, 24], [24, 24]]) hero(w, 'ar_corner', g, a, Y, Z + b, 0, 1, 4.5, true, true); sow(w, 'ar_corner_far', g, [[-24, Y, Z - 24], [24, Y, Z - 24]], false); for (const s of [-1, 1]) hero(w, 'ar_mondop', g, s * 25.2, Y, Z, -s * HALF, 1, 5);
   // the terrace: carved wall, floor, white railing, broad low steps
   const stone = w.std({ color: '#d9ccb2', roughness: .7 }), W = [], R = [], side = Array.from({ length: 9 }, (_, i) => 5 + i * 3);
   for (const s of [-1, 1]) for (const q of side) { W.push([s * q, 0, F, 0]); R.push([s * q, Y, F - .3, s > 0 ? 0 : PI]); } for (const s of [-1, 1]) for (let i = 0; i < 9; i++) R.push([s * 30.1, Y, F - 1.9 - i * 3, HALF]); sow(w, 'ar_wall', g, W); sow(w, 'ar_rail', g, R);
@@ -135,13 +124,9 @@ export function arun(w, g, z) {
   [[-34, -3], [-18, -3], [18, -3], [34, -3]].forEach(([x, q], i) => { lay(w, 'tchedi' + i, g, x, 0, q, 0, .95); w.col(z, x, q, 4.6, 4.6); });
   sow(w, 'bghall0', g, [[-52, 0, -30, HALF, 1.1], [52, 0, -30, -HALF, 1.1], [-50, 0, 44, PI, .9]], false); sow(w, 'sprang1', g, [[-40, 0, -20, 0, .8], [40, 0, -20, 0, .8]], false);
   // the river side: landing stage, a quay, the old town over the water
-  lay(w, 'pierhall', g, 14, 0, 24.6, PI, 1); const wt = new THREE.Mesh(new THREE.PlaneGeometry(420, 70).rotateX(-HALF), w.waterLo.material); wt.position.set(0, .03, 64); wt.userData.live = true; g.add(wt); for (let k = 0; k < 4; k++) sow(w, 'shoph' + k, g, some(11, i => [-100 + (i * 4 + k) * 5.12, 0, 98, PI, 1.15]), false);
+  lay(w, 'pierhall', g, 14, 0, 24.6, PI, 1); const wt = new THREE.Mesh(new THREE.PlaneGeometry(420, 70).rotateX(-HALF), w.waterLo.material); wt.position.set(0, .03, 64); wt.userData.live = true; g.add(wt); for (let k = 0; k < 6; k++) sow(w, 'tbay' + k, g, some(8, i => [-100 + (i * 6 + k) * 4.84, 0, 98, PI, 1.1]), false);
   trees(w, g, [...some(30, (i, a, b) => [(i % 2 ? 1 : -1) * (42 + b * 14), 0, -66 + i * 2.9, a * 6, .9 + a * .6]), ...some(8, (i, a, b) => [(i < 4 ? -46 : 30) + (i % 4) * 5, 0, 24 + b * 3, a * 6, .6 + a * .25])]); sow(w, 'bgtree0', g, some(24, (i, a, b) => [-120 + i * 10, 0, 108 + b * 8, a * 6, 1.2 + a]), false);
   sow(w, 'parasol2', g, [[10.6, 0, 16.6, 1], [-16.4, 0, 15.8, .4]]); const D = [[9.4, Y, Z + 19.2], [-9.4, Y, Z + 19.2]]; sow(w, 'donate', g, D); solid(w, z, D, .8, .7, 1); sow(w, 'shoes', g, [[-28.6, 0, 16.0, 0], [19.8, 0, 16, .1]]); sow(w, 'pots1', g, [[-8.4, 0, 16.6, PI], [20.6, 0, 17, PI]]); sow(w, 'cat_sit', g, [[-20.6, 1.29, 5.2, .6]]); sow(w, 'cat_grey', g, [[12.4, 0, 16.4, 2.6]]); sow(w, 'cat_lie', g, [[26.6, 1.29, 10.4, 1]]); sow(w, 'pigeon', g, some(18, (i, a, b) => [-9 + a * 6, 0, 5 + b * 5, a * 6.28])); sow(w, 'broom', g, [[30.6, 0, 1, 2]]);
-}
-// ---- massage room ----
-export function massage(w, g, z) {
-  sow(w, 'carvedpanel', g, [[-5.82, .5, 2.6, HALF], [-5.82, .5, -1.6, HALF], [5.82, .5, 2.6, -HALF], [5.82, .5, -1.6, -HALF]]); sow(w, 'curtain', g, [[-2.5, .3, -4.7, 0, 1.1], [1.4, .3, -4.7, 0, 1.1]]); sow(w, 'pendant', g, [[-3, 3.8, 0, 0, .9], [0, 3.8, 2.2, 0, .9], [3, 3.8, 0, 0, .9]]); const S = [[-.0, 0, -4.4, 0]]; sow(w, 'oilshelf', g, S); solid(w, z, S, 2, .6, 1); const F = [[-2.4, 0, 1.8], [-1.5, 0, 2.2], [3.4, 0, 1.6]]; sow(w, 'footbath', g, F); sow(w, 'rug0', g, [[0, 0, 1.6, 0, 1.1]]); sow(w, 'lotusjar', g, [[5.0, 0, .2, 0, .8]]); solid(w, z, [[5, 0, .2]], 1, 1, .7); sow(w, 'shoes', g, [[-1.9, 0, 4.55, PI, .9]]); sow(w, 'pots0', g, [[-5.1, 0, -4.2, .8, .8]]); sow(w, 'pots2', g, [[2.6, 0, 4.3, PI, .8]]); sow(w, 'cat_lie', g, [[4.0, 0, 3.9, 2.6]]); smoke(g, [[.62, 1.05, -4.4]], { h: .9, a: .12 });
 }
 // ==== day 4 ====
 export function market(w, g, z, S) { // S: places of the shops [x, y, z, r]
@@ -159,7 +144,7 @@ export function ayutthaya(w, g, z) {
   trees(w, g, some(30, (i, a, b) => { const t = i / 30 * PI * 2; return [2 + Math.cos(t) * (58 + a * 16), -.6, Math.sin(t) * (54 + b * 16), a * 6, 1 + b * .8]; })); sow(w, 'cat_lie', g, [[-9.4, 0, 15.4, 2]]); sow(w, 'pots1', g, [[4.4, 0, -36, 0]]);
 }
 export function breakfast(w, g, z, tb) {
-  sow(w, 'pendant', g, [[-.6, 4.2, 2.6, 0, 1.1], [-4.4, 4.2, 4.1, 0, 1.1], [2.8, 4.2, 3, 0, 1.1], [3, 4.2, -2.6, 0, 1.1]]); sow(w, 'rug1', g, [[3.4, 0, 1.6, HALF]]); sow(w, 'rug0', g, [[-2.4, 0, -1.6, 0]]); sow(w, 'curtain', g, [-6, -3, 0, 3, 6].map(x => [x, .92, -4.92, 0, .98])); sow(w, 'tableset', g, tb.map(a => [a[0], .785, a[1], 0, .92])); sow(w, 'carvedpanel', g, [[-7.28, .9, 3.4, HALF, .8], [-7.28, .9, -3.2, HALF, .8]]); sow(w, 'pots0', g, [[-6.6, 0, 1.6, HALF, .9]]); sow(w, 'pots1', g, [[3.2, 0, 4.4, PI, .9]]); sow(w, 'lotusjar', g, [[6.4, 0, -.6, 0, .8]]); solid(w, z, [[6.4, 0, -.6]], 1.1, 1.1, .7);
+   sow(w, 'curtain', g, [-6, -3, 0, 3, 6].map(x => [x, .92, -4.92, 0, .98])); sow(w, 'carvedpanel', g, [[-7.28, 1.2, -3.5, HALF, .8]]); sow(w, 'pots0', g, [[-6.6, 0, 1.6, HALF, .9]]); sow(w, 'pots1', g, [[3.2, 0, 4.4, PI, .9]]); sow(w, 'lotusjar', g, [[6.4, 0, -.6, 0, .8]]); solid(w, z, [[6.4, 0, -.6]], 1.1, 1.1, .7);
 }
 export function garden(w, g, z, tb) {
   sow(w, 'trellis', g, [-9, -5.6, 1.4, 5.2, 9].map(x => [x, 0, 8.16, PI]).concat([[-10.76, 0, 5.4, HALF], [-10.76, 0, .6, HALF], [10.76, 0, -3, -HALF], [10.76, 0, 6.2, -HALF]])); sow(w, 'kitchen', g, [[-5.6, 0, -7.93, 0, .85], [2.8, 0, -7.93, 0, .85]]); sow(w, 'tableset', g, tb.map(a => [a[0] + .1, .785, a[1], 0, .8])); sow(w, 'pendant', g, [-8, -5, -2, 1, 4].map(x => [x, 3.5, -5.9, 0, 1])); sow(w, 'lotusjar', g, [[9.6, 0, 4.6], [-9.7, 0, 6.6]]); solid(w, z, [[9.6, 0, 4.6]], 1.3, 1.3, .8); sow(w, 'pots0', g, [[-9.9, 0, -5.4, 1], [.8, 0, 7.4, PI]]); sow(w, 'pots1', g, [[6.4, 0, 7.4, PI], [9.8, 0, -1.6, -HALF]]); sow(w, 'parasol2', g, [[-9, 0, 2.2, 1]]); sow(w, 'cat_grey', g, [[4.6, 0, 6.6, 2.8]]); trees(w, g, some(16, (i, a, b) => { const t = i / 16 * PI * 2; return [Math.cos(t) * (17 + a * 5), 0, Math.sin(t) * (14 + b * 5), a * 6, .6 + b * .4]; }));

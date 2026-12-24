@@ -22,11 +22,11 @@ export const MOODS = {
   // temples: gold and lapis; cool marble; white river quarter
   palace: M(DAY, { low: [.80, .50, .34], sky: ['#a4baf6', 1.1], env: .68, cover: .5, far: '#f6dfae', near: '#8fb0cc', d: .0052, sun: ['#ffe2ac', 1.22], gnd: ['#c9a261', 1.4], glow: .55, moss: .35 }),
   watpho: M(ROOM, { float: 1, far: '#ffcf8c', near: '#a4553c', d: .010, s: 9, max: .3, sun: ['#ffdca0', 1.3], sky: ['#f2cfa8', 1], gnd: ['#b8783a', 1.6], shafts: [7, 8, 1.7], glow: .5, dust: '#ffd27a' }),
-  tien: M(DAY, { far: '#f0ead0', near: '#b0c4c0', d: .0045, sun: ['#ffeabc', 1.2], gnd: ['#c2a478', 1.35] }),
-  canal: M(DAY, { low: [.90, .25, -.36], mist: 3, disk: .7, water: '#24503a', float: 1, k: .95, far: '#ffdf8e', near: '#5fa08a', d: .0080, max: .56, top: '#4a8fb4', s: 6, sun: ['#ffdf98', 1.3], sky: ['#b4dcd4', 1], gnd: ['#8a9a58', 1.35], glow: .5, moss: 1, dust: '#f0ffb8' }),
+  tien: M(DAY, { far: '#f0ead0', near: '#c4c8b8', d: .0040, sun: ['#ffeabc', 1.2], sky: ['#d4dcea', 1.35], gnd: ['#e0bc80', 2.1], low: [-.42, .74, -.52] }),
+  canal: M(DAY, { low: [.90, .25, -.36], mist: 3, disk: .7, water: '#4a441f', float: 1, k: .95, far: '#ffe6a8', near: '#8fae90', d: .0046, max: .44, top: '#79a8c4', s: 14, sun: ['#ffdf98', 1.3], sky: ['#d0dcd4', 1.3], gnd: ['#a89a68', 1.7], glow: .5, moss: .6, dust: '#f0ffb8' }),
   arun: M(DAY, { low: [-.86, .44, .25], mist: 1.5, disk: .5, far: '#ffd3a0', near: '#96a6c8', d: .0038, max: .4, sun: ['#ffd796', 1.5], gnd: ['#c4a680', 1.35], glow: .5, moss: .45 , sky: ['#9fb4f6', 1.15], env: .62, cover: .5, k: .6, far: '#e8d2b4'}),
-  dinner: M(EVE, { low: [-.30, .135, -.94], mist: 2.5, water: '#54342f', far: '#ff9f62', near: '#a05a78', d: .0062, glow: 1.2, sun: ['#ff9f58', 1.3], sky: ['#b39ac4', 1.1] }),
-  massage: M(ROOM, { far: '#e8a45c', near: '#7c4a30', d: .016, max: .35, sun: ['#ffc27a', 1], sky: ['#e8bc92', 1.1], gnd: ['#a5622e', 1.7], dust: '#ffb860' }),
+  dinner: M(EVE, { low: [-.30, .135, -.94], mist: 2.5, water: '#54342f', far: '#ff9f62', near: '#a05a78', d: .0040, max: .42, glow: 1.2, sun: ['#ff9f58', 1.3], sky: ['#b39ac4', 1.1] }),
+  massage: M(ROOM, { far: '#e8c49a', near: '#8a6a50', d: .012, max: .25, sun: ['#ffdcae', 1], sky: ['#efdcc4', 1.15], gnd: ['#a88464', 1.6], dust: '#ffd9a0' }),
   // markets: savannah straw, green iron, bunting, brick, neon
   safari: M(DAY, { low: [.40, .165, -.90], mist: 3, disk: .9, float: 1, k: .95, far: '#ffc766', near: '#c08a48', d: .0080, max: .62, s: 12, top: '#6f9fc0', sun: ['#ffc97a', 1.35], gnd: ['#b8893c', 1.5], glow: .5, moss: .3, dust: '#f7e08a' }),
   torkor: M(ROOM, { far: '#f2f0d2', near: '#9fc2ac', d: .013, max: .5, sky: ['#dcebdc', 1], gnd: ['#a89a5a', 1.3], shafts: [6, 6, 1.8] }),

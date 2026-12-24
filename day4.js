@@ -1,3 +1,4 @@
+import { breakfastRoom } from './rooms.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, paintByName, KINDS } from './paint.js';
@@ -47,14 +48,14 @@ export function* buildDay4(w, extra) {
 
   yield;
   // ---- hotel breakfast room ----
-  g = at(10000); B = batch(g); w.floor(g, 0, 0, 15, 10.4, T.planks, 4.2, 0, { roughness: .4 }); const cr = wall('#e8d9bc'), teal = wall('#2f6f70');
+  g = at(10000); B = batch(g); w.floor(g, 0, 0, 15, 10.4, null, 1, 0, { color: '#b9ab94' }); const cr = wall('#e8d9bc'), teal = wall('#2f6f70');
   B.box(0, 2.2, 5.1, 15, 4.4, .2, cr); B.box(-7.4, 2.2, 0, .2, 4.4, 10.4, teal); B.box(7.4, 2.2, -2.2, .2, 4.4, 6, cr); B.box(7.4, 2.2, 4.4, .2, 4.4, 1.4, cr); B.box(7.4, 3.8, 2.2, .2, 1.2, 3.2, cr); B.box(0, 4.45, 0, 15, .15, 10.4, cr);
   for (let x = -7.4; x <= 7.5; x += 2.96) B.box(x, 2.2, -5.1, .16, 4.4, .2, mats.dkwood); B.box(0, .45, -5.1, 15, .9, .2, mats.dkwood); B.box(0, 4.1, -5.1, 15, .5, .24, mats.dkwood); for (const x of [-4.5, 0, 4.5]) B.box(x, 4.3, 0, .2, .2, 10, mats.dkwood); for (const q of [.55, 3.85]) B.box(7.34, 1.6, q, .3, 3.2, .16, mats.brass); B.box(7.34, 3.24, 2.2, .3, .16, 3.4, mats.brass); B.done(false);
   w.box(g, 9.2, 2, 2.2, .2, 4, 6, std({ color: '#ffe9c6', emissive: '#ffdca6', emissiveIntensity: .9 }), false); w.floor(g, 8.4, 2.2, 2, 6, T.planks, 4.2, .001); w.sign(g, 'Lobby', 7.2, 3.75, 2.2, .42, { bg: '#2b3033', r: -PI / 2, glow: .7 }); w.sign(g, 'Good morning!', -7.25, 3, 0, .7, { bg: null, fg: '#ffe2a8', r: PI / 2, glow: .8 });
   { const c = new THREE.Group(); c.position.y = -16; g.add(c); const { bld, done } = w.builder(c); for (let i = 0; i < 34; i++) bld(rnd(-150, 150), rnd(-190, -40), rnd(12, 24), rnd(10, i % 3 ? 26 : 70), rnd(10, 20), i % 2); done(); w.floor(c, 0, -120, 500, 260, null, 1, 0, { color: '#8d8a90' }); }
-  z = w.zone('hotel3', { group: g, off: [0, 10000], spawn: [2.4, 0, -.9, -PI / 2], rects: [[-7.2, 7.2, -4.7, 4.9]], label: 'Hotel breakfast', indoor: 1, rate: .4, capT: 432, spots: { guide3: [5.4, 0, 2.2] }, lights: [[-4.5, 3.8, 0, 16], [0, 3.8, 0, 16], [4.5, 3.8, 0, 16]], camOk: (x, y, q) => Math.abs(x) < 7.1 && q < 4.8 && q > -4.9 && y < 4.2 }); z.taste = {};
+  z = w.zone('hotel3', { group: g, off: [0, 10000], spawn: [2.4, 0, -.9, -PI / 2], rects: [[-7.2, 7.2, -4.7, 4.9]], label: 'Hotel breakfast', dip: .55, indoor: 1, rate: .4, capT: 432, spots: { guide3: [5.4, 0, 2.2] }, lights: [[-4.5, 3.8, 0, 16], [0, 3.8, 0, 16], [4.5, 3.8, 0, 16]], camOk: (x, y, q) => Math.abs(x) < 7.1 && q < 4.8 && q > -4.9 && y < 4.2 }); z.taste = {};
   w.scatter('sideboard', g, [[-4.2, 0, -3.9], [.6, 0, -3.9]]); mk(z, [[-4.2, -3.9, 3.8, 1.2, 1.03], [.6, -3.9, 3.8, 1.2, 1.03]]); [['b_rice', -5.2], ['b_fruit', -2.6], ['b_coffee', 1.2]].forEach(([k, x]) => z.taste[k] = { p: [x, 0, -2.6], items: [-.32, .32].map(q => w.put(k, g, x + q, 1.06, -3.42, 0, 1.1)) });
-  w.person(g, -1.8, -4.3, 0, { job: 'barista', seed: 3 }); { const tb = [[-4.6, 1], [-.6, 1.6], [-4.4, 3.7]]; w.scatter('rtable', g, tb.map(a => [a[0], 0, a[1]])); w.scatter('rchair', g, tb.flatMap(a => [[a[0] - .4, 0, a[1] + .75, PI], [a[0] + .4, 0, a[1] - .75, 0]])); mk(z, tb.map(a => [a[0], a[1], 1.8, 1.6, .8])); breakfast(w, g, z, tb); }
+  w.person(g, -1.8, -4.3, 0, { job: 'barista', seed: 3 }); { const tb = [[-4.6, 1], [-.6, 1.6], [-4.4, 3.7]]; mk(z, tb.map(a => [a[0], a[1], 1.8, 1.6, .8])); breakfast(w, g, z, tb); breakfastRoom(w, g, z, tb); }
   z.npc = { guide3: w.person(g, 6.4, 2.9, -2.2, { job: 'guide', face: 'lek', hairdo: 'cap', seed: 4 }) }; w.scatter('trough', g, [[-6.4, 0, -1.4, PI / 2, .8], [5.4, 0, 4.5, 0, .8], [6.7, 0, -3.8, PI / 2, .8]]); mk(z, [[-6.4, -1.4, .9, 2, .9], [5.4, 4.5, 2, .9, .9], [6.7, -3.8, .9, 2, .9]]); w.stamps(z, [[-6.5, 0, 4.2]]);
 
   yield;

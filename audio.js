@@ -29,6 +29,13 @@ function hiss(t, len, v, freq, out = sfx, type = 'bandpass') {
   const n = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(); n.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); n.connect(f).connect(g).connect(out); n.start(t, Math.random()); n.stop(t + len);
 }
+// the long-tail engine: a rough diesel beat and the hiss of the screw; falls silent by itself when nobody calls it any more. v: 0 idle .. 1.4
+let eng = null;
+export function engine(v) {
+  if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; if (eng && t - eng.at < .05) return;
+  if (!eng) { const g = ctx.createGain(), f = ctx.createBiquadFilter(), b = ctx.createGain(), o = [0, 1, 2].map(i => { const q = ctx.createOscillator(); q.type = i === 2 ? 'square' : 'sawtooth'; q.connect(i === 2 ? b.gain : f); q.start(); return q; }); f.type = 'lowpass'; f.Q.value = 2; b.gain.value = .6; f.connect(b).connect(g).connect(sfx); g.gain.value = 0; eng = { g, f, o, at: 0 }; }
+  eng.at = t; const r = 30 + 34 * v; eng.o[0].frequency.setTargetAtTime(r * 2, t, .15); eng.o[1].frequency.setTargetAtTime(r * 3.02, t, .15); eng.o[2].frequency.setTargetAtTime(r / 2, t, .15); eng.f.frequency.setTargetAtTime(260 + 420 * v, t, .1); const G = eng.g.gain; G.cancelScheduledValues(t); G.setTargetAtTime(v ? .018 + .030 * v : 0, t, .12); G.setTargetAtTime(0, t + .4, .25);
+}
 const N = n => 220 * 2 ** (n / 12);
 export function play(k, a = 1) {
   if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime;
