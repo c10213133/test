@@ -20,6 +20,7 @@ class Scene {
   // two or more at a table: [x, z, r, job, act]
   table(L) { return this.talk(L.map(([x, zz, r, job, act]) => this.one(x, zz, r, job, { sit: 1, act, ...(act === 'eat' ? { hands: ['relax', 'rod'], props: ['spoon'] } : act === 'drink' ? { hands: ['relax', 'cup'], props: ['cup'] } : FREE) })), { gay: .3 }); }
 }
+const X0 = -5.9; // the left lane of the weekend market
 const PLAN = {
   icon(s) {
     s.ring([[59.4, -2.5, 'officelady'], [60.4, -2.3, 'traveller', FREE]], { sight: { x: 52, y: 4, z: -70 } }); s.photo(51.6, .1, PI, 2.5, ['summer', 'local']);
@@ -58,7 +59,23 @@ const PLAN = {
     s.one(3.3, 12.6, E, 'shopper', { act: 'take' }); s.one(3.3, -17.4, E, 'officelady', { ...FREE, act: 'take' }); s.one(-3.2, -22, -E, 'local', { ...FREE, act: 'take' }); s.ring([[-3.3, 5.4, 'tourist'], [-3, 6.2, 'summer', { act: 'drink', hands: ['relax', 'cup'], props: ['cup'] }]], { gay: .4 });
     s.ring([[3, -7.7, 'pupil'], [2.6, -8.5, 'schoolboy']]); s.family([[-1.3, 15], [-1.3, -24], [1.3, -24], [1.3, 15]], { s: 5 }, 'summer', 'local');
   },
-  chatu(s) { s.one(-12.6, 3.4, PI, 'shopper', { act: 'take' }); s.one(12.7, 3.4, PI, 'tourist', { ...FREE, act: 'take' }); s.ring([[-9.9, 11.8, 'shopper', { props: undefined, hands: undefined }], [-9, 11.5, 'summer']]); s.family([[-7, 4], [-7, 12.4], [7, 12.4], [7, 4]], { s: 6 }, 'tourist', 'local'); },
+  chatu(s) { // the ring road is packed; a seller in most booths, people in holiday clothes who look at the goods
+    const F = FREE, TS = ['#e8e4d8', '#c8503a', '#3f7a8a', '#e0b04c', '#2f3f5a', '#8ab0a0', '#d88aa0', '#6a7a4a'], sell = (x, z, r, job, o) => { const p = s.one(x, z, r, job, { free: 1, ...o }); p.flat = true; return p; }, cs = ['traveller', 'summer', 'backpacker', 'local', 'tourist', 'photographer'], ca = i => [cs[i % 6], { ...F, act: 'idle', shirt: TS[(i * 3) % 8], pants: ['#4a5a78', '#c8b48a', '#3a3a42', '#7a6a50'][i % 4] }];
+    s.walk([[-1.25, 22], [-1.25, 6.6], [-4.3, 3.6], [-4.3, -3.6], [-1.9, -4.4], [2.4, -4.2], [4.3, -1], [3.6, 3.4], [1.25, 6.6], [1.25, 22]], .74, Array.from({ length: 19 }, (_, i) => { const [j, o] = i % 5 === 3 ? ['shopper', { shirt: TS[i % 8] }] : ca(i); return [j, Math.floor(i / 2) * 3.0 + (i % 2) * .3, (i % 2 ? .42 : -.3) + (i % 3) * .1, o]; }), { s: 13 });
+    s.family([[.6, 22], [.6, 7], [4.8, 4.2], [4.8, -4.2], [-4.9, -4.2], [-4.9, 4.2], [-.6, 7], [-.6, 22]], { s: 30 }, 'tourist', 'local');
+    // at the stalls under the parasols
+    [[2.0, 10.3, E], [-2.0, 10.9, -E], [2.0, 13.5, E], [-2.0, 16.4, -E], [2.0, 7.7, E], [-2.0, 8.0, -E]].forEach(([x, z, r], i) => { const [j, o] = ca(i + 1); s.one(x, z, r, j, i === 5 ? { act: 'drink', hands: ['relax', 'cup'], props: ['cup'] } : { ...o, act: 'take' }); });
+    [[4.05, 13.4, 'fruit'], [-4.05, 7.4, 'fruit'], [-4.05, 13.4, 'cook2'], [4.05, 7.4, 'seller'], [4.05, 16.5, 'cook2'], [-4.05, 19.5, 'cook2'], [4.05, 10.4, 'cook'], [-4.05, 10.4, 'seller'], [-4.05, 16.5, 'local'], [4.05, 19.5, 'granny']].forEach(([x, z, j], i) => sell(x, z, x > 0 ? -E : E, j, i % 3 === 1 ? { act: 'offer' } : {}));
+    // the clock tower is where everybody meets
+    s.ring([[-2.6, 3.2, 'traveller', { shirt: TS[2] }], [-1.7, 3.5, 'backpacker'], [-2.2, 4.1, 'summer']], { gay: .4 }); s.photo(5.7, 1.6, -E - .3, 2.2, ['summer', 'local']); s.one(-2.9, -1.6, -E, 'mapreader', { act: 'map' });
+    // sellers behind their tables: talking, fanning, on the phone
+    const W = -8.0, R = 8.0, PH = { act: 'phone', hands: ['relax', 'phone'], props: ['phone'] };
+    [[W, -7.2, E], [W, -9.6, E, 'seller', { act: 'offer' }], [W, -12, E], [W, -14.4, E, 'granny', { act: 'fan' }], [W, -19.2, E], [W, -21.6, E, 'seller', PH], [R, -7.2, -E, 'fruit'], [R, -9.6, -E], [R, -12, -E, 'seller', { act: 'offer' }], [R, -16.8, -E, 'local', PH], [R, -19.2, -E, 'granny'], [R, -21.6, -E],
+      [2.05, -7.2, -E], [2.05, -9.6, -E, 'local', PH], [2.05, -16.8, -E, 'fruit'], [2.05, -21.6, -E, 'granny'], [-2.05, -7.2, E, 'local', { act: 'fan' }], [-2.05, -9.6, E], [-2.05, -16.8, E, 'seller', { act: 'offer' }], [-2.05, -19.2, E, 'florist'], [-3.85, -9.6, -E], [-3.85, -19.2, -E, 'fruit'], [3.85, -7.2, E, 'seller', { act: 'fan' }], [3.85, -19.2, E], [-5.9, -26.05, 0, 'fruit'], [-1.2, -26.05, 0, 'seller', { act: 'offer' }], [1.2, -26.05, 0, 'florist'], [5.9, -26.05, 0, 'local', PH]].forEach(([x, z, r, j, o], i) => sell(x, z, r, j || (i % 3 ? 'seller' : 'local'), { shirt: TS[(i * 5) % 8], ...o }));
+    // looking at the goods, close to the booths
+    [[-.86, -8.3, -E], [.86, -11.6, E], [X0 - .86, -12.9, -E], [-X0 + .86, -17.4, E], [-3.2, -15.26, PI], [3.4, -13.54, 0], [-3.4, -24.86, PI], [3.0, -24.86, PI], [-.86, -18.4, -E], [X0 + .86, -20.2, E]].forEach(([x, z, r], i) => { const [j, o] = i % 4 === 1 ? ['shopper', { shirt: TS[i % 8] }] : ca(i); s.one(x, z, r, j, { ...o, act: i % 4 === 2 ? 'point' : 'take' }).flat = true; });
+    for (const p of [...s.walk([[5.7, -5], [5.7, -23.6], [6.1, -23.6], [6.1, -5]], .6, [['backpacker', 0, 0], ['summer', 1.4, .1, F]], { s: 4 }), ...s.walk([[-5.7, -5], [-5.7, -23.8], [-.2, -23.8], [-.2, -5.2], [.2, -5.2], [.2, -24.2], [-6.1, -24.2], [-6.1, -5]], .6, [['shopper', 0, 0, { shirt: TS[1] }], ['traveller', 1.3, .2, F], ['summer', 24, 0, F]], { s: 9 })]) p.flat = true;
+  },
   torkor(s) { s.one(-11.5, 6, PI, 'shopper', { act: 'take' }); s.one(7, 6, PI, 'officelady', { ...FREE, act: 'take' }); s.family([[-13, 0], [2, 0], [2, -1.3], [-13, -1.3]], { s: 6 }, 'local', 'local'); s.ring([[1.7, -4.3, 'granny'], [2.6, -4.6, 'shopper', { props: undefined, hands: undefined }]]); },
   safari(s) { s.ring([[8, 12.2, 'summer'], [8.9, 12.4, 'photographer'], [8.4, 13, 'schoolboy']], { sight: { x: 7, y: 1.6, z: 2 }, gay: .3 }); },
   float(s) { s.ring([[-53.8, 13.2, 'tourist'], [-52.9, 13.6, 'summer']], { sight: { x: -40, y: 1.5, z: 0 } }); },

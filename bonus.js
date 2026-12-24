@@ -100,7 +100,7 @@ export function installBonus({ scene, camera, renderer, api, save, store, big, c
   function tick(dt) { // from walk(): only while the bears are on their feet
     root.position.copy(off); const playing = api.mode === 'play', z = api.zone, s = api.step; if (z.id !== zid || s !== stepId) { if (zid !== z.id) { stop(); next = Math.max(next, t + 8); } zid = z.id; stepId = s; }
     if (spkOn) { let any = 0; for (let i = 0; i < SP; i++) { const q = spk[i]; if (q.k > 0) { q.k -= dt * 1.5; q.vy -= 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; any = 1; } O.position.set(q.x, q.y, q.z); O.rotation.set(0, q.k * 9, 0); O.scale.setScalar(Math.max(0, q.k)); O.updateMatrix(); spark.setMatrixAt(i, O.matrix); } spark.instanceMatrix.needsUpdate = true; if (!any) { spkOn = 0; spark.visible = false; } }
-    if (!playing) return; t += dt; if (!ev) { if (t > next) { const T = api.target?.(); if (T && T.d < 5 || !api.act.ground) { next = t + 2; return; } next = t + (pick() ? rnd(38, 62) : 9); } return; }
+    if (!playing || z.calm) return; t += dt; if (!ev) { if (t > next) { const T = api.target?.(); if (T && T.d < 5 || !api.act.ground) { next = t + 2; return; } next = t + (pick() ? rnd(38, 62) : 9); } return; }
     const e = ev; e.t += dt; const done = EV[e.id].tick(e, dt) || e.t > EV[e.id].life;
     if (coin.visible) { for (let i = 0; i < N; i++) { const c = coins[i]; c.s = c.on ? Math.min(1, c.s + dt * 5) : 0; O.position.set(c.x, c.y + (e.id === 'trail' ? Math.sin(e.t * 2.6 + i * .6) * .07 : 0), c.z); O.rotation.set(0, e.t * 3.4 + i * .5, 0); O.scale.setScalar(c.s); O.updateMatrix(); coin.setMatrixAt(i, O.matrix); } coin.instanceMatrix.needsUpdate = true; }
     if (done) { stop(); next = t + rnd(32, 55); }

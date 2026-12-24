@@ -4,7 +4,7 @@ const T = (h, m = 0) => h * 60 + m;
 const ch = (steps, list) => list.map(([id, ...r]) => [steps.findIndex(s => s.id === id), ...r]);
 const S8 = [
   ...MORNING.steps,
-  { id: 'lunch8', zone: 'deck8', at: T(11, 30), task: 'Have lunch on board', hint: 'The table is under the canopy', target: 'taste', count: ['l_curry', 'l_rice', 'l_melon'] },
+  { id: 'lunch8', zone: 'deck8', at: T(12), task: 'Fill two plates at the buffet', hint: 'On the upper deck', target: 'taste', count: ['l_plate'], verb: 'Fill two plates at the' },
   { id: 'rinse8', zone: 'deck8', task: 'Rinse the dive gear', hint: 'Fresh water is in the tub at the stern', target: 'taste', count: ['r_masks', 'r_fins', 'r_tanks'] },
   { id: 'lastsea', zone: 'deck8', task: 'Photograph the last island', hint: 'Look over the rail. {photo}, line it up and shoot', photo: 'island8' },
   { id: 'guide8', zone: 'pier8', at: T(14), task: 'Get the log book stamped', hint: 'The dive guide is at the table', target: 'guide8' },
@@ -32,8 +32,8 @@ const S9 = [
 ];
 export const DAY8 = {
   steps: S8, stamps: 14 + MORNING.stamps, day: 'Day 9', intro: '7:00 AM, two last dives', end: 'The dive trip is complete', next: 'Next stop, Day 10: a free day in Phuket, with nothing on the list but the pool.',
-  caps: { ...MORNING.caps, deck8: ['Andaman Sea', '11:30 AM, lunch on board'], pier8: ['Khao Lak pier', '2:00 PM, back on dry land'], hotel8: ['Hillside hotel', '4:00 PM, high above Kata Beach'], roof8: ['The rooftop', '5:00 PM, pool bar first'], din8: ['Dinner on the roof', '7:00 PM, lights over the bay'], spa8: ['Downstairs', '9:00 PM, one more nice thing'] },
-  chapters: [...MORNING.chapters, ...ch(S8, [['lunch8', 'Lunch on board', '11:30', 'Curry, pineapple rice and clean gear'], ['guide8', 'Khao Lak pier', '14:00', 'Log book stamp and goodbyes'], ['check8', 'Phuket hotel', '16:00', 'Check in above Kata Beach'], ['pool8', 'Pool bar', '17:00', 'Drinks and the sunset'], ['dinner8', 'Dinner', '19:00', 'Seafood on the roof'], ['spa8', 'Massage', '21:00', 'Under the sign in the atrium']])],
+  caps: { ...MORNING.caps, deck8: ['Andaman Sea', '12:00 PM, lunch on board'], pier8: ['Khao Lak pier', '2:00 PM, back on dry land'], hotel8: ['Hillside hotel', '4:00 PM, high above Kata Beach'], roof8: ['The rooftop', '5:00 PM, pool bar first'], din8: ['Dinner on the roof', '7:00 PM, lights over the bay'], spa8: ['Downstairs', '9:00 PM, one more nice thing'] },
+  chapters: [...MORNING.chapters, ...ch(S8, [['lunch8', 'Lunch on board', '12:00', 'A buffet at sea and one last island'], ['guide8', 'Khao Lak pier', '14:00', 'Log book stamp and goodbyes'], ['check8', 'Phuket hotel', '16:00', 'Check in above Kata Beach'], ['pool8', 'Pool bar', '17:00', 'Drinks and the sunset'], ['dinner8', 'Dinner', '19:00', 'Seafood on the roof'], ['spa8', 'Massage', '21:00', 'Under the sign in the atrium']])],
 };
 export const DAY9 = {
   steps: S9, stamps: 14, day: 'Day 10', intro: '8:00 AM, a day with no plan', end: 'Free day complete', next: 'Next stop, Day 11: two flights, one lounge, and home.',
@@ -45,7 +45,7 @@ export const TALK6 = {
   desk8: ['Receptionist', ['Sawasdee ka! Welcome to the hotel.', 'Your room looks at the sea. The pool is up on the roof, and sunset is a little after six.']],
 };
 export const FOOD6 = {
-  l_curry: ['yellow curry', 'Big Bear: "Diving makes everything taste better."'], l_rice: ['pineapple rice', 'Middle Bear: "It comes in its own boat!"'], l_melon: ['watermelon', 'Middle Bear: "Cold, sweet, gone."'],
+  l_plate: ['buffet', 'Middle Bear: "Quick, sit down before the plate tips over."'],
   r_masks: ['masks', 'Two masks, no more salt.'], r_fins: ['fins', 'Four fins, shiny again.'], r_tanks: ['tank valves', 'Big Bear: "Thank you, tanks."'],
   c_captain: ['captain', 'Captain: "Smooth seas, my friends."'], c_cook: ['cook', 'Cook: "You ate everything. I am proud."'], c_mate: ['deckhand', 'Deckhand: "I will miss your splashes!"'],
   p_sunset: ['sunset cooler', 'Big Bear: "It matches the sky."'], p_coconut: ['coconut', 'Middle Bear: "It has a flower on it. Fancy."'], p_satay: ['satay', 'Big Bear: "One stick each. Or two. Or four."'],

@@ -105,14 +105,6 @@ export function torkor(w, g, z) {
   B.many('tableset', [[-1.6, 0, -7.8, .3], [1.8, 0, -8.6, 1.1], [12.5, 0, 8.4, .5]]); B.many('boxes_', [[-16.7, 0, 9.3, PI / 2], [17, 0, -4.6, -PI / 2], [3.6, 0, 10, PI]]); B.col(17, -4.6, .8, 1.9, .9).col(3.6, 10, 1.9, .8, .9); B.done();
 }
 
-// ================= Chatuchak =================
-export function chatu(w, g, z, SL, LN, sp, tarps) {
-  const B = new Block(w, g, z); for (const n in SL) B.many(n, SL[n], true, false); /* they stand in the shade of the cloths */ B.many('ckTable', sp.map(([x, q], i) => [x, 0, q, z.taste && i < 0 ? PI : 0]));
-  B.many('tarpA', tarps.filter((_, i) => i % 2)); B.many('tarpB', tarps.filter((_, i) => i % 2 === 0));
-  tiles(w, g, -16.2, 16.2, -15, 18, .6, (i, j, x, q) => LN.some(l => x > l[0] && x < l[1] && q > l[2] && q < l[3]) ? ['#c9ab82', '#bb9a72', '#d3b88f', '#b58f6a', '#c2a27c'][(i * 7 + j * 3 + (i * j) % 5) % 5] : null, .012, .8);
-  return B;
-}
-
 // ================= Talat Noi: the machine lane =================
 export function talat(w, g, z) {
   const B = new Block(w, g, z), names = ['shGear', 'shHerb', 'shShut', 'shCafe', 'shGear', 'shTea', 'shShut'], by = {}, add = (n, a) => (by[n] ||= []).push(a);
@@ -125,16 +117,6 @@ export function talat(w, g, z) {
 }
 
 // ================= the first day =================
-export function station(w, g, z) {
-  const B = new Block(w, g, z); w.train = new THREE.Group(); g.add(w.train); w.train.userData.rig = true; const lit = []; for (const [n, x] of [['hsCar', -25.4], ['hsCar', 0], ['hsNose', 25.4], ['hsCar', -50.8]]) { const o = w.get(n).clone(); o.position.set(x, -.3, -6.7); o.traverse(k => { if (k.isMesh) k.castShadow = k.receiveShadow = true; }); w.train.add(o); B.glow(n, x, -.3, -6.7, 0, 1); }
-  const X = [-40, -30, -20, -10, 0, 10, 20, 30, 40]; B.many('stCol', X.map(x => [x, 0, 4.9]), false); B.many('stRoof', X.map(x => [x, .02, .5, PI]), false, false); X.forEach(x => B.col(x, 4.9, .8, .8));
-  tiles(w, g, -45, 45, -3.5, 6.5, 1, (i, j) => j === 0 ? '#e0a92e' : j === 1 ? '#6d7a80' : (i + j) % 6 === 0 ? '#8fa39e' : (i % 3 === 0 && j % 3 === 0) ? '#bda888' : (i + j) % 2 ? '#bdb6a4' : '#aea794', .008, .42);
-  B.put('infoDesk', -11, 0, 3.6, PI); B.many('benchS', [[-1.4, 0, 5.6, PI], [7.9, 0, 5.6, PI], [17, 0, 5.6, PI]]); B.many('bags', [[4, 0, 2.6, .3], [19.5, 0, 1, 1.4], [-24.2, 0, 3.4, 2.4], [6.1, 0, 5.3, PI]]); B.col(-24.2, 3.4, 1.4, 1.2, .8).col(6.1, 5.3, 1.2, .6, .8);
-  B.put('ticketM', -17.4, 0, 5.6, PI); B.put('vending', 22.6, 0, 6.1, PI); B.put('vending', -5, 0, 6.1, PI); B.put('shopCafe', 13, 0, 5.85, PI); B.put('shopHall', -27.2, 0, 5.85, PI); B.put('shopHall', 34, 0, 5.85, PI); B.col(22.4, 5.9, 2.6, 1).col(-5.2, 5.9, 2.6, 1).col(13, 5.4, 5, 1.2).col(-26.8, 5.6, 5.2, 1.6);
-  B.many('palmPot', [[-21.6, 0, 5.4, 1], [2.9, 0, 5.4, 2], [26.6, 0, 4.6, 3], [-13.9, 0, 5.4, 4]]); for (const x of [-21.6, 2.9, 26.6, -13.9]) B.col(x, 5.3, .7, .7, 1.2); B.put('depBoard', 2.6, 5.75, 1.2, -PI / 2, .9); B.put('depBoard', -14.6, 5.75, 1.2, -PI / 2, .9); B.put('depBoard', -14.4, 5.75, 1.2, PI / 2, .9);
-  B.sign('Tickets & information', -11, 3.3, 5.0, .6, { bg: '#1f6a70', r: PI, hang: 2.2 }).sign('Car 7', 10.4, 3.4, -3.2, .5, { bg: '#c04a20', hang: 2.2 }).sign('Car 7', 10.4, 3.4, -3.34, .5, { bg: '#c04a20', r: PI }).sign('Departs 06:05', -14.75, 2.75, 1.2, .5, { bg: '#1c2a34', fg: '#ffcf80', r: -PI / 2 });
-  B.done();
-}
 export function restRoom(w, g, z) { // the airport lounge
   const B = new Block(w, g, z, { cast: false }), cf = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) cf.push([-14 + i * 4, 4.96, -6 + j * 4]); B.many('coffer', cf, false, false); B.many('mullion', [-16, -12, -8, -4, 0, 4, 8, 12, 16].map(x => [x, 0, -8]), false); B.many('panelW', [[-14, 0, 8.05, PI], [-4.6, 0, 8.05, PI], [4.6, 0, 8.05, PI], [14, 0, 8.05, PI], [-16.85, 0, 6, PI / 2], [-16.85, 0, 2, PI / 2], [-16.85, 0, -2, PI / 2], [-16.85, 0, -6, PI / 2], [16.85, 0, 6, -PI / 2], [16.85, 0, 2, -PI / 2], [16.85, 0, -2, -PI / 2], [16.85, 0, -6, -PI / 2]], false);
   tiles(w, g, -16.8, 16.8, -8, 8, .8, (i, j, x, q) => Math.abs(x) < 13.4 && q > 1 && q < 3.2 ? ((i + j) % 2 ? '#d9c8a2' : '#8a5a3c') : null, .006, .4); // a chequered path to the bars

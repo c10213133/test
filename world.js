@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person, Crowd } from './people.js';
 import { crowds } from './crowds.js';
 import { casts, Thicket, Thickets, mixOf, join, plain, Halos, haloU, sunAxes, thin } from './many.js';
-import { riverfront, station, restRoom, hotelHall } from './streets.js';
+import { riverfront, restRoom, hotelHall } from './streets.js';
 import { paint, paintByName, paintU, plainPaint, facade } from './paint.js';
 
 const PI = Math.PI, C = h => new THREE.Color(h);
@@ -43,7 +43,7 @@ export class World {
     this.lights = Array.from({ length: 6 }, () => { const l = new THREE.PointLight('#ffd7a8', 0, 26, 1.7); scene.add(l); return l; }); // always six, always on; one that is not needed has intensity 0, so no program ever has to be rebuilt
     this.spot = new THREE.SpotLight('#fff2d8', 0, 24, .52, .55, 1.2); scene.add(this.spot, this.spot.target); // the diver's torch, dark on land
     scene.fog = new THREE.Fog('#fff', 60, 900);
-    this.fresh = true; scene.updateMatrixWorld = force => { if (!this.fresh) return; this.fresh = false; for (const c of scene.children) if (c.visible) c.updateMatrixWorld(force); this.crowd.sync(this.people, cam, this.fp); }; /* once a frame: the reflection draws the same moment again */ this.crowd = new Crowd(scene, { lite: LITE, cast: casts }); this.thick = new Thickets(); this.halos = new Halos(); this.fp = new THREE.Vector3(); // places that are not on show cost nothing
+    this.fresh = true; scene.updateMatrixWorld = force => { if (!this.fresh) return; this.fresh = false; for (const c of scene.children) if (c.visible) c.updateMatrixWorld(force); this.crowd.thrift = this.zone_?.thrift; this.crowd.sync(this.people, cam, this.fp); }; /* once a frame: the reflection draws the same moment again */ this.crowd = new Crowd(scene, { lite: LITE, cast: casts }); this.thick = new Thickets(); this.halos = new Halos(); this.fp = new THREE.Vector3(); // places that are not on show cost nothing
   }
   // the rest of the set-up, in steps so that the loading screen stays alive: for (const f of world.make()) { f(); await a moment }
   *make() {
@@ -54,7 +54,7 @@ export class World {
     this.day1Seed = seed; const scene = this.scene; this.fire = new Fireworks(scene, this.lights[5]); // the rest of the first day: firstDay()
     this.motes = motes(); scene.add(this.motes); this.wi = 0;
   }
-  *firstDay() { const s = seed; seed = this.day1Seed; this.onnut(); yield; this.hsr(); yield; this.lounge(); yield; this.flight(); yield; riverfront(this); seed = s; } // built and freed like every other day (days.js); the riverfront stays, it is behind the menu
+  *firstDay() { const s = seed; seed = this.day1Seed; this.onnut(); yield; this.platform(); /* hsr.js */ yield; this.lounge(); yield; this.flight(); yield; riverfront(this); seed = s; } // built and freed like every other day (days.js); the riverfront stays, it is behind the menu
   // ---- sky ----
   makeSky() {
     const u = this.skyU = { top: { value: C('#000') }, hor: { value: C('#000') }, sunC: { value: C('#fff') }, sunD: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 }, t: { value: 0 }, opp: { value: C('#000') }, cover: { value: 1 }, disk: { value: 0 }, cl: { value: clouds(this.renderer) } };
@@ -258,24 +258,6 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     { const D = (n, l, c) => { this.scatter(n, g, l); if (c) l.forEach(a => this.col(z, a[0], a[2], c[0], c[1], c[2])); }, tx = c => paint(this.std({ color: c, roughness: .9 }), 'textile', { scale: .6, bump: .02 });
  [[-12, 17.7], [20, 17.7], [-12, 9.8], [20, 9.8]].forEach(a => this.col(z, a[0], a[1], .8, .8, 1.2)); this.col(z, -6.3, 14, 1, 1, .5); this.col(z, 15, 13.4, 1, 1, .5); this.col(z, 1.1, -6.5, 1.8, .7, 1.8); D('bin', [[-11.6, 0, -6.35], [9, 0, -6.35]], [1.1, .5, .9]); }
     const { bld, done } = this.builder(g, { never: (x, z) => (z < -30 ? 'N' : z > 28 ? 'S' : '') + (x < -45 ? 'W' : x > 45 ? 'E' : ''), high: 22 }); for (let i = 0; i < 90; i++) { const x = rnd(-210, 210), back = rnd() > .4; bld(x, back ? rnd(48, 150) : rnd(-150, -36), rnd(12, 26), rnd() > .6 ? rnd(50, 130) : rnd(9, 30), rnd(12, 22), rnd() > .5 ? 0 : 1); } bld(4, 33.6, 40, 100, 26, 0); bld(-32, 30, 26, 26, 20, 1); bld(42, 30, 26, 34, 20, 1); done(); for (const c of g.children) if (c.isMesh && T.fac.includes(c.material)) c.position.y = -9; hotelHall(this, g, z);
-  }
-  // ---- high-speed rail platform ----
-  hsr() {
-    const g = new THREE.Group(); g.position.z = 600; this.scene.add(g); const T = this.texs, wht = paint(this.std({ color: '#d9dcd8', roughness: .55, metalness: .1 }), 'plaster', { scale: .7 }), dk = paint(this.std({ color: '#3a3f42', roughness: .8 }), 'stone', { scale: .6 }), yel = this.std({ color: '#e9b92e', roughness: .7 });
-    this.floor(g, 0, 1, 90, 12, T.pave, 7, 0, { roughness: .45 }); this.box(g, 0, -.8, -5, 90, 1.6, .3, dk, false); this.box(g, 0, .012, -3.7, 90, .024, .35, yel, false); this.box(g, 0, -1.7, -14, 200, .4, 22, dk, false); this.box(g, 0, -1.4, -5.6, 200, .16, .1, wht); this.box(g, 0, -1.4, -7.1, 200, .16, .1, wht);
-    this.box(g, 0, 3, 7, 90, 6, .3, paint(this.std({ color: '#c9cdc8', roughness: .7 }), 'plaster', { scale: .5 }), false);this.box(g, 0, 6.3, .5, 90, .25, 15, wht, false);
-    const z = this.zone('hsr', { group: g, off: [0, 600], spawn: [-22, 0, 1.5, PI / 2], rects: [[-27, 27, -4.0, 5.6]], label: 'High-speed rail', indoor: 1, spots: { staff: [-11, 0, 2], door: [10.6, 0, -3.7] }, lights: [[-20, 5, 0, 45], [-8, 5, 1, 45], [4, 5, 0, 45], [14, 5, 0, 45]] }); this.col(z, -11, 3.6, 3.4, 1, 1.15); z.npc = { staff: this.person(g, -11, 4.7, PI, { job: 'rail', lift: .1, face: 'somchai', seed: 9 }) }; [-1, 8, 17].forEach(x => this.col(z, x, 5.4, 3.3, .9, .52)); this.col(z, 4, 2.6, .5, .4, .8); this.col(z, 19.5, 1, .5, .5, .8); this.col(z, 24, 3, 1.6, 1.6, 1); this.box(g, 24, .5, 3, 1.6, 1, 1.6, this.std({ color: '#157a80', roughness: .6 }));
-    this.person(g, 3.4, 2.2, 2.6, { job: 'officeman', seed: 10 }); this.person(g, 18.8, .7, -2.6, { job: 'backpacker', shirt: '#c94f4f', seed: 11 }); this.stamps(z, [[24, 1, 3], [-25, 0, 4.6]]);
-    // platform set dressing: ticket machines, bins, palms; tiled dado and backlit landscape panels (own painting, no lettering) on the long wall
-    { const D = (n, l, c) => { this.scatter(n, g, l); if (c) l.forEach(a => this.col(z, a[0], a[2], c[0], c[1], c[2])); };
-      [[-17.4, 5.4, 1.9, .8, 1.8]].forEach(a => this.col(z, ...a));
-      this.box(g, 0, .6, 6.82, 90, 1.2, .06, paint(this.std({ color: '#2f7f86', roughness: .35 }), 'mosaic', { scale: 1.6 }), false); this.box(g, 0, 1.24, 6.8, 90, .08, .1, dk, false);
-      const art = this.tex(512, 256, (k, W, H) => { const G = k.createLinearGradient(0, 0, 0, H); G.addColorStop(0, '#f2b77c'); G.addColorStop(.55, '#f6e6c4'); G.addColorStop(1, '#7fc0b8'); k.fillStyle = G; k.fillRect(0, 0, W, H); k.fillStyle = '#fff6d8'; k.beginPath(); k.arc(W * .7, H * .36, H * .15, 0, 7); k.fill();
-        ['#cfa690', '#a98b80', '#6f917e', '#3f6e5c'].forEach((c, i) => { k.fillStyle = c; k.beginPath(); k.moveTo(0, H); for (let x = 0; x <= W; x += 8) k.lineTo(x, H * (.5 + i * .11) - Math.sin(x * .012 * (i + 1) + i * 2) * H * .07 - Math.sin(x * .031 + i) * H * .03); k.lineTo(W, H); k.fill(); });
-        k.fillStyle = '#2d5148'; for (let i = 0; i < 9; i++) { const x = 30 + i * 58 + (i % 3) * 9, y = H * .9 - (i % 2) * 8; k.fillRect(x, y - 46, 3, 46); for (let a = 0; a < 6; a++) { k.beginPath(); k.ellipse(x + 1 + Math.cos(a * 1.05) * 13, y - 49 + Math.sin(a * 1.05) * 5, 14, 4, a * 1.05, 0, 7); k.fill(); } } });
-      art.colorSpace = THREE.SRGBColorSpace; const am = this.std({ map: art, emissiveMap: art, emissive: '#fff', emissiveIntensity: .5, roughness: .4 }), pg = new THREE.PlaneGeometry(6, 2).rotateY(PI);
-      for (const x of [-37, 18.5, 25.5, 4]) { this.box(g, x, 3.3, 6.83, 6.3, 2.3, .06, dk, false); const p = new THREE.Mesh(pg, am); p.position.set(x, 3.3, 6.79); g.add(p); } }
-    station(this, g, z);
   }
   // ---- airport lounge ----
   lounge() {

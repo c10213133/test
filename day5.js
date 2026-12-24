@@ -6,6 +6,7 @@ import { rnd, reseed, Fireworks } from './world.js';
 import { skinOf, Dolphins } from './nature.js';
 import { installDive } from './dive.js';
 import { installGuard } from './clown.js';
+import { deckZone } from './raga.js';
 // 5-Day 8: liveaboard deck, West of Eden, Numchai Bay by night, Koh Bon, Richelieu Rock.
 // Every reef here is our own layout, inspired by the character of the real sites.
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -167,18 +168,12 @@ export function* buildDay5(w, extra) {
     const g = o.geometry = o.geometry.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3), pink = C('#d9739a'), white = C('#f7f5f1'); for (let i = 0; i < p.count; i++) { const q = p.getY(i) > -.235 ? pink : white; c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.material = std({ vertexColors: true, roughness: .45 }); });
   yield;
   // ---- liveaboard dive deck ----
-  let g = at(5000); w.water2(g, 2, .001); w.put('liveaboard', g, 0, 0, 0, 0, 1, false);
+  let g = at(5000), z; w.water2(g, 2, .001);
   [[70, -120, .4, 1.1], [-130, -90, 2, .8], [20, 170, 3.4, 1.3], [170, 60, 5, .9]].forEach(a => w.put('island', g, a[0], 0, a[1], a[2], a[3], false));
-  const tanks = []; for (let i = 0; i < 9; i++) for (const s of [1, -1]) tanks.push([-10.2 + i * 1.0, 1.2, s * 2.55, 0, 1]); w.scatter('tank', g, tanks.filter((_, i) => i !== 8 && i !== 9));
-  let z = w.zone('deck', { group: g, off: [0, 5000], floor: 1.2, spawn: [-4.9, 1.2, .5, -PI / 2], rects: [[-11, -2, -2.35, 2.35]], camOk: (x, y, q) => x < -1.7 && y > 1.5 && (x < -12 || y < 3.5), label: 'Day 6  Dive deck', water: 1, rate: .3, capT: 690, verb: 'Put on the', spots: { guide: [-4.4, 1.2, -1.5], stride: [-10.4, 1.2, -1.2] }, lights: [[-6, 3.6, 0, 22], [-10, 3.4, 0, 14]] }); z.taste = {};
-  const tbl = paint(std({ color: '#7a4d2e', roughness: .6 }), 'wood'); w.box(g, -7.4, 1.62, 0, 1.5, .84, .8, tbl); w.col(z, -7.4, 0, 1.5, .8, 2.04); z.taste.gmask = { p: [-7.4, 1.2, 1.1], items: [] }; z.taste.gtank = { p: [-6.2, 1.2, 1.8], items: [w.put('tank', g, -6.2, 1.2, 2.55, 0, 1)] }; z.taste.gfins = { p: [-6.2, 1.2, -1.8], items: [] };
-  [[-.25, '#1d3566'], [.25, '#cc6a8f']].forEach(([q, c]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 8, 20).scale(1.3, .8, 1), std({ color: c, roughness: .3 })); m.rotation.x = -PI / 2; m.position.set(-7.4 + q * 1.4, 2.08, .1); m.layers.set(1); g.add(m); z.taste.gmask.items.push(m); });
-  [['#1d3566', -.5], ['#cc6a8f', 0]].forEach(([c, q]) => { for (const e of [0, .2]) { const f = w.put('fin', g, -6.4 + q + e, 1.72, -2.35, 0, .8); f.rotation.x = -PI / 2; finLook(f, q === 0 ? 'B' : 'A'); z.taste.gfins.items.push(f); } });
-  z.npc = { guide: w.person(g, -3.2, -1.9, -1.2, { job: 'diver', face: 'chai', hairdo: 'messy', seed: 2 }, 1.2) }; w.person(g, -8.8, 1.9, 2.6, { job: 'photographer', face: 'tom', seed: 3 }, 1.2); w.col(z, -3.2, -1.9, .5, .5, 9); w.col(z, -8.8, 1.9, .5, .5, 9); w.stamps(z, [[-2.6, 1.2, 2], [-7.4, 2.04, -.1]]);
-  w.sign(g, 'DIVE DECK', -1.35, 3.3, 0, .45, { bg: '#157a80', r: -PI / 2 });
+  deckZone(w, g, { finLook, std });
 
   yield;
-  new Dolphins(w, g, { x: -20, z: -4, dir: .25, y: 0, every: 30 });
+  new Dolphins(w, g, { x: -38, z: -9, dir: .9, y: 0, every: 30 });
 
   // ---- reef builder ----
   const rockMs = {}, rockMat = (col, kind) => rockMs[col + kind] ||= sea(std({ color: C(col).lerp(C('#ffffff'), .72), vertexColors: true, roughness: .95, name: 'rockM' }), 'none', { turf: GROW[kind] });

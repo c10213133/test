@@ -79,19 +79,27 @@ function begin(i) {
   S.step = i; step = LV.steps[i]; S.sid = step.id; for (const k of step.gives || []) if (!S.eaten.includes(k)) S.eaten.push(k); if (step.at) S.clock = LV.multi ? step.at : Math.max(step.at, S.clock); if (step.zone !== zone?.id || mode === 'menu') enter(step.zone); hud(); S.tasteDone = S.tasteDone || [];
   save.run = { ...S, v: 2 }; store(true); if (i >= LV.steps.length - 3) fetchAhead(nextDay(S.lv)); // close to the end: tomorrow can start without a wait
 }
-function hud() { $('tt').textContent = step.task + (step.count ? ` (${step.count.filter(k => S.eaten.includes(k)).length}\u00a0/\u00a0${step.count.length})` : ''); $('th').textContent = step.hint; $('loc').textContent = zone.label || ''; $('sc').textContent = `${S.stamps.length} / ${LV.stamps}`; }
+function hud() { $('tt').textContent = step.task + (step.count?.length > 1 ? ` (${step.count.filter(k => S.eaten.includes(k)).length}\u00a0/\u00a0${step.count.length})` : ''); $('th').textContent = step.hint; $('loc').textContent = zone.label || ''; $('sc').textContent = `${S.stamps.length} / ${LV.stamps}`; }
 async function finish() {
   const s = step; A.play('task'); if (s.by && S.clock > s.by && !st.relax) { S.late++; toast('A little late, but you made it'); } const n = LV.steps[S.step + 1]; mode = 'cut'; big.wave = cub.wave = 1.2; const stay = cheer(s, n, { scene, big, cub, zone, toast, calm: matchMedia('(prefers-reduced-motion:reduce)').matches }); if (stay) await wait(stay);
   if (s.id === 'train') await trainLeaves(world.train, 600, -7); if (s.id === 'bts') await trainLeaves(world.bts, 1250, -13.7); if (s.id === 'gate') { await fly(); }
   if (s.id === 'dress') { big.wrap(true); cub.wrap(true); toast('Sarongs on. Very smart.'); }
   if (s.id === 'whale') await onDeck();
+  if (s.id === 'lunch8') await mealTime();
   if (s.quiet) { await fade(...s.quiet, () => wait(900)); }
   if (!n) { if (S.lv === '0110' && !calm.matches) { film.moment({ at: seeA.set(2.6, 1.1, 19752.7), t: 6, push: -1.5, lift: .55, turn: .6, lens: 44, hold: 1, modes: 'play cut end' }); await wait(2600); } return ending(); } // the last page: the camera leaves the sofa slowly
   if (n && n.zone !== s.zone) { const cap = premiere(n.zone) ? ['', ''] : LV.caps[n.zone]; await fade(cap[0], cap[1], () => { begin(S.step + 1); show('hud'); }); mode = 'play'; roll(); }
   else if (n) { begin(S.step + 1); show('hud'); mode = 'play'; }
 }
 const cutscene = (dur, fn) => new Promise(r => { let k = 0; show('skip'); cutFn = dt => { k += dt; fn(k, dt); if (k >= dur) { cutFn = null; $('skip').hidden = true; r(); } }; $('skip').onclick = () => { k = dur; }; });
-async function trainLeaves(tr, oz, tz) { big.root.visible = cub.root.visible = false; const p = tr.position; await cutscene(4.6, k => { p.x = Math.max(0, k - .8) ** 2 * 2.6; camera.position.set(17, 1.7, oz + tz + 10.5); camera.lookAt(8 + p.x * .35, 1.3, oz + tz); }); await fade('', '', () => { p.x = 0; }); }
+// lunch on board: they sit down with their plates for a few seconds. Any touch or key goes on.
+async function mealTime() {
+  let m = null; const { lunch } = await import('./buffet.js'), was = [big, cub].map(b => [b.l.clone(), b.root.rotation.y]); $('toast').classList.remove('on'); await fade('', '', () => { m = lunch(world, zone, big, cub, off); m?.tick(0, .016, T, camera, view.w < view.h); }); if (!m) return;
+  const go = () => $('skip').onclick?.(), ac = new AbortController(), o = { signal: ac.signal }; setTimeout(() => { addEventListener('pointerdown', go, o); addEventListener('keydown', go, o); }, 350); toast('Big Bear: "Diving makes everything taste better."', 3800);
+  await cutscene(m.t, (k, dt) => { m.tick(k, dt, T, camera, view.w < view.h); if (Math.floor(k / 1.24) !== Math.floor((k - dt) / 1.24) && k < 6) A.play('eat'); }); ac.abort();
+  await fade('', '', () => { m.end(); [big, cub].forEach((b, i) => { b.l.copy(was[i][0]); b.yaw = b.root.rotation.y = was[i][1]; }); place(); snapCam(); }); show('hud');
+}
+async function trainLeaves(tr, oz, tz) { big.root.visible = cub.root.visible = false; const p = tr.position; await cutscene(4.6, k => { p.x = Math.max(0, k - .8) ** 2 * 2.6; tr.userData.shut?.(Math.min(1, k / .7)); camera.position.set(17, 1.7, oz + tz + 10.5); camera.lookAt(8 + p.x * .35, 1.3, oz + tz); }); await fade('', '', () => { p.x = 0; tr.userData.shut?.(0); }); }
 async function fly() {
   await fade('To Bangkok', 'Departing 10:05', () => { world.show('sky'); zone = world.zones.sky; off.set(0, 0, 1500); big.root.visible = cub.root.visible = false; }); A.setMood('sky', true);
   await cutscene(11, k => { const a = -.75 + k * .13; camera.position.set(Math.sin(a) * 44, 306 + Math.sin(k * .25) * 6, 1500 + Math.cos(a) * 44); camera.lookAt(0, 300, 1500); });
@@ -108,13 +116,13 @@ function interact() {
   else if (step.prompt || k === 'door') finish(); else talk(k, () => { if (step.spa) return spa(); if (k === 'buffet') { big.eat = cub.eat = 2.2; A.play('eat'); } finish(); });
 }
 function eat(k) {
-  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(true); buzz(14); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1000); }
+  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb || step.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(true); buzz(14); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1000); }
 }
 
 // ---------- photo mode ----------
 const AIM = { arun: ['Wat Arun', new V3(300, 34, -205)], bridge: ['Rama VIII Bridge', new V3(500, 66, -120)] }; let aimed = null; const aim = k => zone.aims?.[k] || AIM[k];
 // half the size of each subject in metres: the lens zooms so that it fills the frame nicely from wherever the bear stands
-const SIZE = { arun: 40, bridge: 62, fire: 44, chedi: 15, buddha: 13, prang: 40, giraffe: 5.2, rhino: 3.6, lion: 3.2, oldcar: 2.5, mural: 4.6, neon: 11, flowers: 3, prang3: 14, head3: 1.5, chedis3: 13, sunset3: 62, glow3: 5.6, turtle: 1.05, clown: .95, octopus: .9, manta: 2.1, garden: 4.5, seahorse: .8, whale: 5, batfish: 2.4, moray: .9, wreck: 8, island8: 34, cloud: 34, stars: 3.2 }, SIZES = { '0101sunset': 40, '0108sunset': 46, '0109sunset': 46 };
+const SIZE = { arun: 40, bridge: 62, fire: 44, chedi: 15, buddha: 13, prang: 40, giraffe: 5.2, rhino: 3.6, lion: 3.2, oldcar: 2.5, mural: 4.6, neon: 11, flowers: 3, prang3: 14, head3: 1.5, chedis3: 13, sunset3: 62, glow3: 5.6, turtle: 1.05, clown: .95, octopus: .9, manta: 2.1, garden: 4.5, seahorse: .8, whale: 5, batfish: 2.4, moray: .9, wreck: 8, island8: 34, cloud: 34, stars: 3.2, bay6: 52 }, SIZES = { '0101sunset': 40, '0108sunset': 46, '0109sunset': 46 };
 let lens = 46, zm = 1, lensNew = false; const lv = new V3();
 function fitLens(dt) { // vertical field of view for this subject, distance and frame
   const k = step?.photo, at = k && (k === 'fire' ? world.fire.lastAt : aim(k)?.[1]), size = SIZES[S.lv + k] || SIZE[k]; let want = 50;
@@ -163,15 +171,17 @@ function ending() {
 function move(b, dt, wx, wz, speed, jump) {
   const l = b.l, r = b === big ? .36 : .23, going = Math.hypot(wx, wz) > .1, k = Math.min(1, dt * (b.ground ? (going ? 21 : 15) : 6)); if (going && b.ground && Math.hypot(b.vel.x, b.vel.z) < .3) { b.vel.x = wx * speed * .3; b.vel.z = wz * speed * .3; } /* the first frame already takes a step */ b.vel.x += (wx * speed - b.vel.x) * k; b.vel.z += (wz * speed - b.vel.z) * k; if (going) b.yaw = Math.atan2(wx, wz);
   if (jump && b.ground) { b.vel.y = b === big ? 5.3 : 6.75; b.ground = false; A.play('jump'); } b.vel.y -= 14.5 * dt;
-  const ox = l.x, oz = l.z; l.x += b.vel.x * dt; l.z += b.vel.z * dt; const RC = zone.rects, CO = zone.cols; let inside = false; for (let i = 0; i < RC.length; i++) { const q = RC[i]; if (l.x > q[0] + r && l.x < q[1] - r && l.z > q[2] + r && l.z < q[3] - r) inside = true; }
+  const ox = l.x, oz = l.z; l.x += b.vel.x * dt; l.z += b.vel.z * dt; const RC = zone.rects, LY = zone.layer?.(l), CO = LY ? LY.cols : zone.cols; let inside = false; for (let i = 0; i < RC.length; i++) { const q = RC[i]; if (l.x > q[0] + r && l.x < q[1] - r && l.z > q[2] + r && l.z < q[3] - r) inside = true; }
   if (!inside) { const f = (x, z) => zone.rects.some(([a, c, d, e]) => x > a + r && x < c - r && z > d + r && z < e - r); if (f(l.x, oz)) l.z = oz; else if (f(ox, l.z)) l.x = ox; else { l.x = ox; l.z = oz; } }
-  let caught = false, fl = zone.floor || 0; for (let i = 0; i < CO.length; i++) { const q = CO[i], a = q[0], c = q[1], d = q[2], e = q[3], top = q[4]; if (l.x < a - r || l.x > c + r || l.z < d - r || l.z > e + r) continue; if (l.y >= top - .14) { if (l.x > a - r * .5 && l.x < c + r * .5 && l.z > d - r * .5 && l.z < e + r * .5) fl = Math.max(fl, top); } else if (c - a < .85 && e - d < .85) { // people and posts are round: a bear slides past them, and squeezes through when it stays caught between them
+  let caught = false, fl = LY ? LY.floor : zone.ground ? 0 : zone.floor || 0; for (let i = 0; i < CO.length; i++) { const q = CO[i], a = q[0], c = q[1], d = q[2], e = q[3], top = q[4]; if (l.x < a - r || l.x > c + r || l.z < d - r || l.z > e + r) continue; if (l.y >= top - .14) { if (l.x > a - r * .5 && l.x < c + r * .5 && l.z > d - r * .5 && l.z < e + r * .5) fl = Math.max(fl, top); } else if (c - a < .85 && e - d < .85) { // people and posts are round: a bear slides past them, and squeezes through when it stays caught between them
       if (b.jam > .7) continue; const cx = (a + c) / 2, cz = (d + e) / 2, R = Math.max(c - a, e - d) / 2 + r; let nx = l.x - cx, nz = l.z - cz, L = Math.hypot(nx, nz); if (L >= R) continue; if (L < .01) { nx = 1; nz = 0; L = 1; } nx /= L; nz /= L;
       const into = -(b.vel.x * nx + b.vel.z * nz), side = b.vel.x * -nz + b.vel.z * nx < 0 ? -1 : 1, sl = into > .4 ? into * .55 * dt * side : 0, X = cx + nx * R - nz * sl, Z = cz + nz * R + nx * sl; let ok = false; for (let j = 0; j < RC.length; j++) { const g = RC[j]; if (X > g[0] + r && X < g[1] - r && Z > g[2] + r && Z < g[3] - r) ok = true; }
       if (ok) { l.x = X; l.z = Z; } else { l.x = ox; l.z = oz; } caught = true;
     } else { const p = [l.x - (a - r), c + r - l.x, l.z - (d - r), e + r - l.z], m = Math.min(...p), i = p.indexOf(m); if (i === 0) l.x = a - r; else if (i === 1) l.x = c + r; else if (i === 2) l.z = d - r; else l.z = e + r; b.blocked = .25; } }
-  if (b.jam > .7) { b.jam += dt; if (b.jam > 1.3) b.jam = 0; } else if (caught && going && Math.hypot(l.x - ox, l.z - oz) < speed * dt * .3) b.jam = (b.jam || 0) + dt; else b.jam = Math.max(0, (b.jam || 0) - dt * .5);
-  l.y += b.vel.y * dt; if (l.y <= fl) { if (!b.ground && b.vel.y < -3) { b.land = 1; A.play('step', 2); } l.y = fl; b.vel.y = 0; b.ground = true; } else if (l.y > fl + .06) b.ground = false;
+  if (b.jam > .7) { b.jam += dt; if (b.jam > 1.3) b.jam = 0; } else if (caught && going) { // no headway for most of a second: also when it slides to and fro
+    if (!(b.jt > 0)) { b.jx = l.x; b.jz = l.z; b.jt = 0; } b.jt += dt; b.jam = 0; if (b.jt > .75) { if (Math.hypot(l.x - b.jx, l.z - b.jz) < speed * .22) b.jam = .71; b.jt = 0; } b.jc = .3; } else if (b.jc > 0) { b.jc -= dt; b.jt += dt; } else b.jt = 0;
+  if (zone.hold) { zone.hold(l, r); fl = zone.ground(l.x, l.z); } /* a place with hills: its own ground and edges */
+  if ((LY || zone.ground) && b.ground && l.y > fl && l.y < fl + .3 && b.vel.y <= 0) l.y = fl; /* down a slope */ l.y += b.vel.y * dt; if (l.y <= fl) { if (!b.ground && b.vel.y < -3) { b.land = 1; A.play('step', 2); } l.y = fl; b.vel.y = 0; b.ground = true; } else if (l.y > fl + .06) b.ground = false;
   const st = Math.floor(b.ph / Math.PI); if (st !== b.st && b.ground && Math.hypot(b.vel.x, b.vel.z) > .8) { b.st = st; A.play('step', b === big ? 1 : .5); }
 }
 function follow(dt) {
@@ -188,17 +198,18 @@ function camOk(p) { const x = p.x - off.x, z = p.z - off.z; if (zone.camOk) retu
 // The lens orbits a smoothed point above the bear. Turning is applied at once; only distance and lift are eased, so a finger never waits for the picture.
 const look = new V3(), goal = new V3(), camLast = new V3(), camFrom = new V3(), co = new V3(), shift = new V3(), aimP = new V3(); let camR = 4.6, camSide = 0, camLift = 0, camMix = 0, spin = 0;
 const pivot = o => { const p = act.root.position; return o.set(p.x, p.y + 1 + .55 * act.scale + (view.w < view.h ? .22 : 0), p.z); };
-const orbit = (o, f, e, d) => o.set(f.x + Math.sin(camYaw) * Math.cos(e) * d, f.y + Math.sin(e) * d, f.z + Math.cos(camYaw) * Math.cos(e) * d);
-const lensOk = o => o.y > act.root.position.y - act.l.y + (zone.floor || 0) + .25 && camOk(o);
+const orbit = (o, f, e, d) => { o.set(f.x + Math.sin(camYaw) * Math.cos(e) * d, f.y + Math.sin(e) * d, f.z + Math.cos(camYaw) * Math.cos(e) * d); if (zone.top) { zone.layer?.(act.l); o.y = Math.min(o.y, zone.top(o.x - off.x, o.z - off.z)); } return o; }; // under a low ceiling the lens slides along it
+const lensOk = o => o.y > act.root.position.y - act.l.y + (zone.layer ? zone.layer(act.l).floor : zone.floor || 0) + .25 && camOk(o);
 function reach(f, e) { const max = camD * (view.w < view.h ? 1.1 : 1); let ok = 0; for (let d = .7; d <= max + .01; d += .2) { if (!lensOk(orbit(co, f, e, d))) break; ok = d; } if (ok < .9) for (let d = max; d > .9; d -= .2) if (lensOk(orbit(co, f, e, d))) return d; return ok || .9; }
 function frameCam(f, dt) { // dt < 0: no easing
   const e0 = clamp(camPit, -.25, 1.15); let best = reach(f, e0), up = 0; if (best < 2.2) for (let k = .2; k <= .7 && best < 2.2; k += .15) { const r = reach(f, Math.min(1.3, e0 + k)); if (r > best + .25) { best = r; up = k; } } // in a corner the camera rises instead of pressing into the fur
   if (dt < 0) { camLift = up; camR = best; } else { camLift += (up - camLift) * (1 - Math.exp(-dt * (up > camLift ? 6 : 1.6))); const e = Math.min(1.3, e0 + camLift); best = reach(f, e); camR += (best - camR) * (1 - Math.exp(-dt * (best < camR ? 18 : 2.6))); }
   const e = Math.min(1.3, e0 + camLift); orbit(camP, f, e, camR); for (let i = 0; i < 12 && camR > .9 && !lensOk(camP); i++) { camR -= .15; orbit(camP, f, e, camR); }
   const near = clamp((2.2 - camR) / 1, 0, 1) * act.scale * .85, tight = !lensOk(camP); let want = 0; if (near) for (const s of [camSide < 0 ? -1 : 1, camSide < 0 ? 1 : -1]) if (tight || lensOk(co.set(camP.x + Math.cos(camYaw) * near * s, camP.y + near * .3, camP.z - Math.sin(camYaw) * near * s))) { want = near * s; break; } // very close: look past the shoulder, not at the hat
-  camSide += (want - camSide) * (dt < 0 ? 1 : 1 - Math.exp(-dt * 7)); shift.set(Math.cos(camYaw) * camSide, Math.abs(camSide) * .3, -Math.sin(camYaw) * camSide); if (lensOk(co.copy(camP).add(shift)) || tight) camP.copy(co); else shift.set(0, 0, 0);
+  camSide += (want - camSide) * (dt < 0 ? 1 : 1 - Math.exp(-dt * 7)); shift.set(Math.cos(camYaw) * camSide, Math.abs(camSide) * .3, -Math.sin(camYaw) * camSide); if (lensOk(co.copy(camP).add(shift)) || tight) camP.copy(co); else shift.set(0, 0, 0); zone.keepCam?.(camP, f, off);
 }
-function snapCam() { pivot(look); frameCam(look, -1); camLast.copy(camP); camMix = 0; camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); }
+const sightOn = () => { aimP.copy(look).addScaledVector(shift, .4); if (zone.dip) aimP.y -= zone.dip * (view.w < view.h ? 1 : .35) * clamp(camR / 3.4, 0, 1) * clamp(1.4 - camPit * 1.6, 0, 1); return aimP; }; // zone.dip: under a low ceiling the picture shows more deck and less roof
+function snapCam() { pivot(look); frameCam(look, -1); camLast.copy(camP); camMix = 0; camera.position.copy(camP); camera.lookAt(sightOn()); }
 let lookT = -9; // last time the player turned the camera by hand
 // The camera stays behind the bear. Sideways on the stick turns the bear and the camera together, so its back is always in view;
 // pulling the stick back turns the bear round once and the camera swings in behind. After a look around by hand it takes over again.
@@ -214,13 +225,13 @@ function steer(dt) { // the stick as a direction in the world: fills way with x,
 function cam(dt) {
   if (spin) { if (!ptr.size) camYaw += spin * dt; spin *= Math.exp(-dt * 9); if (Math.abs(spin) < .03) spin = 0; }
   if (mode === 'photo') { const h = act === big ? 1.62 : 1.05; act.root.visible = false; fol.root.visible = false; camera.position.set(act.root.position.x, act.root.position.y + h, act.root.position.z); const p = clamp(-camPit, -.6, 1.2); camera.rotation.order = 'YXZ'; camera.rotation.set(p, camYaw, 0); }
-  else { if (camLast.distanceToSquared(camP) > 1e-4) { camFrom.copy(camP); camMix = 1; } /* another camera was here: glide over */ pivot(goal); { const k = 1 - Math.exp(-dt * 16); look.x += (goal.x - look.x) * k; look.z += (goal.z - look.z) * k; look.y += (goal.y - look.y) * (1 - Math.exp(-dt * 9)); } frameCam(look, dt); if (camMix > 0) { camMix = Math.max(0, camMix - dt * 2.4); camP.lerp(camFrom, camMix * camMix * (3 - 2 * camMix)); } camLast.copy(camP); camera.position.copy(camP); camera.lookAt(aimP.copy(look).addScaledVector(shift, .4)); for (const b of [act, fol]) { const q = b.root.position, h = 1.5 * b.scale + .15, y = clamp(camP.y, q.y, q.y + h); b.root.visible = Math.hypot(camP.x - q.x, camP.y - y, camP.z - q.z) > .5 * b.scale + .2; } } // a bear that would fill the lens steps out of the picture
+  else { if (camLast.distanceToSquared(camP) > 1e-4) { camFrom.copy(camP); camMix = 1; } /* another camera was here: glide over */ pivot(goal); { const k = 1 - Math.exp(-dt * 16); look.x += (goal.x - look.x) * k; look.z += (goal.z - look.z) * k; look.y += (goal.y - look.y) * (1 - Math.exp(-dt * 9)); } frameCam(look, dt); if (camMix > 0) { camMix = Math.max(0, camMix - dt * 2.4); camP.lerp(camFrom, camMix * camMix * (3 - 2 * camMix)); } camLast.copy(camP); camera.position.copy(camP); camera.lookAt(sightOn()); for (const b of [act, fol]) { const q = b.root.position, h = 1.5 * b.scale + .15, y = clamp(camP.y, q.y, q.y + h); b.root.visible = Math.hypot(camP.x - q.x, camP.y - y, camP.z - q.z) > .5 * b.scale + .2; } } // a bear that would fill the lens steps out of the picture
   const w = innerWidth < innerHeight ? 14 : 0, g = (mode === 'photo' ? fov : 52 + (calm.matches ? 0 : Math.hypot(act.vel.x, act.vel.z) * .6)) + w; if (Math.abs(camera.fov - g) > .05) { camera.fov += (g - camera.fov) * Math.min(1, dt * 8); camera.updateProjectionMatrix(); }
 }
 
 // ---------- what a day's own mechanic can use: zone.play(dt, api) returns true when it handled the frame ----------
 let bonus = null; // small random surprises, see bonus.js
-const freeAt = (x, z, y = 0) => zone.rects.some(([a, c, d, e]) => x > a + .45 && x < c - .45 && z > d + .45 && z < e - .45) && !zone.cols.some(([a, c, d, e, top]) => top > y + .12 && x > a - .45 && x < c + .45 && z > d - .45 && z < e + .45);
+const freeAt = (x, z, y = 0) => (!zone.free || zone.free(x, z)) && zone.rects.some(([a, c, d, e]) => x > a + .45 && x < c - .45 && z > d + .45 && z < e - .45) && !(zone.layer ? zone.layer({ x, y, z }).cols : zone.cols).some(([a, c, d, e, top]) => top > y + .12 && x > a - .45 && x < c + .45 && z > d - .45 && z < e + .45);
 function bonusButton(label, f) { const b = $('bn'); b.hidden = !label; if (label) { b.textContent = label; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); f(); }; b.onclick = e => { if (e.detail === 0 && !b.hidden) f(); }; } }
 const api = {
   target: () => mode === 'play' && step ? targetPos() : null,
@@ -304,14 +315,14 @@ function shoreTick(dt) {
   world.update(dt, T, big.root.position); world.setTime(S.clock / 60); clockUI(); if (s.k > 3.8 && s.then) { const f = s.then; s.then = null; f(); } // the picture stays until the next place is there
 }
 const onDeck = () => new Promise(ok => { // after the last dive on the live-aboard
-  fade('', '', () => { enter('deck'); for (const b of [big, cub]) b.gear({ land: false }); ashore({ big: [-7.4, -1.35], cub: [-8.75, -.55], yaw: -Math.PI / 2, eye: [-11.3, 3.0, -1], to: [-7.7, 1.95, -1], y: 1.2 }, ok); });
+  fade('', '', () => { enter('deck'); for (const b of [big, cub]) b.gear({ land: false }); ashore({ big: [-9.9, -.35], cub: [-10.9, .55], yaw: -Math.PI / 2, eye: [-13.9, 3.1, .15], to: [-10.1, 1.95, .1], y: 1.3 }, ok); });
 });
 const EYES = [[null, null, seeA], [null, null, seeB]];
 function walk(dt, posed = false) { // posed: the scene puts the bears into a pose of its own, so no idle acts
   let x = 0, z = 0; if (mode === 'play') { steer(dt); x = way[0]; z = way[1]; }
   const push = touch ? clamp((Math.hypot(inp.x, inp.z) - .72) / .28, 0, 1) : 0; /* the last quarter of the stick goes from walk to jog */ move(act, dt, x, z, act === big ? (inp.run ? 8.8 : 3.7 + 2.7 * push) : (inp.run ? 7.6 : 3.4 + 2.2 * push), mode === 'play' && inp.jump); inp.jump = false; follow(dt); place(); { const d = act.yaw - act.root.rotation.y; act.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); } bonus?.tick(dt); if (!posed && !zone.fa && !zone.pool?.on) { big.free = cub.free = true; EYES[0][0] = EYES[1][1] = big; EYES[0][1] = EYES[1][0] = cub; notice(dt); } else big.look = cub.look = null; big.animate(dt, T); cub.animate(dt, T); duo.tick(dt, T, mode === 'play' && !posed && !zone.fa && !zone.pool?.on && !film.film && !bonus?.lead() && act.idle > .05 && !inp.jump, act, fol, together, !!zone.sea);
   for (const s of zone.stamps) if (s.o.visible) { s.o.rotation.y += dt * 1.8; s.o.position.y = s.y + .72 + Math.sin(T * 2.4 + s.x) * .08; for (const b of [act, fol]) if (Math.hypot(b.l.x - s.x, b.l.z - s.z) < .95 && Math.abs(b.l.y - s.y) < .75) { s.o.visible = false; S.stamps.push(s.id); (save.found ||= {})[S.lv] = [...S.stamps]; A.play('stamp'); toast(`Travel stamp found  ${S.stamps.length} / ${LV.stamps}`); hud(); save.run = { ...S }; store(true); buzz(18); break; } }
-  near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
+  near = null; if (mode === 'play') { const t = targetPos(); if (t && t.d < 2.7 && !(zone.layer && Math.abs(t.p[1] - act.l.y) > 1.5)) near = t; } const pr = $('pr'); if (!!near === pr.hidden) { pr.hidden = !near; } if (near) { const s = (touch ? '' : 'E  ') + (step.prompt ? step.prompt : step.count ? (step.verb || zone.verb || 'Try the') + ' ' + FOOD[near.k][0] : near.k === 'door' ? 'Board train' : near.k === 'buffet' ? 'Get food' : 'Talk'); if (pr.textContent !== s) pr.textContent = s; }
   cam(dt); world.update(dt, T, act.root.position); world.setTime(S.clock / 60); if (mode === 'photo') checkAim(); marker(); clockUI();
 }
 let wayD = 1e9; function marker() {
@@ -406,7 +417,7 @@ let table = false; const bitesHost = () => ({ world, scene, camera, big, cub, to
 // ---------- boot ----------
 const nearPeople = async () => { for (let i = 0; i < 4; i++) try { await wait(600 + i * 9000); return openPeople(await fetchModel('people_near.json')); } catch { /* until then the usual versions are shown */ } };
 async function boot() {
-  const got = {}, FIRST = { 'kit.json': 1323096, 'bears.json': 801747, 'nature2.json': 215839, 'arunriver.json': 362639, 'people.json': 1283140 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
+  const got = {}, FIRST = { 'kit.json': 1177547, 'bears.json': 801747, 'nature2.json': 215839, 'arunriver.json': 362639, 'people.json': 1377363 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
   const load = f => fetchModel(f, n => { got[f] = Math.min(n, FIRST[f]); bar(Object.values(got).reduce((a, b) => a + b, 0) / all * 80); });
   const fonts = Promise.race([(window.FONT || Promise.resolve()).then(() => document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123')).catch(() => { }), wait(Math.max(300, 3000 - performance.now()))]);
   let kit, bears, green, folk, tower; for (;;) try { [kit, bears, green, folk, tower] = await Promise.all([load('kit.json'), load('bears.json'), load('nature2.json'), load('people.json'), load('arunriver.json'), fonts]); break; } catch (e) { console.warn(e); await window.BOOT.again(navigator.onLine === false ? 'You are offline. Come back online and try again.' : 'The download stopped. Try again?'); }

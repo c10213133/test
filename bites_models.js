@@ -80,6 +80,7 @@ export const SUB = {
   bt_melon: () => { const g = ball(.115, 28, 18).toNonIndexed(); const m = pc(g, '#3f8a3a', [0, .115, 0], [0, 0, 0], [1.1, 1, 1]), p = m.attributes.position, c = m.attributes.color; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getY(i) - .115), k = Math.sin(a * 9 + Math.sin(p.getX(i) * 60) * .6) > .25 ? 1 : 0; if (k) c.setXYZ(i, .03, .12, .035); } return fuse([m]); },
   bt_crab: () => DISH.prawn(), bt_pomelo: () => fuse([pc(ball(.11, 20, 14), '#d5d86a', [0, .11, 0])]),
   bt_scale: () => null,
+  bp_spaghetti: () => SUB.bt_noodle(), bf_spaghetti: () => SUB.bt_noodle(), bp_rice: () => DISH.curry(), bf_rice: () => DISH.curry(), bp_greens: () => DISH.salad(), bf_greens: () => DISH.salad(), bp_chicken: () => DISH.croissant(), bf_chicken: () => DISH.croissant(), bp_prawns: () => DISH.prawn(), bf_prawns: () => DISH.prawn(), bp_sushi: () => DISH.nigiri(),
 };
 // what a cut face looks like: rind, flesh, heart, pips
 export const CUT = { mango: ['#f6a823', '#ffbf33', '#ffd873', 0], durian: ['#8f9a3c', '#f7efd0', '#ffd95e', 0], melon: ['#3f8a3a', '#f04a54', '#ff6d70', 14], pomelo: ['#d5d86a', '#ffd9cc', '#ffc0b0', 0] };

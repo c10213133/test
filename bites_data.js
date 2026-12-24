@@ -1,7 +1,7 @@
 // Which food opens which little game, per level, and how it looks. Foods that are not listed stay a simple bite.
 // g: game, t: title. The other fields are the look, read by the game itself (see bites.js).
 const P = (t, col, x = {}) => ({ g: 'pour', t, col, ...x });
-// Fourteen games, and every one of them turns up exactly once on the whole trip.
+// Fifteen games, and every one of them turns up exactly once on the whole trip.
 export const BITES = {
   1231: {
     sushi: { g: 'belt', t: 'Sushi goes round', set: ['nigiri', 'maki', 'prawn', 'tamago', 'bun', 'salad'] },
@@ -25,11 +25,12 @@ export const BITES = {
     c_latte: { g: 'latte', t: 'Pour a heart' },
     p_prawns: { g: 'domes', t: 'Where are the prawns?', item: 'prawn' },
   },
-  '0108': { p_satay: { g: 'shoo', t: 'Guard the satay' } },
+  '0108': { l_plate: { g: 'plates', t: 'Two plates, please', file: 'buffet.json', has: 'bp_rice' }, p_satay: { g: 'shoo', t: 'Guard the satay' } },
   '0109': { q_sunset: { g: 'shake', t: 'Shake the sunset cooler', col: ['#ff7a3c', '#ffb13c'] } },
 };
 // What the bears say when it is over: one star, two stars, three stars.
 export const LINES = {
+  plates: ['Middle Bear: "Lunch is wherever it lands."', 'Big Bear: "A bit of this. A lot of that."', 'Middle Bear: "It holds! Nobody move. Nobody sneeze."'],
   order: ['Middle Bear: "I ordered something. This is also something."', 'Big Bear: "Nearly a waiter. Nearly."', 'Middle Bear: "You remembered every bite!"'],
   domes: ['Big Bear: "The prawns were faster than us."', 'Middle Bear: "I blinked. Once."', 'Big Bear: "These eyes miss nothing. Except my hat."'],
   tug: ['Middle Bear: "It got away. On both ends."', 'Big Bear: "Half for me, half for you, bit on my chin."', 'Both bears: "Boop!"'],

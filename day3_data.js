@@ -11,7 +11,7 @@ export const LEVEL = {
     { id: 'home', zone: 'safari', task: 'Drive back to the ranger', hint: 'Slow down for anyone crossing', drive: true },
     { id: 'lunch', zone: 'torkor', at: T(14), task: 'Taste three things at Tor Kor', hint: 'Durian, mango and river prawns', target: 'taste', count: ['d3durian', 'd3mango', 'd3prawn'] },
     { id: 'cross', zone: 'torkor', task: 'Cross over to Chatuchak', hint: 'The side door on the right', target: 'cross', prompt: 'Go to Chatuchak' },
-    { id: 'souvenir', zone: 'chatu', at: T(15), task: 'Find three souvenirs', hint: 'The clock tower is in the middle', target: 'taste', count: ['d3pants', 'd3bag', 'd3bowl'] },
+    { id: 'souvenir', zone: 'chatu', at: T(15), task: 'Find three souvenirs', hint: 'In the covered lanes behind the clock tower', target: 'taste', count: ['d3pants', 'd3bag', 'd3bowl'] },
     { id: 'tuk', zone: 'chatu', task: 'Find the tuk-tuk driver', hint: 'Back where you came in', target: 'tukdriver' },
     { id: 'oldcar', zone: 'talat', at: T(16), task: 'Photograph the little old car', hint: 'In the yard, wearing flowers', photo: 'oldcar' },
     { id: 'mural', zone: 'talat', task: 'Photograph the carp mural', hint: 'At the far end of the alley', photo: 'mural' },

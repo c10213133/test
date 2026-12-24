@@ -13,7 +13,7 @@ const ROOM = { ...DAY, far: '#f0dcb4', near: '#c6a884', k: .8, d: .011, s: 7, ma
 const M = (b, o) => ({ ...b, ...o });
 export const MOODS = {
   // first evening: cool steel and lilac, amber lamps
-  hsr: M(ROOM, { far: '#dcb7b4', near: '#8f7f9a', d: .012, max: .5, sun: ['#ffc9a0', 1.2], sky: ['#c9c2e0', 1.1], gnd: ['#7d6a86', 1.3], shafts: [5, 5.4, 2.2], glow: .5 }),
+  hsr: M(ROOM, { far: '#f0b89c', near: '#8c9cc4', d: .0042, s: 18, max: .46, k: .85, top: '#4a63b0', kt: .7, disk: .9, low: [.42, .07, .90], sun: ['#ffb890', 1.25], sky: ['#dfe4ec', 1.6], gnd: ['#c6cad0', 2.2], glow: 1.1, float: .12, moss: 0, cover: .45, exp: 1.1 }),
   lounge: M(ROOM, { far: '#f7e2bc', near: '#a9b9ae', sun: ['#ffe2b0', 1.2], gnd: ['#a87a4a', 1.4], shafts: [5, 5, 2.4] }),
   hotel: M(EVE, { far: '#f3cba0', near: '#a7a0b8', d: .0075, gnd: ['#a08468', 1.3] }),
   icon: M(EVE, { exp: 1.2, far: '#ffc27e', near: '#a58ab4', d: .0040, max: .42, k: .85, top: '#4f74c0', sun: ['#ffbe78', 1.55], sky: ['#a4b4f0', 1.5], gnd: ['#b08468', 1.2], glow: 1, low: [-.62, .24, -.74] }),
@@ -30,7 +30,7 @@ export const MOODS = {
   // markets: savannah straw, green iron, bunting, brick, neon
   safari: M(DAY, { low: [.40, .165, -.90], mist: 3, disk: .9, float: 1, k: .95, far: '#ffc766', near: '#c08a48', d: .0080, max: .62, s: 12, top: '#6f9fc0', sun: ['#ffc97a', 1.35], gnd: ['#b8893c', 1.5], glow: .5, moss: .3, dust: '#f7e08a' }),
   torkor: M(ROOM, { far: '#f2f0d2', near: '#9fc2ac', d: .013, max: .5, sky: ['#dcebdc', 1], gnd: ['#a89a5a', 1.3], shafts: [6, 6, 1.8] }),
-  chatu: M(DAY, { far: '#ffd896', near: '#c08a70', d: .010, s: 9, max: .5, sun: ['#ffe0a4', 1.25], gnd: ['#c48a52', 1.5], shafts: [7, 4.6, 1.1], dust: '#ffdf9a' }),
+  chatu: M(DAY, { low: [-.20, .86, -.47], far: '#f0dcc0', near: '#b09078', d: .0068, s: 12, max: .42, sun: ['#fff0d0', 1.32], sky: ['#c4d4ee', 1], gnd: ['#a89c8c', 1.35], dust: '#ffe6b4', float: .7, cover: .55, moss: .1, wet: .12 }),
   talat: M(DAY, { far: '#ffce86', near: '#8c7c98', d: .009, s: 10, max: .42, sun: ['#ffd898', 1.3], sky: ['#b8c0dc', .95], gnd: ['#b07a4c', 1.5], glow: .7, shafts: [6, 8, 1.4], moss: .9, wet: .22 }),
   yao: M(NIGHT, { exp: 1.3, neon: ['#ffb050', '#ff4a86', '#46c8ff', '#ffd070', '#ff5a4a', '#b46aff'], float: .9, far: '#503a80', near: '#1a2250', d: .010, s: 10, max: .42, gnd: ['#a86038', 2], sky: ['#8f9ad0', 1.35], wet: .8 }),
   // canal towns, ruins, roofs
@@ -42,6 +42,9 @@ export const MOODS = {
   pool4: M(DAY, { water: '#0f6a86', far: '#b0dcec', near: '#a0ccd0', sky: ['#c4e6ee', 1.05] }), dmk4: M(ROOM, { far: '#e4ecec', near: '#a5b8c4', sun: ['#fff0d2', 1.15], sky: ['#dce6ee', 1] }), air4: M(DAY, { d: 0 }), hkt4: M(EVE, {  water: '#1c5c74', far: '#ffcfa0', near: '#a59ab0' }),
   sea4: M(NIGHT, {  water: '#0c2038', low: [-.8, .28, -.53], mist: 2, far: '#30427a', near: '#16224a', gnd: ['#a0622e', 1.9] }), pier4: M(NIGHT, {  water: '#0c2038', low: [.55, .3, -.78], mist: 2, far: '#2e4076', near: '#162248', gnd: ['#a0662e', 1.8] }),
   // sea days
+cabin6: M(ROOM, { low: [-.88, .40, .10], disk: .8, exp: .94, top: '#b9c2c8', kt: .75, env: .55, water: '#1c7f96', far: '#f3e2c6', near: '#b9a58f', d: .004, max: .14, sun: ['#ffe3bd', 1.7], sky: ['#ece4d8', 1.25], gnd: ['#a08468', 1.4], glow: .4, float: .7, dust: '#ffe6b8' }),
+  sun6: M(NIGHT, { low: [-.80, .55, .16], cover: .10, water: '#07172c', top: '#040817', far: '#1b2a4c', near: '#0e1730', kt: .94, d: .004, max: .35, mist: .8, sky: ['#8b97bd', 1.2], gnd: ['#8a6a50', 1.4], sun: ['#a9bcf4', 1.9], float: .1 }),
+  tender6: M(DAY, { water: '#0f6a86', k: .95, far: '#9fd3f2', near: '#8fc6dc', d: .0018, max: .42, top: '#1f6fd0', kt: .6, low: [.55, .74, .38], sky: ['#c4e4f4', 1.05], sun: ['#fff0d2', 1.36], gnd: ['#8fc4c0', 1.2], glow: .2 }), simi6: M(DAY, { water: '#148296', k: .95, far: '#a2d4f0', near: '#9ccbd8', d: .0019, s: 16, max: .42, top: '#1f6fd0', kt: .6, low: [.62, .72, .34], sky: ['#c0dcf2', 1.0], sun: ['#fff0d2', 1.36], gnd: ['#d8c8a4', 1.25], glow: .2, moss: .2 }),
   deck: M(DAY, { water: '#0f6a86', far: '#aeddea', near: '#a2cad2', sky: ['#c4e4ee', 1.05], gnd: ['#a08a68', 1.2] }), deck8: M(DAY, { exp: 1.28, water: '#0f6a86', far: '#aeddea', near: '#a2cad2', sky: ['#c4e4ee', 1.05] }), pier8: M(DAY, { water: '#0f6a86', far: '#bfe6e0', near: '#98c4bc', d: .0065, gnd: ['#b08c5c', 1.3], moss: .8 }),
   hotel8: M(ROOM, {  water: '#148296', far: '#fbe6c0', near: '#b4b49c', shafts: [4, 5, 2], sun: ['#ffdfa8', 1.25] }), roof8: M(EVE, { low: [-.42, .13, -.90], water: '#24506a', far: '#ffa868', near: '#b98890', glow: 1.1 }), din8: M(NIGHT, {  water: '#0b2430', far: '#30427a', near: '#16224a', gnd: ['#a0682f', 1.9] }), spa8: M(NIGHT, {  water: '#0b2430', far: '#5c4270', near: '#2a2440', gnd: ['#a86a34', 1.9] }), rest: M(ROOM, {}),
   day9: M(DAY, {  water: '#148296', far: '#b4e0ea', near: '#a9ccbc', sun: ['#ffeac0', 1.18], gnd: ['#c2ab84', 1.35] }), pool9: M(DAY, { water: '#0f6a86', far: '#a8e0ea', near: '#9accc4', sky: ['#c0ebea', 1.05], gnd: ['#8fb09a', 1.3] }), noon9: M(DAY, {  water: '#148296', far: '#b4e0ea', near: '#a8cfc4' }), eve9: M(EVE, { low: [.30, .12, -.95], water: '#24506a', far: '#ffa868', near: '#b98890', glow: 1.1 }), din9: M(NIGHT, {  water: '#0b2430', gnd: ['#a0682f', 1.9] }), star9: M(NIGHT, {  water: '#0c1c30', far: '#3a5078', near: '#16243e', top: '#060c22', kt: .95, cover: .35, gnd: ['#a87434', 1.7] }), spa9: M(NIGHT, {  water: '#0b2430', far: '#5c4270', near: '#2a2440', gnd: ['#a86a34', 1.9] }),

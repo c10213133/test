@@ -2,9 +2,9 @@ import { seaTown } from './fronts.js';
 import * as THREE from 'three';
 import { paint } from './paint.js';
 import { rnd } from './world.js';
-import { beds, surf, Dolphins } from './nature.js';
+import { beds, surf } from './nature.js';
 import { ocean, buildKata } from './kata.js';
-// 8 and Day 10: lunch on the dive boat and Khao Lak pier. The hotel in Phuket is in kata.js.
+// Day 9 and Day 10: Khao Lak pier; the meal on board is in raga.js. The hotel in Phuket is in kata.js.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function* buildDay6(w, extra) {
   const PK = { mix: ['skin', { scale: .9, bump: .010 }], thatch: ['wood', { scale: .8, bump: .05 }], hullw: ['plaster', { scale: .6, bump: .01 }] };
@@ -17,26 +17,11 @@ export function* buildDay6(w, extra) {
   let g, z;
 
   yield;
-  // ---- lunch on the dive deck ----
-  g = at(14000); ocean(w, g, .001, '#1590ae'); w.put('h_boat', g, 0, 0, 0, 0, 1, false);
-  const isl = new THREE.Group(); g.add(isl); w.scatter('h_islet1', isl, [[70, -1, -190, .4, 2.6], [-190, -1, -150, 2, 2.2], [150, -1, 210, 1, 2.4]], false); w.scatter('h_islet2', isl, [[-60, -1, -230, 0, 2.6], [220, -1, -120, 1.2, 2], [-90, -1, 240, 3, 2.4]], false);
-  z = w.zone('deck8', { group: g, off: [0, 14000], floor: 1.3, spawn: [-8.4, 1.3, 1.5, PI / 2], rects: [[-11.9, -1.5, -2.85, 2.85]], label: 'Dive boat', water: 1, rate: .5, capT: 835, spots: {}, aims: { island8: ['The last island', V(-60, 9, 13770), 420] }, lights: [], camOk: (x, y, zz) => y > 1.6 && ((x > -12.4 && x < -1.5 && Math.abs(zz) < 3.1 && y < 3.75) || x < -12.6 || (Math.abs(zz) > 3.5 && y > 1.9 && y < 3.6)) });
-  new Dolphins(w, g, { x: -4, z: -17, dir: Math.PI / 2, y: 0, every: 32 });
-  const deck = z, deckIsl = z.aims.island8[1];
-  z.play = (dt, api) => { deck.verb = api.step.id === 'rinse8' ? 'Rinse the' : undefined; isl.position.x = Math.max(-60, isl.position.x - dt * .9); deckIsl.x = -60 + isl.position.x; return false; };
-  w.put('h_table', g, -5.2, 1.3, 0, 0, 1); w.scatter('h_stool', g, [[-6.1, 1.3, -1, 0, .7], [-4.3, 1.3, -1, 0, .7]]); cols(z, [[-5.2, 0, 2.2, 1.05, 2.08], [-6.1, -1, .4, .4, 1.85], [-4.3, -1, .4, .4, 1.85], [-10.6, 1.9, 1.5, .9, 2.02]]);
-  food(z, g, 'l_curry', 'curry', -5.9, 2.09, .1, [-5.9, 1.3, 1.1]); food(z, g, 'l_rice', 'rice', -4.95, 2.09, .2, [-5, 1.3, 1.1]); food(z, g, 'l_melon', 'melon', -4.4, 2.09, -.15, [-4.3, 1.3, 1.1]);
-  w.put('h_tub', g, -10.6, 1.3, 1.9); w.scatter('h_tank', g, Array.from({ length: 6 }, (_, i) => [-9.6 + i * .42, 1.3, -2.62])); cols(z, [[-8.55, -2.62, 2.6, .3, 2.1]]);
-  z.taste.r_masks = { p: [-10.6, 1.3, .9], items: [] }; z.taste.r_fins = { p: [-9.3, 1.3, 1.9], items: [] }; z.taste.r_tanks = { p: [-8.5, 1.3, -1.9], items: [] };
-  [['#1d3566', -.3], ['#cc6a8f', .25]].forEach(([c, q]) => { const m = std({ color: c, roughness: .35 }), o = new THREE.Mesh(new THREE.TorusGeometry(.13, .035, 7, 16).scale(1.3, .8, 1), m); o.rotation.x = -PI / 2; o.position.set(-10.6 + q, 2.06, 1.8); g.add(o); z.taste.r_masks.items.push(o); for (const e of [0, .2]) { const f = w.box(g, -9.55 + e, 1.55, 2.25 + q * .6, .16, .5, .04, m); f.rotation.x = -.15; z.taste.r_fins.items.push(f); } });
-  w.person(g, -2.4, -1.9, -1.2, { job: 'diver', face: 'somchai', hairdo: 'curly', accent: '#3fa7a0', force: 1, seed: 4 }, 1.3); w.col(z, -2.4, -1.9, .5, .5, 9); w.stamps(z, [[-2.1, 1.3, 2.3], [-11.3, 1.3, -2.2], [-6.2, 1.3, -2.3]]);
-
-  yield;
   // ---- Khao Lak pier ----
   g = at(14450); ocean(w, g, -1.3, '#2b7a78'); const plank = std({ ...T.planks, roughness: .75 });
   w.floor(g, -4, 0, 44, 8, T.planks, 4.6, 0, { roughness: .7 }); w.box(g, -4, -.42, 0, 44, .8, 7.9, wood, false); w.floor(g, 38, 6, 44, 50, T.pave, 8, .02, { color: '#d9cfba' }); w.box(g, 38, -1.6, 6, 44, 3.2, 50, conc, false); const pile = []; for (let x = -24; x <= 14; x += 6) for (const s of [-3.7, 3.7]) pile.push([x, s]);
   const pm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.19, .22, 3.4, 9), wood, pile.length); pile.forEach((p, i) => pm.setMatrixAt(i, M.makeTranslation(p[0], -.75, p[1]))); pm.castShadow = pm.receiveShadow = true; pm.computeBoundingSphere(); g.add(pm);
-  w.put('h_boat', g, -9, -1.25, -7.7, 0, 1, false); w.scatter('longtail', g, [[2, -1.35, 9, .2, 1], [-20, -1.35, 11, -.1, 1]], false);
+  w.scatter('longtail', g, [[2, -1.35, 9, .2, 1], [-20, -1.35, 11, -.1, 1]], false);
   const green = paint(std({ color: '#5a7d46', roughness: .95 }), 'leaf', { scale: .3 }); w.box(g, 100, -1.4, 0, 90, 3, 420, green, false); w.scatter('h_headland', g, [[110, -3, -110, .5, 1.5], [128, -4, 30, 1.7, 1.7], [104, -3, 150, 2.4, 1.4]], false); const pp = []; for (let i = 0; i < 26; i++) pp.push([rnd(62, 84), 0, rnd(-90, 90), rnd(0, 6), rnd(.9, 1.5)]); for (const zz of [-14, 24, 30]) pp.push([rnd(36, 50), 0, zz, rnd(0, 6), 1.1]); w.scatter('palm', g, pp, false);
   { // the beach on both sides of the quay: pale sand, palms that lean over the water, boats drawn up, waves that run out
     const sh = d => 23 + 31 * (1 - Math.exp(-d / 26)) + 2.2 * Math.sin(d * .11), S = C('#e6cf9f'), S2 = C('#c9ab78'), q = C(0), BD = []; let e = 0;

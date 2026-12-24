@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { BITES, LINES } from './bites_data.js';
+import { plates } from './bites_buffet.js';
+import { kitBuffet } from './buffet.js';
 import { MAT, mats, pc, fuse, ball, cyl, box, tor, lathe, tube, DISH, SUB, CUT, halfFruit, shrimp, leaf, bowlGeo } from './bites_models.js';
 // Food games: a short cooking or serving game when the bears try a food. bites_data.js says which food opens which game.
 // installBites(host) returns { has(level, key), open(level, key, done), tick, key, skip, abort }. The stage is its own place far from every zone.
@@ -55,7 +57,7 @@ const STAR = o => `<svg class="${o ? 'on' : 'off'}" viewBox="0 0 24 24" fill="#d
 // ---------- the bears behind the counter ----------
 // Bear.animate() keeps breathing, ears and eating; the pose here is laid over the arms and head afterwards.
 const POSE = { // [arm forward, arm out, arm roll] for left; mirrored for right. head: nod, turn
-  rest: [-.95, 0, .10, .10],  cheer: [-2.75, 0, .42, -.18], oh: [-2.25, -.55, 0, .12], hot: [-2.35, -.35, .25, -.35], work: [-1.35, -.2, .02, .04], hold: [-1.5, 0, .28, .08] };
+  rest: [-.95, 0, .10, .10],  cheer: [-2.75, 0, .42, -.18], oh: [-2.25, -.55, 0, .12], hot: [-2.35, -.35, .25, -.35], work: [-1.35, -.2, .02, .04], calm: [-.30, 0, .14, .04], hold: [-1.5, 0, .28, .08] };
 class Actor {
   constructor(b, x, y, z, yaw) { this.b = b; this.home = new V3(x, y, z); this.yaw = yaw; this.a = [0, 0, 0, 0, 0, 0, 0, 0]; this.reset(); }
   reset() { this.pose = 'rest'; this.base = 'rest'; this.t = 0; this.hop = 0; this.turn = 0; this.extra = 0; this.dir = 0; this.ph = 0; this.away = 0; }
@@ -322,7 +324,7 @@ class Halve extends Game {
   }
 }
 import { more } from './bites_more.js';
-const GAMES = { ...more(Game), grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, pound: Pound, halve: Halve };
+const GAMES = { ...more(Game), plates: plates(Game), grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, pound: Pound, halve: Halve };
 
 // ---------- the stage and the visit ----------
 export function installBites(H) { // H: { world, scene, camera, big, cub, toast, play, show, fade, load(file) -> scene, touch, T(), clock(), swapMode(m) }
@@ -340,6 +342,7 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
     add(n, o, x, y, z, r = 0) { const m = this.make(n, o); m.position.set(x, y, z); m.rotation.y = r; this.g.add(m); return m; },
     tint(o, name) { let m = null; o.traverse(q => { if (q.isMesh && q.material.name === name) { if (!m) { const s = q.material; m = s.clone(); m.onBeforeCompile = s.onBeforeCompile; m.customProgramCacheKey = s.customProgramCacheKey; m.userData = {}; } q.material = m; } }); return m; },
     size1(m, w) { m.scale.setScalar(w / this.size(m).x); return this.wrap(m); },
+    ray(e, y) { const c = H.camera, o = new V3(), d = new V3(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, .5); c.updateMatrixWorld(); d.unproject(c); stage.worldToLocal(d); stage.worldToLocal(o.setFromMatrixPosition(c.matrixWorld)); d.sub(o); return o.addScaledVector(d, d.y < -1e-4 ? (y - o.y) / d.y : 0); }, // where a finger points at the level y
     wrap(m) { const g = new THREE.Group(); g.add(m); return g; },
     // a dish for the belt: the modelled one when there is one
     dish(k) { const n = { nigiri: 'bt_nigiri', maki: 'bt_maki', egg: 'bt_egg', croissant: 'bt_croissant', toast: 'bt_toast', salad: 'bt_papaya', cup: 'bt_fruitcup', cake: 'bt_slice' }[k], z = { cup: .12, cake: .15, toast: .15, salad: .21 }[k] || .185; return n && this.kit(n) ? this.make(n, { m: z }) : this.wrap(DISH[k]()); },
@@ -359,6 +362,7 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
       for (let i = 0; i < 70; i++) { const x = r(-40, 1064), y = r(230, 470); blob(x, y, r(50, 130), night ? ['#231a36', '#33233c', '#1c2436'][i % 3] : ['#6f9a52', '#8db35e', '#517f4c', '#b9c46c'][i % 4], .34); } for (let i = 0; i < 7; i++) { const x = 60 + i * 150 + r(-30, 30), w = r(70, 110), y = r(300, 350); k.filter = 'blur(9px)'; k.fillStyle = night ? ['#6b2f33', '#2d4a58', '#7a4a28'][i % 3] : ['#d9744a', '#3f8f94', '#e6b04e'][i % 3]; k.globalAlpha = .75; k.beginPath(); k.moveTo(x - w * .5, y); k.lineTo(x + w * .5, y); k.lineTo(x + w * .66, y + 48); k.lineTo(x - w * .66, y + 48); k.fill(); k.fillStyle = night ? '#ffb765' : '#fff1cf'; k.globalAlpha = night ? .8 : .4; k.fillRect(x - w * .5, y + 52, w, 90); k.filter = 'none'; k.globalAlpha = 1; }
       for (let i = 0; i < (night ? 90 : 46); i++) { const y = r(night ? 60 : 20, 440), R = r(8, 30); k.globalAlpha = night ? r(.25, .75) : r(.12, .35); k.fillStyle = night ? ['#ffc46b', '#ff9a4a', '#ffe0a0', '#ff7a5a', '#8fd0d0'][i % 5] : ['#fffbe0', '#fff0b8', '#e8f4c8'][i % 3]; k.beginPath(); k.arc(r(0, 1024), y, R, 0, 7); k.fill(); } k.globalAlpha = 1; }); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
+  const paintSea = () => { const t = H.world.tex(1024, 640, k => { let s = 5; const r = (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; let g = k.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, '#8fc8e2'); g.addColorStop(.42, '#d9eef0'); g.addColorStop(.445, '#7cc0c8'); g.addColorStop(.6, '#2f97ac'); g.addColorStop(1, '#0f6a86'); k.fillStyle = g; k.fillRect(0, 0, 1024, 640); k.filter = 'blur(5px)'; for (const [x, w, h, c] of [[250, 210, 64, '#7fa9a0'], [380, 120, 40, '#93b8b0'], [820, 170, 50, '#8ab2ae']]) { k.fillStyle = c; k.beginPath(); k.moveTo(x - w, 282); for (let i = 0; i <= 8; i++) k.lineTo(x - w + i * w / 4, 282 - h * Math.sin(i / 8 * PI) * r(.75, 1.1)); k.lineTo(x + w, 282); k.fill(); } for (let i = 0; i < 260; i++) { const u = r(0, 1), y = 288 + u * u * 350; k.globalAlpha = r(.08, .34); k.fillStyle = i % 3 ? '#e8fbf6' : '#0c5a78'; k.beginPath(); k.ellipse(r(0, 1024), y, 8 + u * r(20, 90), 1.2 + u * 6, 0, 0, 7); k.fill(); } k.globalAlpha = .8; k.fillStyle = '#ffffff'; for (let i = 0; i < 16; i++) { k.globalAlpha = .3; k.beginPath(); k.ellipse(r(0, 1024), r(40, 190), r(50, 130), r(10, 26), 0, 0, 7); k.fill(); } k.filter = 'none'; k.globalAlpha = 1; }); t.colorSpace = THREE.SRGBColorSpace; return t; };
   function build() {
     mats(); const W = H.world, s = stage, wood = (o = {}) => { const m = W.std({ ...W.texs.planks, roughness: .55,  ...o }); return m; };
     const real = B.kit('bt_counter'); if (real) { const c = B.make('bt_counter', { h: 1 }); s.add(c); c.traverse(q => { if (q.isMesh && q.material.name === 'wood') B.recol(q, '#ffd9a8'), q.material.color.multiplyScalar(1.5); }); c.userData.size.x < 2.6 && c.scale.set(2.9 / c.userData.size.x, 1, Math.max(1, 1.15 / c.userData.size.z)); }
@@ -411,16 +415,17 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
   function listen() { // pointer input for as long as the game is open
     ac = new AbortController(); const o = { signal: ac.signal }, el = ui.root, nx = e => e.clientX / innerWidth * 2 - 1; let id = null;
     const px = e => { const c = H.camera, a = innerWidth / innerHeight, k = cur.cam, d = c.position.distanceTo(pv.copy(look)); return nx(e) * Math.tan(c.fov * PI / 360) * a * d * .95 + panX; };
-    el.addEventListener('pointerdown', e => { if (ui.skip.contains(e.target) || id !== null) return; e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch { } if (phase === 'result') return next(); if (phase === 'ready') start(); cur.move?.(px(e)); cur.down(px(e)); }, o);
-    el.addEventListener('pointermove', e => { if (phase === 'run' && (id === null ? e.pointerType === 'mouse' : e.pointerId === id)) cur.move?.(px(e)); }, o);
+    el.addEventListener('pointerdown', e => { if (ui.skip.contains(e.target) || id !== null) return; e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch { } if (phase === 'result') return next(); if (phase === 'ready') start(); cur.move?.(px(e), e); cur.down(px(e), e); }, o);
+    el.addEventListener('pointermove', e => { if (phase === 'run' && (id === null ? e.pointerType === 'mouse' : e.pointerId === id)) cur.move?.(px(e), e); }, o);
     const up = e => { if (e.pointerId !== id) return; id = null; cur?.up(); }; el.addEventListener('pointerup', up, o); el.addEventListener('pointercancel', up, o); el.addEventListener('contextmenu', e => e.preventDefault(), o); addEventListener('blur', () => cur?.up(), o); ui.skip.addEventListener('click', () => skip(), o);
   }
   const start = () => { if (phase !== 'ready') return; phase = 'run'; pt = 0; ui.root.classList.add('run'); };
-  function clearGame() { if (!B.g) return; stage.remove(B.g); B.g.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (!o.userData.shared) o.geometry.dispose(); }); B.g = null; cur = null; }
-  function begin(q) { B.g = new THREE.Group(); stage.add(B.g); B.dots(0); cur = new GAMES[q.g](B, q); if (!cur.own) B.dots(cur.need); camK = 0; ui.name.textContent = q.t; const [a, b] = cur.hint; ui.hint.innerHTML = H.touch ? b : a; ui.res.hidden = true; ui.bar.style.transform = 'scaleX(1)'; phase = 'ready'; pt = 0; for (let i = 0; i < 2; i++) { cur.tick(0); B.big.tick(.016, H.T(), stage); B.cub.tick(.016, H.T(), stage); } cam(1, H.T()); }
+  const hid = []; let T_sea = null; // the food stall is put away for a game with a place of its own
+  function clearGame() { if (!B.g) return; for (const o of hid) o.visible = true; hid.length = 0; stage.remove(B.g); B.g.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (!o.userData.shared) o.geometry.dispose(); }); B.g = null; cur = null; }
+  function begin(q) { B.g = new THREE.Group(); stage.add(B.g); B.dots(0); cur = new GAMES[q.g](B, q); if (cur.sea) { for (const o of stage.children) if (o !== B.g && o !== back && o !== B.fx.o && o.visible) { o.visible = false; hid.push(o); } T_sea ||= paintSea(); back.material.map = T_sea; back.material.color.setScalar(1.05); back.material.needsUpdate = true; } if (!cur.own) B.dots(cur.need); camK = 0; ui.name.textContent = q.t; const [a, b] = cur.hint; ui.hint.innerHTML = H.touch ? b : a; ui.res.hidden = true; ui.bar.style.transform = 'scaleX(1)'; phase = 'ready'; pt = 0; for (let i = 0; i < 2; i++) { cur.tick(0); B.big.tick(.016, H.T(), stage); B.cub.tick(.016, H.T(), stage); } cam(1, H.T()); }
   async function open(lv, key, cb) {
     const q = BITES[lv][key]; done = cb; phase = 'open'; rest = 0; const first = !built; H.setMode('bite'); H.play('ui'); let want = true; busy = () => { want = false; };
-    await H.fade(first ? 'Setting the table' : '', '', async () => { if (first) { mats(); try { H.world.addKit(await H.load('bites.json')); } catch { console.info('bites.json is missing, using simple models'); } build(); } if (!want) return; remember(); enterStage(); begin(q); H.show('bite'); listen(); ui.skip.blur(); document.activeElement?.blur?.(); }); busy = null;
+    await H.fade(first ? 'Setting the table' : '', '', async () => { if (first) { mats(); try { H.world.addKit(await H.load('bites.json')); } catch { console.info('bites.json is missing, using simple models'); } build(); } if (q.file && !B.kit(q.has)) try { kitBuffet(H.world, await H.load(q.file)); } catch { console.info(q.file + ' is missing, using simple models'); } if (!want) return; remember(); enterStage(); begin(q); H.show('bite'); listen(); ui.skip.blur(); document.activeElement?.blur?.(); }); busy = null;
     if (!want && phase === 'open') close(true);
   }
   function result() { phase = 'result'; pt = 0; rest = cur.score; if (cur.dial) cur.dial.visible = false; const n = rest >= .8 ? 3 : rest >= .45 ? 2 : 1; api.stars = n; const g = Object.keys(GAMES).find(k => cur instanceof GAMES[k]); ui.res.innerHTML = `<div>${STAR(1)}${STAR(n > 1)}${STAR(n > 2)}</div><p></p><small>${H.touch ? 'Tap to go on' : '<kbd>Space</kbd>Go on'}</small>`; ui.res.querySelector('p').textContent = LINES[g][n - 1]; ui.res.hidden = false; ui.root.classList.add('done'); ui.say.style.opacity = 0; H.play(n > 1 ? 'task' : 'good'); if (n > 1) { B.big.do('cheer', 2.6); B.cub.do('cheer', 3); B.fx.star(.1, TOP + .5, .25, 16, 1.2); B.fx.star(-.2, TOP + .75, .15, 12, 1); } else B.cub.do('oh', 1.2); }
@@ -438,7 +443,7 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
     },
     tick(dt) {
       const T = H.T(); if (phase === 'open' || phase === 'off' || !cur || !saved) return false; pt += dt; const w = H.world;
-      if (phase === 'ready' && pt > 1.3) start(); if (phase === 'run' || phase === 'result') { cur.tick(dt); if (phase === 'run') { if (cur.over || pt > 17) result(); } } else if (phase === 'ready') cur.tick(0); if (phase === 'result' && pt > 3.4) close();
+      if (phase === 'ready' && pt > 1.3) start(); if (phase === 'run' || phase === 'result') { cur.tick(dt); if (phase === 'run') { if (cur.over || pt > (cur.limit || 17)) result(); } } else if (phase === 'ready') cur.tick(0); if (phase === 'result' && pt > 3.4) close();
       B.big.tick(dt, T, stage); B.cub.tick(dt, T, stage); if (B.fire > 0) { B.fire -= dt; B.fx.add(-.42, 1.56, -.38, rand(-.1, .25), rand(-.05, .25), rand(.7, 1.3), 1.6, .5, .1, -.7, .09, .4, -.3, .2, 1); if (B.fire <= 0) B.fire = 0; } B.fx.tick(dt); cam(dt, T); w.update(dt, T, H.big.root.position); w.stir = .5;
       const L = phase === 'run' ? 1 - cur.time : phase === 'ready' ? 1 : 0; ui.bar.style.transform = `scaleX(${L.toFixed(3)})`; if (sayT > 0) { sayT -= dt; pv.copy(sayP); stage.localToWorld(pv); H.camera.updateMatrixWorld(); pv.project(H.camera); const u = .95 - sayT, k = still.matches ? 1 : u < .14 ? .5 + u / .14 * .65 : u < .22 ? 1.15 - (u - .14) / .08 * .15 : 1; ui.say.style.opacity = phase === 'run' ? Math.min(1, sayT * 4) : 0; ui.say.style.transform = `translate(${((pv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - pv.y) / 2 * innerHeight - u * 34).toFixed(1)}px) translate(-50%,-50%) scale(${k.toFixed(3)})`; } return true;
     },
