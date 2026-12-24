@@ -10,6 +10,7 @@ export const LEVEL = {
     { id: 'guard', zone: 'eden', task: 'Dodge the clownfish', hint: 'Leave the lane before it turns red', dodge: true, drive: true },
     { id: 'stop1', zone: 'eden', task: 'Make a safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true },
     { id: 'octopus', zone: 'numchai', at: T(18, 45), task: 'Find the octopus by torchlight', hint: 'It is resting on a round boulder', photo: 'octopus' },
+    { id: 'signs', zone: 'numchai', task: 'Talk with your torch', hint: 'Watch the light', signs: true, drive: true },
     { id: 'glow', zone: 'numchai', task: 'Turn off the torch', hint: 'Then move, and watch the water', glow: true, drive: true },
     { id: 'manta', zone: 'bon', at: T(11), task: 'Photograph a manta ray', hint: 'They glide above the ridge', photo: 'manta' },
     { id: 'stop2', zone: 'bon', task: 'Make a safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true },
@@ -19,7 +20,7 @@ export const LEVEL = {
     { id: 'stop3', zone: 'rich', task: 'One last safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true, quiet: ['Back on deck', 'Hot tea, dry towels and one very full log book.'] },
   ],
   caps: { eden: ['West of Eden', 'Day 6, 11:30 AM'], numchai: ['Numchai Bay', 'Day 6, 6:45 PM, night dive'], bon: ['Koh Bon', 'Day 7, 11:00 AM'], rich: ['Richelieu Rock', 'Day 8, 2:00 PM'] },
-  chapters: [[0, 'Dive deck', '07:30', 'Gear up and jump in'], [3, 'West of Eden', '11:30', 'Turtle and clownfish'], [5, 'Clownfish Guard', '11:30', 'Dodge five nips from a tiny, furious fish'], [7, 'Numchai Bay by night', '18:45', 'Octopus and glowing water'], [9, 'Koh Bon', '11:00', 'Manta rays'], [11, 'Richelieu Rock', '14:00', 'Soft corals, seahorse, whale shark']],
+  chapters: [[0, 'Dive deck', '07:30', 'Gear up and jump in'], [3, 'West of Eden', '11:30', 'Turtle and clownfish'], [5, 'Clownfish Guard', '11:30', 'Dodge five nips from a tiny, furious fish'], [7, 'Numchai Bay by night', '18:45', 'Octopus, light signs and glowing water'], [10, 'Koh Bon', '11:00', 'Manta rays'], [12, 'Richelieu Rock', '14:00', 'Soft corals, seahorse, whale shark']],
 };
 export const TALK = { guide: ['Dive guide', ['Good morning, bears! Stay close to your buddy and watch your air.', 'Look, but never touch. Come up slowly, and stop at 5 metres before the surface.']] };
 export const FOOD = { gmask: ['masks', 'Masks and knitted caps on. Middle Bear: "Everything looks pinker!"'], gtank: ['tanks', 'Tanks on. Big Bear: "Heavy up here. Light down there."'], gfins: ['fins', 'Fins on. Middle Bear: "Flap, flap, flap."'] };
