@@ -37,7 +37,7 @@ export const MOODS = {
   hotel3: M(ROOM, { far: '#ffe0a8', near: '#b99a78', shafts: [4, 4, 1.6], sun: ['#ffdc9c', 1.3] }),
   float: M(DAY, { low: [.70, .34, -.62], mist: 2, disk: .5, water: '#2c5638', k: .85, far: '#ffe6a6', near: '#6fa590', d: .0085, max: .55, s: 6, sun: ['#ffebb4', 1.2], gnd: ['#8d8a50', 1.4], moss: 1, glow: .5 }),
   ayut: M(DAY, { low: [.80, .32, -.42], mist: 2, disk: .5, k: .9, far: '#ffc986', near: '#b08458', d: .0068, max: .55, s: 10, sun: ['#ffd592', 1.28], sky: ['#c8cfe0', .95], gnd: ['#b8683c', 1.5], glow: .7, moss: .9, dust: '#ffe08c' }),
-  skybar3: M(EVE, { low: [-.62, .13, -.77], mist: 1.5, far: '#ff9f66', near: '#b1607a', d: .008, glow: 1.2, sky: ['#c08fc0', 1.15], cover: 1 }), dinner3: M(NIGHT, { far: '#3a4070', near: '#1c2444', gnd: ['#96602f', 2] }),
+  skybar3: M(EVE, { low: [-.262, .125, -.957], mist: .15, far: '#ffa562', near: '#a0587c', d: .0017, max: .74, disk: .35, gnd: ['#b9764c', 1.7], glow: 1.0, sky: ['#c0a8cc', 1.95], cover: .8, wet: .3 }), dinner3: M(NIGHT, { far: '#3a4070', near: '#1c2444', gnd: ['#96602f', 2] }),
   morn4: M(ROOM, { shafts: [3, 3.4, 1.2] }), cafe4: M(ROOM, { far: '#ffe6b8', near: '#a8b29a', shafts: [4, 4, 1.4], sun: ['#ffe0a4', 1.3] }),
   pool4: M(DAY, { water: '#0f6a86', far: '#b0dcec', near: '#a0ccd0', sky: ['#c4e6ee', 1.05] }), dmk4: M(ROOM, { far: '#e4ecec', near: '#a5b8c4', sun: ['#fff0d2', 1.15], sky: ['#dce6ee', 1] }), air4: M(DAY, { d: 0 }), hkt4: M(EVE, {  water: '#1c5c74', far: '#ffcfa0', near: '#a59ab0' }),
   sea4: M(NIGHT, {  water: '#0c2038', low: [-.8, .28, -.53], mist: 2, far: '#30427a', near: '#16224a', gnd: ['#a0622e', 1.9] }), pier4: M(NIGHT, {  water: '#0c2038', low: [.55, .3, -.78], mist: 2, far: '#2e4076', near: '#162248', gnd: ['#a0662e', 1.8] }),
@@ -49,7 +49,7 @@ export const MOODS = {
 const HOURS = z => z.indoor ? ROOM : DAY, cols = new Map(), rgb = h => { let c = cols.get(h); if (!c) cols.set(h, c = new THREE.Color(h)); return c; }, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3();
 export const moodOf = z => MOODS[z.id] || HOURS(z);
 // called by setTime with the plain colours of the hour; changes the world's lights and sky and writes the haze
-export function low(w, day, D) { const z = w.zone_, m = z && moodOf(z); if (m?.low && day === !m.moon) D.set(m.low[0], m.low[1], m.low[2]); }
+export function low(w, day, D) { const z = w.zone_, m = z && moodOf(z); if (m?.low && day === !m.moon) D.set(m.low[0], m.low[1] - (z.sink || 0), m.low[2]); }
 export function lay(w, top, hor, sun, night) {
   const z = w.zone_, m = z && !z.sea ? moodOf(z) : DAY, u = w.skyU, dayK = 1 - night;
   // a mood made for the day is dimmed when the clock runs on into the night
@@ -63,7 +63,7 @@ export function lay(w, top, hor, sun, night) {
 const WHITE = new THREE.Color('#fff'), lum = c => c.r * .3 + c.g * .59 + c.b * .11;
 const NEON = ['#ffb45e'];
 export function lamps(w) { // where the lamps of the place stand, in its own coordinates, for their light on wet ground
-  const z = w.zone_, m = moodOf(z), C = m.neon || NEON, L = LAMP; for (let i = 0; i < 6; i++) { const l = w.lights[i], a = l.userData.a, c = rgb(C[i % C.length]); L[i * 4] = a ? a[0] : 0; L[i * 4 + 1] = a ? a[1] : -99; L[i * 4 + 2] = a ? a[2] : 0; L[i * 4 + 3] = a ? Math.min(6, l.intensity * .16) : 0; L[24 + i * 4] = c.r; L[25 + i * 4] = c.g; L[26 + i * 4] = c.b; }
+  const z = w.zone_, m = moodOf(z), C = m.neon || NEON, L = LAMP; for (let i = 0; i < 6; i++) { const l = w.lights[i], a = l.userData.a, c = z.tone ? l.color : rgb(C[i % C.length]); L[i * 4] = a ? a[0] : 0; L[i * 4 + 1] = a ? a[1] : -99; L[i * 4 + 2] = a ? a[2] : 0; L[i * 4 + 3] = a ? Math.min(6, l.intensity * .16) : 0; L[24 + i * 4] = c.r; L[25 + i * 4] = c.g; L[26 + i * 4] = c.b; }
   const p = w.cam.position; L[48] = p.x - (z.off?.[0] || 0); L[49] = p.y - (z.floor || 0); L[50] = p.z - (z.off?.[1] || 0);
 }
 export function aim(cam, dir) { _v.copy(dir).transformDirection(cam.matrixWorldInverse); AIR[8] = _v.x; AIR[9] = _v.y; AIR[10] = _v.z; _v.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); AIR[16] = _v.x; AIR[17] = _v.y; AIR[18] = _v.z; AIR[19] = cam.position.y - AIR[39]; } // once a frame

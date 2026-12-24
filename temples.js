@@ -9,7 +9,20 @@ import { beds, greatTree } from './nature.js';
 import { LITE } from './gpu.js';
 const PI = Math.PI;
 Object.assign(KINDS, { t_stone: ['stone', { scale: .9 }], t_wall: ['plaster', { scale: .5 }], t_gold: ['metal', { bump: .012 }], t_tile: ['roof', { scale: .8 }], t_brick: ['roof', { scale: 1.15, bump: .02 }], t_flower: ['mosaic', { scale: 1.6 }], t_porc: ['porcelain', { scale: 1.15 }], t_porcL: ['porcelain', { scale: .62 }], t_glaz: ['glazed', { scale: 1 }], t_gilt: ['gilt', { scale: 1.2 }], t_wood: ['wood'], t_cloth: ['cloth', { scale: 1.2 }], t_leaf: ['leaf', { bump: .012 }] });
-export function kitTemples(w, root) { // the shared file (temples0) comes first; what it brought is used again, so a place has one set of materials
+// A model of which one side comes back turned or mirrored is stored in parts, name@8 ... name@1 (symmetric() in temple_lib.py): here it becomes whole again.
+const COPIES = { 8: [0, 1, 2, 3].flatMap(k => [[k, 1], [k, -1]]), 6: [0, 1, 3].flatMap(k => [[k, 1], [k, -1]]), 4: [0, 1, 2, 3].map(k => [k, 1]), 3: [0, 1, 3].map(k => [k, 1]), 2: [[0, 1], [0, -1]], 1: [[0, 1]] };
+function whole(root) {
+  const by = new Map(); for (const o of [...root.children]) { const [n, tag] = o.name.split('@'); if (!tag) continue; root.remove(o); if (!by.has(n)) by.set(n, new Map()); o.traverse(k => { if (!k.isMesh) return; const m = by.get(n), L = m.get(k.material) || []; L.push([k.geometry, COPIES[tag]]); m.set(k.material, L); }); }
+  for (const [n, mats] of by) { const G = new THREE.Group(); G.name = n; root.add(G);
+    for (const [mat, L] of mats) { let nv = 0, ni = 0; for (const [q, c] of L) { nv += q.attributes.position.count * c.length; ni += q.index.count * c.length; }
+      const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint16Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
+      for (const [q, c] of L) { const p = q.attributes.position.array, r = q.attributes.normal.array, ix = q.index.array, k = q.attributes.position.count;
+        for (const [turn, m] of c) { const cs = [1, 0, -1, 0][turn], sn = [0, 1, 0, -1][turn]; // a quarter turn about the upright axis
+          for (let j = 0; j < k; j++) { const x = p[j * 3] * m, z = p[j * 3 + 2], a = (v + j) * 3, b = (v + j) * 4, nx = r[j * 4] * m, nz = r[j * 4 + 2]; P[a] = x * cs + z * sn; P[a + 1] = p[j * 3 + 1]; P[a + 2] = z * cs - x * sn; N[b] = nx * cs + nz * sn; N[b + 1] = r[j * 4 + 1]; N[b + 2] = nz * cs - nx * sn; }
+          C.set(q.attributes.color.array, v * 4); for (let j = 0; j < ix.length; j += 3) { I[i++] = v + ix[j]; I[i++] = v + ix[j + (m > 0 ? 1 : 2)]; I[i++] = v + ix[j + (m > 0 ? 2 : 1)]; } v += k; } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); G.add(new THREE.Mesh(g, mat)); } }
+}
+export function kitTemples(w, root) { whole(root); // the shared file (temples0) comes first; what it brought is used again, so a place has one set of materials
   const had = new Map(), fresh = [], seen = new Set(); w.kit.traverse(o => { if (o.isMesh && o.material.name.startsWith('t_')) had.set(o.material.name, o.material); });
   root.traverse(o => { if (!o.isMesh) return; const m = o.material, q = m.name; if (had.has(q)) o.material = had.get(q); else if (!seen.has(m)) { seen.add(m); fresh.push(o); } });
   w.prepKit({ traverse: f => fresh.forEach(f) }, { t_gold: [.12, 0], t_flower: [.10, 0], t_porc: [.10, 0], t_porcL: [.10, 0], t_gilt: [.14, 0], t_wall: [.10, 0], t_glow: [2, .5] });
@@ -66,7 +79,7 @@ export function watpho(w, g, z) {
   hero(w, 'reclining2', g, -1, 0, -1.4, 0, 1, 99); w.col(z, 1, -1.6, 48.8, 7.6);
   const cl = [-27, -13.5, 0, 13.5, 27].map(x => [x, 0, 5.4]); sow(w, 'wp_column', g, cl, false); solid(w, z, cl, 1.84, 1.84);
   const M = []; for (let i = 0; i < 6; i++) { M.push([-30 + i * 12, 0, -11.95, 0, 1], [-30 + i * 12, 0, 12.97, PI, 1]); } sow(w, 'wp_mural', g, M, false); sow(w, 'wp_mural', g, [[-33.7, 0, 6.6, HALF], [-33.7, 0, -5.4, HALF], [33.7, 0, -5.4, -HALF]], false); sow(w, 'wp_ceiling', g, [-30, -18, -6, 6, 18, 30].map(x => [x, 17.72, .5]), false);
-  const O = [[-20.2, 0, 3.4], [-6.8, 0, 3.4], [6.8, 0, 3.4], [20.2, 0, 3.4]]; sow(w, 'offer', g, O); solid(w, z, O, 1.9, 1, .8); { const T = [[-32.6, 0, 11.7, 1], [-32.6, 0, -4.6, 3], [32.6, 0, 11.7, 2], [32.4, 0, -4.4, 5], [-13.5, 0, 12.1, 4], [13.5, 0, 12.1, .5]]; w.scatter('topiary', g, T); solid(w, z, T, 1.1, 1.1, 2.2); } const I = [[-31.6, 0, 1.2], [28.6, 0, 2.6]]; sow(w, 'incense', g, I); solid(w, z, I, 1.4, 1.4, 1.3); smoke(g, [...O.map(a => [a[0], 1.2, a[2]]), ...I.map(a => [a[0], 1.4, a[2]])]);
+  const O = [[-20.2, 0, 3.4], [-6.8, 0, 3.4], [6.8, 0, 3.4], [20.2, 0, 3.4]]; sow(w, 'offer', g, O); solid(w, z, O, 1.9, 1, .8); { const T = [[-32.6, 0, -4.6, 3], [32.6, 0, 11.7, 2], [32.4, 0, -4.4, 5], [-13.5, 0, 12.1, 4], [13.5, 0, 12.1, .5]]; w.scatter('topiary', g, T); solid(w, z, T, 1.1, 1.1, 2.2); } const I = [[-31.6, 0, 1.2], [28.6, 0, 2.6]]; sow(w, 'incense', g, I); solid(w, z, I, 1.4, 1.4, 1.3); smoke(g, [...O.map(a => [a[0], 1.2, a[2]]), ...I.map(a => [a[0], 1.4, a[2]])]);
   const D = [[-23.4, 0, 3.6], [23.4, 0, 3.6], [-28.2, 0, -10.6]]; sow(w, 'donate', g, D); solid(w, z, D, .8, .7, 1); const J = [[-32.4, 0, 4], [-3.4, 0, 3.6], [3.4, 0, 3.6], [31.8, 0, 6.2]]; sow(w, 'lotusjar', g, J); solid(w, z, J, 1.3, 1.3, .8);
   sow(w, 'shoes', g, [[-32.4, 0, 8.4, HALF]]); sow(w, 'cat_lie', g, [[29.8, 0, 11.4, 2.4], [-24.8, .18, 6.7, 1]]); sow(w, 'broom', g, [[32.9, 0, 5, -1]]); sow(w, 'pots1', g, [[32.4, 0, 12, -2.4], [-32.4, 0, 12, 2.4]]); sow(w, 'rug0', g, [-20.2, -6.8, 6.8, 20.2].map(x => [x, 0, 5.6, 0, 1.05]));
 }
@@ -147,10 +160,6 @@ export function ayutthaya(w, g, z) {
 }
 export function breakfast(w, g, z, tb) {
   sow(w, 'pendant', g, [[-.6, 4.2, 2.6, 0, 1.1], [-4.4, 4.2, 4.1, 0, 1.1], [2.8, 4.2, 3, 0, 1.1], [3, 4.2, -2.6, 0, 1.1]]); sow(w, 'rug1', g, [[3.4, 0, 1.6, HALF]]); sow(w, 'rug0', g, [[-2.4, 0, -1.6, 0]]); sow(w, 'curtain', g, [-6, -3, 0, 3, 6].map(x => [x, .92, -4.92, 0, .98])); sow(w, 'tableset', g, tb.map(a => [a[0], .785, a[1], 0, .92])); sow(w, 'carvedpanel', g, [[-7.28, .9, 3.4, HALF, .8], [-7.28, .9, -3.2, HALF, .8]]); sow(w, 'pots0', g, [[-6.6, 0, 1.6, HALF, .9]]); sow(w, 'pots1', g, [[3.2, 0, 4.4, PI, .9]]); sow(w, 'lotusjar', g, [[6.4, 0, -.6, 0, .8]]); solid(w, z, [[6.4, 0, -.6]], 1.1, 1.1, .7);
-}
-export function skybar(w, g, z) {
-  sow(w, 'rug0', g, [[-9, 0, 3.6, HALF, 1.15], [-1.6, 0, 3.8, 0, 1.1]]); sow(w, 'rug1', g, [[8.3, 0, 0, HALF, 1.25], [2.6, 0, -4.2, 0, 1.1], [-8, 0, -4.8, .1, 1.1]]);
-  sow(w, 'bottles', g, [[12.7, 0, -2.2, -HALF], [12.7, 0, 2.2, -HALF]]); sow(w, 'pendant', g, [-2.4, 0, 2.4].map(q => [10.2, 4, q, 0, 1.1])); sow(w, 'trellis', g, [[-9.6, 0, 8.72, PI], [-5.8, 0, 8.72, PI], [1.8, 0, 8.72, PI], [12.72, 0, 6.8, -HALF]]); sow(w, 'pots0', g, [[-12, 0, 2.4, HALF], [-12, 0, -7.6, 1]]); sow(w, 'pots1', g, [[-4.6, 0, -8.1, 0], [5.6, 0, -8.1, 0]]); sow(w, 'pots2', g, [[7.4, 0, 8, PI], [-12, 0, -2.6, HALF]]); sow(w, 'cat_sit', g, [[-5, 0, 7.8, 2.6]]);
 }
 export function garden(w, g, z, tb) {
   sow(w, 'trellis', g, [-9, -5.6, 1.4, 5.2, 9].map(x => [x, 0, 8.16, PI]).concat([[-10.76, 0, 5.4, HALF], [-10.76, 0, .6, HALF], [10.76, 0, -3, -HALF], [10.76, 0, 6.2, -HALF]])); sow(w, 'kitchen', g, [[-5.6, 0, -7.93, 0, .85], [2.8, 0, -7.93, 0, .85]]); sow(w, 'tableset', g, tb.map(a => [a[0] + .1, .785, a[1], 0, .8])); sow(w, 'pendant', g, [-8, -5, -2, 1, 4].map(x => [x, 3.5, -5.9, 0, 1])); sow(w, 'lotusjar', g, [[9.6, 0, 4.6], [-9.7, 0, 6.6]]); solid(w, z, [[9.6, 0, 4.6]], 1.3, 1.3, .8); sow(w, 'pots0', g, [[-9.9, 0, -5.4, 1], [.8, 0, 7.4, PI]]); sow(w, 'pots1', g, [[6.4, 0, 7.4, PI], [9.8, 0, -1.6, -HALF]]); sow(w, 'parasol2', g, [[-9, 0, 2.2, 1]]); sow(w, 'cat_grey', g, [[4.6, 0, 6.6, 2.8]]); trees(w, g, some(16, (i, a, b) => { const t = i / 16 * PI * 2; return [Math.cos(t) * (17 + a * 5), 0, Math.sin(t) * (14 + b * 5), a * 6, .6 + b * .4]; }));

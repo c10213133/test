@@ -18,7 +18,7 @@ export const BITES = {
   },
   '0103': {
     b_rice: { g: 'order', t: 'Middle Bear orders breakfast', set: ['egg', 'papaya', 'croissant', 'soup'] },
-    d_blue: P('Pour the butterfly pea soda', ['#2f4fd0', '#c273d8'], { top: 'flower', fizz: true }),
+    d_red: P('Pour the strawberry mint fizz', ['#b3182e', '#ff7a80'], { top: 'berry', fizz: true }),
     t_curry: { g: 'pound', t: 'Pound the curry paste', main: '#8fb04a', bits: ['#7fae42', '#5f9a3a', '#d8352a', '#c9dd8e'] },
   },
   '0104': {

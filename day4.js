@@ -4,7 +4,8 @@ import { paint, paintByName, KINDS } from './paint.js';
 import { rnd } from './world.js';
 import { beds, Meadow } from './nature.js';
 import { FOOD } from './day4_data.js';
-import { market, ayutthaya, breakfast, skybar, garden } from './temples.js';
+import { market, ayutthaya, breakfast, garden } from './temples.js';
+import { buildSkybar } from './skybar.js';
 // Day 4: hotel breakfast, floating market by paddle boat, Ayutthaya, sky bar, garden dinner. All layouts are our own.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrapA = d => Math.atan2(Math.sin(d), Math.cos(d));
 export const NEWKINDS = { brick: ['roof', { bump: .02 }], brickdark: ['roof', { bump: .02 }], stucco: ['stone', { scale: .9 }], sandstone: ['stone', { scale: 2.6, bump: .01 }], rootbark: ['wood', { scale: 1.1 }], leaflight: ['leaf', { bump: .012 }], signwood: ['wood'], shopwall: ['wood', { scale: .5 }], shopteal: ['wood', { scale: .5 }], sampanwood: ['wood', { scale: 1.4 }], sampanin: ['wood', { scale: 1.6 }], basket: ['cloth', { scale: 3 }], clay: ['stone', { scale: 2 }], railred: ['wood'], awnG: ['cloth', { scale: .5 }], saffron: ['cloth', { scale: 1.4 }], seatpad: ['cloth', { scale: 1.5 }] };
@@ -126,16 +127,8 @@ export function* buildDay4(w, extra) {
   };
 
   yield;
-  // ---- Paper Kite Sky Bar ----
-  g = at(11050); B = batch(g); w.floor(g, 0, 0, 26, 18, T.planks, 4.2, 0, { roughness: .45 }); B.box(0, -.6, 0, 26.4, 1.1, 18.4, mats.dark); const nv = wall('#27485a');
-  B.box(0, 2.1, 9, 26, 4.2, .3, nv); B.box(13, 2.1, 3.5, .3, 4.2, 11, nv); B.box(9.5, 4.1, 0, 7, .2, 12, mats.dkwood); for (const q of [-5.8, 5.8]) B.box(6.3, 2, q, .2, 4.1, .2, mats.dkwood);
-  for (let x = -12.9; x <= 13; x += 2.15) B.box(x, .55, -8.9, .07, 1.1, .07, mats.brass); for (let q = -8.9; q < 9; q += 2.22) B.box(-12.9, .55, q, .07, 1.1, .07, mats.brass); B.box(0, 1.12, -8.9, 25.8, .07, .1, mats.brass); B.box(-12.9, 1.12, 0, .1, .07, 17.8, mats.brass); B.box(12.9, 1.12, -5.4, .1, .07, 7, mats.brass); B.done(); w.box(g, 0, .56, -8.9, 25.8, .96, .03, mats.glass, false); w.box(g, -12.9, .56, 0, .03, .96, 17.8, mats.glass, false);
-  z = w.zone('skybar3', { group: g, off: [0, 11050], spawn: [3.4, 0, 4.4, -2.5], rects: [[-12.6, 12.6, -8.6, 8.6]], label: 'Paper Kite Sky Bar', rate: .2, capT: 1099, spots: {}, aims: { sunset3: ['Bangkok sunset', V(-270, 26, 11050 - 248), 700] }, lights: [[9.6, 3.4, 0, 26], [-6, 3, 4, 18], [-6, 3, -4, 14], [2, 3, 5, 18]], camOk: (x, y, q) => x < 12.6 && q < 8.6 && x > -14 && q > -10 && !(x > 6 && y > 3.9) }); z.taste = {};
-  skybar(w, g, z); w.put('bar', g, 10.2, 0, 0, -PI / 2); w.col(z, 10.2, 0, 1.1, 5.3, 1.12); w.person(g, 11.6, .3, -PI / 2, { job: 'bartender', seed: 2 }); [['d_lychee', -1.6], ['d_blue', 1.5]].forEach(([k, q]) => z.taste[k] = { p: [8.7, 0, q], items: [-.35, .05, .45].map(d => w.put(k, g, 9.95, 1.11, q + d, 0, 1.15)) }); w.sign(g, 'PAPER KITE', 12.8, 3.25, 0, .85, { bg: '#e5533c', r: -PI / 2, glow: .9 }); w.sign(g, 'Sky Bar', -2, 2.8, 8.8, .9, { bg: null, fg: '#ffd9a0', r: PI, glow: 1.2 });
-  { const so = [[-9.6, 0, 5.6, PI], [-8.4, 0, 5.6, PI], [-9.6, 0, 1.6, 0], [-8.4, 0, 1.6, 0], [-2.2, 0, 5.6, PI], [-1, 0, 5.6, PI]]; w.scatter('sofa', g, so.map(a => [a[0], 0, a[2], a[3] + PI, 1])); mk(z, so.map(a => [a[0], a[2], 1.2, 1.1, .5])); const ht = [[-9, 0, 3.6], [2.6, 0, -4.2], [-3, 0, -3], [-8, 0, -4.8]]; w.scatter('hightable', g, ht); mk(z, ht.map(a => [a[0], a[2], .8, .8, 1.03])); const pl = [[-11.6, 0, 7.8, 0, .9], [3.6, 0, 7.9, 0, .9], [11.6, 0, -7.8, 0, .9]]; w.scatter('trough', g, pl); mk(z, pl.map(a => [a[0], a[2], 2.3, 1, 1])); }
-  { const K = z.kites = new THREE.Group(); K.position.y = 4.6; g.add(K); w.scatter('kite', K, Array.from({ length: 9 }, (_, i) => [-11 + (i % 5) * 3.6 + rnd(-.5, .5), rnd(-.2, .8), i < 5 ? 3.4 + rnd(-1, 1) : -1.4 + rnd(-1, 1), rnd(-.7, .7), rnd(.7, 1)])); K.traverse(o => { o.frustumCulled = false; }); bulbs(g, [...swag(-12.6, -8.6, 6.3, -5.8, 4.4, 17), ...swag(-12.6, 0, 6.3, 0, 4.5, 17), ...swag(-12.6, 8.6, 6.3, 5.8, 4.4, 17)]); w.box(g, -12.7, 2.2, -8.7, .1, 4.5, .1, mats.dark); w.box(g, -12.7, 2.2, 0, .1, 4.5, .1, mats.dark); }
-  { const c = new THREE.Group(); c.position.y = -135; g.add(c); const { bld, done } = w.builder(c); for (let i = 0; i < 230; i++) { const a = rnd(0, 6.283), r = rnd(55, 520), x = Math.cos(a) * r, q = Math.sin(a) * r; if (Math.abs((x + 150) * .7 - (q + 120) * .71) < 46) continue; bld(x, q, rnd(14, 30), Math.min(150, rnd(16, 70) + (rnd() > .7 ? rnd(30, 80) : 0)), rnd(14, 28), i % 2); } done(); w.floor(c, 0, 0, 1800, 1800, null, 1, 0, { color: '#6c6672' }); const rv = new THREE.Mesh(new THREE.PlaneGeometry(1500, 72).rotateX(-PI / 2).rotateY(-.79), w.waterLo.material); rv.position.set(-150, .6, -120); c.add(rv); }
-  [[-9, 2.9, .2, '#c94f4f'], [-3.6, -2.6, 1.4, '#e0b04c'], [3.2, -4.6, -2.4, '#6b6fa8'], [-1.6, 6.6, PI, '#4f8a8b']].forEach(a => { w.person(g, a[0] + .9, a[1], a[2], { job: 'guest', shirt: a[3], seed: 70 + Math.round(a[0]) }); w.col(z, a[0] + .9, a[1], .5, .5, 99); }); w.stamps(z, [[-9, 1.03, 3.6], [11.8, 0, 7.4]]); z.play = (dt, api) => { const z = api.zone; const t = api.T(); z.kites.position.y = 4.6 + Math.sin(t * .8) * .07; z.kites.rotation.z = Math.sin(t * .6) * .008; };
+  // ---- the rooftop bar with the glowing tree: skybar.js ----
+  yield* buildSkybar(w, { at, std, mk, mats }, rnd);
 
   yield;
   // ---- Two Spoons, a garden restaurant ----

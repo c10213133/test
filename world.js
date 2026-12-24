@@ -6,6 +6,7 @@ import { ENV, LITE } from './gpu.js';
 import { Water } from 'three/addons/objects/Water.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person, Crowd } from './people.js';
+import { crowds } from './crowds.js';
 import { casts, Thicket, Thickets, mixOf, join, plain, Halos, haloU, sunAxes, thin } from './many.js';
 import { riverfront, station, restRoom, hotelHall } from './streets.js';
 import { paint, paintByName, paintU, plainPaint, facade } from './paint.js';
@@ -66,11 +67,12 @@ export class World {
     this.pm = new THREE.PMREMGenerator(this.renderer); this.envT = -9;
   }
   setTime(h, force) { // runs every frame: no new objects here
+    const own = this.zone_; if (own?.hour) h = own.hour(h); // a place may run through its evening at its own pace, and tone() may tint the light
     let i = 0; while (i < TOD.length - 2 && TOD[i + 1][0] < h) i++; const a = TODC[i], b = TODC[i + 1], A = TOD[i], B = TOD[i + 1], f = Math.min(1, Math.max(0, (h - A[0]) / (B[0] - A[0])));
     _top.lerpColors(a[0], b[0], f); _hor.lerpColors(a[1], b[1], f); _sun.lerpColors(a[2], b[2], f); const n = this.night = paintU.night.value = A[7] + (B[7] - A[7]) * f, u = this.skyU; u.top.value.copy(_top); u.hor.value.copy(_hor); u.sunC.value.copy(_sun); u.night.value = n;
     const el = Math.sin((h - 6.1) / 12.2 * PI), day = h > 6.1 && h < 18.35, ang = (h - 6.1) / 12.2, D = this.dir ||= new THREE.Vector3();
     if (day) D.set(.75 - ang * 1.45, Math.max(.04, el * .95), -.62); else D.set(-.35, .62, -.5); low(this, day, D); D.normalize(); u.sunD.value.copy(D);
-    this.sun.color.copy(_sun); this.sun.intensity = A[4] + (B[4] - A[4]) * f; this.hemi.color.copy(_top).lerp(WHITE, .55); this.hemi.groundColor.copy(_hor).multiplyScalar(.5); this.hemi.intensity = (A[5] + (B[5] - A[5]) * f) * .75; this.exposure = A[6] + (B[6] - A[6]) * f; lay(this, _top, _hor, _sun, n); beams(this, this.skyU.t.value);
+    this.sun.color.copy(_sun); this.sun.intensity = A[4] + (B[4] - A[4]) * f; this.hemi.color.copy(_top).lerp(WHITE, .55); this.hemi.groundColor.copy(_hor).multiplyScalar(.5); this.hemi.intensity = (A[5] + (B[5] - A[5]) * f) * .75; this.exposure = A[6] + (B[6] - A[6]) * f; lay(this, _top, _hor, _sun, n); own?.tone?.(this, h); beams(this, this.skyU.t.value);
     this.scene.fog.color.copy(_hor).lerp(_top, .25); if (n !== this.nightWas || this.nightMats.length !== this.nightN) { this.nightWas = n; this.nightN = this.nightMats.length; for (const m of this.nightMats) m.m.emissiveIntensity = m.base * (m.min + (1 - m.min) * n); }
     this.tint(this.water); if (this.waters) for (const q of this.waters) this.tint(q[0]);
     if (force || Math.abs(h - this.envT) > .22) { this.envT = h; this.envG.material.color.copy(_hor).multiplyScalar(.28); const rt = this.pm.fromScene(this.envScene, 0, .1, 20, { size: ENV }); this.rt?.dispose(); this.rt = rt; this.scene.environment = rt.texture; }
@@ -303,7 +305,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   }
   // the lists that belong to the place on show; parts can move from one place to another, so it is asked again whenever the place changes
   parts() { const z = this.zone_, P = this.own; if (P && P.z === z) return P; const N = this.own = { z, thick: [], mix: [], groups: [z.group, ...(z.with || []).filter(k => this.zones[k]).map(k => this.zones[k].group)] }; for (const G of N.groups) G.traverse(o => { if (o.userData.thick) N.thick.push(...o.userData.thick); if (o.userData.mix) N.mix.push(...o.userData.mix); }); return N; }
-  light(list) { this.lights.forEach((l, i) => { l.userData.a = list[i] || null; if (!list[i]) l.intensity = 0; }); }
+  light(list) { this.lights.forEach((l, i) => { l.color.set('#ffd7a8'); l.userData.a = list[i] || null; if (!list[i]) l.intensity = 0; }); }
   // ---- static batching: after a day is built, the meshes that never move are merged per material and 48 m cell ----
   // Left alone: anything under userData.live, hidden things, instanced meshes, see-through materials, materials with their own shader code.
   // A group with userData.rig = true moves as one piece: its meshes are merged inside it. A merged mesh that game code later moves,
@@ -321,7 +323,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   }
   bake() { for (const _ of this.bakeSteps()); }
   *bakeSteps() { // the same work zone by zone, with a pause after each (days.js)
-    this.glow(); if (this.pend?.length) this.plant(); for (const id in this.zones) { const z = this.zones[id]; if (z.airy) continue; z.airy = true; this.feet.build(z.group, z.floor || 0); shafts(z); } this.feet.L.clear(); this.halos.build(); yield; this.adopt(); yield;
+    crowds(this); this.glow(); if (this.pend?.length) this.plant(); for (const id in this.zones) { const z = this.zones[id]; if (z.airy) continue; z.airy = true; this.feet.build(z.group, z.floor || 0); shafts(z); } this.feet.L.clear(); this.halos.build(); yield; this.adopt(); yield;
     for (const id in this.zones) { const z = this.zones[id]; for (const s of z.stamps) s.o.userData.rig = true; for (const k in z.taste || {}) for (const o of z.taste[k].items || []) o.userData.rig = true; for (const q of z.lotus || []) q.o.userData.rig = true; for (const q of z.traffic || []) if (q.o) q.o.userData.rig = true; if (z.boat?.isObject3D) z.boat.userData.rig = true; }
     for (const p of this.people) p.root.userData.live = true; for (const q of this.traffic) q.o.userData.rig = true; for (const o of [this.boat, this.bts, this.train, this.flyer]) if (o) o.userData.rig = true;
     for (const id in this.zones) { const g = this.zones[id].group; if (!g.userData.baked) { g.userData.baked = true; this.bakeGroup(g); yield; } } this.mir = null;
@@ -411,7 +413,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     if (z.rel && this.zones.deck_) this.zones.deck_.group.position.copy(this.boat.position); this.wind.value.set(Math.sin(t * 1.3) * .5 + .3, 0, Math.cos(t * .9) * .4); if (z.water) { if (this.water.visible) this.water.material.uniforms.time.value = t * .55; if (this.waters) for (const q of this.waters) if (q[0].visible) q[0].material.uniforms.time.value = t * .55; { const q = this.waterLo.material.uniforms; q.t.value = t; for (let i = 0; i < 6; i++) { const l = this.lights[i], p = l.position; q.lamp.value[i].set(p.x, p.y, p.z, l.intensity); } } for (const a of this.traffic) { a.o.position.x += a.v * dt; if (a.o.position.x > 560) a.o.position.x = -150; if (a.o.position.x < -150) a.o.position.x = 560; a.o.rotation.z = Math.sin(t * 1.7 + a.v) * .03; a.o.position.y = -1 + Math.sin(t * 1.3 + a.v) * .08; } }
     if (z.id === 'sky') { for (const c of this.clouds) { c.position.x -= dt * 26; if (c.position.x < -230) c.position.x += 460; } this.flyer.rotation.x = Math.sin(t * .5) * .05; this.flyer.position.y = Math.sin(t * .8) * .5; }
     this.watch(48); this.ticked = true; this.fdt += (Math.min(dt, .05) - this.fdt) * .1; this.stir = Math.max(0, this.stir - dt); if (focus.distanceToSquared(this.fPrev) > 1e-6) this.stir = .5; this.fPrev.copy(focus); this.fp.copy(focus);
-    const w = _v, cp = this.eye || this.cam.position, ce = this.cam.matrixWorld.elements; for (const p of this.people) { if (!p.root.parent.visible) { p.shown = false; continue; } p.shown = false; p.root.getWorldPosition(w); const d = w.distanceTo(focus); p.root.visible = d < 48 && Math.hypot(w.x - cp.x, w.z - cp.z) > 1.3 && z.group.visible && this.under(p.root, z.group); p.shown = p.root.visible; if (p.root.visible) { const near = d < 3.4 && !p.route && !p.dance; if (d < 27 && (p.route || p.dance || p.wai > 0) && (w.x - cp.x) * ce[8] + (w.y - cp.y) * ce[9] + (w.z - cp.z) * ce[10] < 4) this.stir = .5; /* a moving person whose shadow can be in view */ p.update(dt, t, near ? (z.rel ? _r.copy(focus).sub(this.boat.position) : z.off ? _r.copy(focus).sub(z.group.position) : focus) : null); } }
+    const w = _v, cp = this.eye || this.cam.position, ce = this.cam.matrixWorld.elements; for (const p of this.people) { if (!p.root.parent.visible) { p.shown = false; continue; } p.shown = false; p.root.getWorldPosition(w); const d = w.distanceTo(focus); p.root.visible = d < 48 && Math.hypot(w.x - cp.x, w.z - cp.z) > 1.3 && z.group.visible && this.under(p.root, z.group); p.shown = p.root.visible; if (p.root.visible) { const near = d < 3.4 && !p.dance; if (d < 27 && (p.route || p.dance || p.wai > 0) && (w.x - cp.x) * ce[8] + (w.y - cp.y) * ce[9] + (w.z - cp.z) * ce[10] < 4) this.stir = .5; /* a moving person whose shadow can be in view */ p.update(dt, t, near ? (z.rel ? _r.copy(focus).sub(this.boat.position) : z.off ? _r.copy(focus).sub(z.group.position) : focus) : null); } }
     { // the shadow camera follows the bears in whole texels, so shadow edges do not crawl while they walk
       const d = this.dir, tx = 48 / this.sun.shadow.mapSize.x; _r.set(d.z, 0, -d.x).normalize(); _u.crossVectors(d, _r); const a = focus.dot(_r), b = focus.dot(_u);
       w.copy(focus).addScaledVector(_r, Math.round(a / tx) * tx - a).addScaledVector(_u, Math.round(b / tx) * tx - b); this.sun.target.position.copy(w); this.sun.position.copy(w).addScaledVector(d, 70);
@@ -433,7 +435,7 @@ export class Fireworks {
       vertexShader: `attribute vec3 at,vel,col,seg;attribute vec4 info;uniform float t,px,wy;uniform vec2 res;varying vec3 c;varying vec2 q,b;varying float a,s,L,r;
       vec3 way(float k){vec3 p=at+vel*(1.-exp(-1.7*k))/1.7;p.y-=2.1*k*k*info.z;return p;}
       #ifdef MIRROR
-      vec3 water(vec3 p){p.y=2.*wy-p.y;p=mix(cameraPosition,p,clamp((cameraPosition.y-wy)/max(.01,cameraPosition.y-p.y),0.,1.));p.x+=sin(p.z*1.7+t*2.1)*.22+sin(p.z*.6-t*1.3)*.3;p.y=wy+.12;return p;}
+      vec3 water(vec3 p){p.y=wy-(p.y-wy)*.26;/* small waves draw a reflection up towards the horizon: there it is seen over the railing */p=mix(cameraPosition,p,clamp((cameraPosition.y-wy)/max(.01,cameraPosition.y-p.y),0.,1.));p.x+=sin(p.z*1.7+t*2.1)*.22+sin(p.z*.6-t*1.3)*.3;p.y=wy+.12;return p;}
       #else
       #define water(p) (p)
       #endif
@@ -449,7 +451,7 @@ export class Fireworks {
       gl_Position=vec4((Q+e*q.y+vec2(-e.y,e.x)*q.x)*2./res,mix(B.z/B.w,H.z/H.w,position.y),1.);}`,
       fragmentShader: `uniform float t;varying vec3 c;varying vec2 q,b;varying float a,s,L,r;void main(){float y=clamp(q.y,0.,L),d=length(vec2(q.x,q.y-y))/r;if(d>1.)discard;float f=smoothstep(1.,0.,d),k=a*(L>.5?mix(b.x,b.y,y/L):b.y);
       #ifdef MIRROR
-      k*=1.15*(.55+.45*sin(gl_FragCoord.y*.55+gl_FragCoord.x*.06+t*3.));
+      k*=.85*(.55+.45*sin(gl_FragCoord.y*.55+gl_FragCoord.x*.06+t*3.));
       #endif
       vec3 o=s<0.?c*(f*f*(3.-2.*f)):c*(f*f*2.5)+(c*.75+vec3(.25,.23,.20))*pow(f,7.)*1.5;gl_FragColor=vec4(o*k,1.);}` });
     const add = m => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; o.renderOrder = 3; scene.add(o); return o; };
@@ -471,7 +473,7 @@ export class Fireworks {
     else { arm(90, 1.2, WARM, 3.4, 1.2, z * 1.1, 3, .42, GOLD, .12); arm(80, .5, c, 2.6, .9, z, 1, .5, c); }
     _c.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); _r.set(0, 0, 0); this.emit(p, _r, HOT, .55, 0, z * 11); // the bright heart, then smoke that keeps the light and drifts off
     for (let i = b.far ? 1 : 0; i < 2; i++) this.emit(_u.set(p.x + rnd(-7, 7) * b.size, p.y + rnd(-6, 4) * b.size, p.z - 4), _r.set(rnd(1, 4), rnd(-1, 1), 0), _c, 3.8, .02, -b.size * 34, .04);
-    if (b.far) return; this.lastAt.copy(p); this.flash.position.copy(p); this.flash.color.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); this.lit = 330 * Math.min(1.4, b.size); this.flash.distance = 480; this.flash.decay = 1.1;
+    if (b.far) return; this.lastAt.copy(p); this.flash.position.copy(p); if (this.front) this.flash.position.lerp(this.front, .45); /* the light falls on what faces the boat: tower, water, bears */ this.flash.color.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); this.lit = 330 * Math.min(1.4, b.size); this.flash.distance = 480; this.flash.decay = 1.1;
   }
   update(dt) {
     this.time += dt; this.u.t.value = this.time; const B = this.b; if (B.length) { let k = 0; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.t > this.time) { B[k++] = b; continue; } this.burst(b); b.onBoom?.(); } B.length = k; }

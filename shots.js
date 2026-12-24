@@ -6,6 +6,7 @@ import * as THREE from 'three';
 // when they arrive (0, 0, 0 is the ground under the leading bear). The play camera is added as the last point by itself; it is near [0, 2.6, -4.6].
 // p: at equal speed along the curve; l: spread evenly over the time. lens: height of view, a wide portrait screen adds 14 by itself.
 // tall: the same fields again for a portrait screen. ride: the frame moves with the bears. wave: when Middle Bear waves (0..1 of the time).
+// grow: a pull-back that starts slowly and gets faster, so that things seem to shrink at one steady rate.
 // still: which moment stands for the whole shot when motion is reduced.
 export const SHOTS = {
   hsr: { t: 4, p: [[-2.9, .9, 9], [-2.6, 1.2, 2]], l: [[-2, 1.5, 30], [-1, 1.5, 16]], lens: [40, 46], tall: { l: [[-3, .8, 30], [-1.4, 1, 16]], lens: [36, 44] } },
@@ -13,12 +14,12 @@ export const SHOTS = {
   hotel: { t: 4.2, p: [[-8, 10, -9], [-4, 6.5, -9]], l: [[6, 3, 14], [1, 2, 8]], lens: [44, 48] },
   icon: { t: 4.6, p: [[15, -.2, 3], [9, 1.7, 1]], l: [[-3, 4, 27], [0, 2.4, 14]], lens: [42, 48] },
   pier: { t: 4.2, p: [[-9, 1, 6], [-6, 1.6, -2]], l: [[-4, 3, 20], [0, 2, 12]], lens: [40, 48] },
-  boat: { t: 4.6, ride: 1, p: [[-12, -.9, 8], [-7.4, 2.2, -1]], l: [[1, 1.6, 7], [0, 1.4, 6]], lens: [44, 48], tall: { l: [[1, 3.6, 7], [0, 1.8, 6]], lens: [38, 48] } },
+  boat: { t: 5, ride: 1, p: [[-13, -2.1, 11], [-11, -.6, 4], [-6, 2.4, -1.6]], l: [[-176, 26, 172], [-90, 14, 100], [-6, 2, 14]], lens: [30, 42, 50], tall: { lens: [24, 38, 50] } },
   palace: { t: 4.6, p: [[0, 1, -17], [0, 1.3, -9]], l: [[0, 6, 20], [0, 4, 14]], lens: [40, 48], tall: { p: [[-2.6, 1, -21], [-.8, 1.3, -11]], l: [[1.4, 9, 20], [0, 5, 14]], lens: [38, 48] } },
   watpho: { t: 4.4, p: [[2.2, 1.3, 6], [1.9, 1.7, 2]], l: [[-1.5, 8, 17], [-1.4, 5, 15]], lens: [40, 50] },
   tien: { t: 4.4, p: [[-12, 1.7, 5], [-7, 2, -1]], l: [[1, 3, 30], [1, 2, 14]], lens: [42, 48] },
   canal: { t: 4.6, ride: 1, p: [[-7, .7, 2], [-6, 1.5, -5]], l: [[1.5, 1.2, 1], [1, 1.2, 4]], lens: [46, 50] },
-  arun: { t: 4.8, p: [[1.4, 2, 10], [1.3, 2.4, 3]], l: [[0, 44, 58], [0, 22, 48]], lens: [42, 48] },
+  arun: { t: 6.2, grow: 2.7, p: [[-6.2, 3.3, 71.4], [-4.6, 4.2, 66.5], [-1, 8.5, 48], [1.6, 8, 18], [1.5, 4.4, 1]], l: [[-9.4, 4.2, 78], [-7, 6.5, 80], [-2, 17, 88], [0, 25, 90], [0, 18, 60]], lens: [46, 48, 48], still: .8 },
   dinner: { t: 4.4, p: [[-6, 1.3, 9], [-3, 1.6, 3]], l: [[-14, 18, 190], [-8, 10, 120]], lens: [30, 44] },
   massage: { t: 3.6, p: [[-3.5, .5, 3], [-2.4, 1.2, 0]], l: [[2, .6, 4], [0, 1.2, 4]], lens: [40, 48] },
   safari: { t: 4.4, p: [[9, 6.4, 0], [5.4, 5.2, -6]], l: [[-7, 1, 24], [-1.5, 1.4, 12]], lens: [42, 48] },
@@ -29,7 +30,7 @@ export const SHOTS = {
   hotel3: { t: 3.8, p: [[1.7, 1.5, 4.4], [1.3, 1.7, .4]], l: [[4.4, .8, 7.6], [1.4, 1.3, 7]], lens: [40, 48] },
   float: { t: 4.4, p: [[-10, -.3, 14], [-7.5, 1.2, 3]], l: [[-6, 2, 40], [-3, 2, 20]], lens: [42, 48] },
   ayut: { t: 4.4, p: [[-7, .5, 6], [-4, 1.4, -1]], l: [[0, 9, 64], [0, 6, 40]], lens: [36, 46] },
-  skybar3: { t: 4.2, p: [[-2, 1.7, 5.4], [-1.7, 2, 1.6]], l: [[-1, 7, 60], [0, 4, 40]], lens: [36, 46] },
+  skybar3: { t: 5, p: [[.35, 1.5, -11.2], [.1, 1.65, -8.4], [-.5, 2.1, -6.6]], l: [[0, 2.6, 4], [0, 4.4, 14], [0, 4.6, 17]], lens: [50, 48, 50], tall: { lens: [46, 44, 48] } }, // out of the lift, under the creepers, the whole tree
   dinner3: { t: 4.2, p: [[-2.6, 1.3, 7.4], [-1.7, 1.7, 1.4]], l: [[4.5, 1.8, 14], [1, 1.4, 12]], lens: [42, 48] },
   cafe4: { t: 3.6, p: [[-3, 1, 5], [-2.4, 1.4, 0]], l: [[3, 1.4, 8], [1, 1.4, 7]], lens: [40, 48] },
   pool4: { t: 4.2, p: [[8.4, .8, 13], [6.4, 1.3, 5]], l: [[13, 4, 50], [5, 3, 30]], lens: [44, 48] },
@@ -58,7 +59,8 @@ export const SHOTS = {
 
 // Highlights inside a place: the first time the subject of this step is within `near` metres. lens: height of view, push: metres closer.
 export const MOMENTS = {
-  '0101sunset': { near: 400, t: 2.2, lens: 24, turn: 1 }, // the great prang against the evening
+  '1231photoArun': { near: 330, front: -2, t: 3.4, lens: 14, tall: 21, turn: 1, rise: [-18, 10], push: 7 }, // Wat Arun in its floodlight, from the water up to the crown
+  '0101sunset': { near: 400, t: 3.4, lens: 13, tall: 19, turn: 1, rise: [-24, 14] }, // the great prang against the evening, from its foot up to the crown
   '0102giraffe': { near: 36, t: 2, lens: 34, push: 1.5 },
   '0105whale': { near: 25, t: 2.6, lens: 46, push: 1, turn: 1 },
 };
@@ -98,7 +100,7 @@ export function installShots({ camera, calm, save, store, bears, inp, onLook }) 
     pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const lead = bears()[0], steer = armed && Math.hypot(inp.x, inp.z) > .1; if (!armed && Math.hypot(inp.x, inp.z) < .1) armed = true;
     if (!on.p) { // a moment
       k += dt; if (steer && !on.keep) out = Math.max(out, .001); if (out) out += dt; const w = smooth(clamp(k / (len * (on.hold ? .9 : .38)), 0, 1)) * (on.hold ? 1 : smooth(clamp((len - k) / (len * .42), 0, 1))) * (1 - smooth(clamp(out / .3, 0, 1))); if (k >= len && !on.hold || out > .3) { laid = false; return stop(); }
-      T.copy(on.at); T.y += on.up || 0; dir.copy(T).sub(pos); const far = dir.length(); dir.normalize(); face(pos, T, Q); P.copy(pos).addScaledVector(dir, Math.min(on.push || 0, far * .3) * w); P.y += (on.lift || 0) * w; R.copy(quat).slerp(Q, w * (on.turn ?? .9)); put(P, R, fov + ((!on.lens ? fov : innerWidth < innerHeight ? on.tall || on.lens + 14 : on.lens) - fov) * w); return; }
+      T.copy(on.at); T.y += (on.up || 0) + (on.rise ? on.rise[0] + (on.rise[1] - on.rise[0]) * smooth(clamp(k / len, 0, 1)) : 0); dir.copy(T).sub(pos); const far = dir.length(); dir.normalize(); face(pos, T, Q); P.copy(pos).addScaledVector(dir, Math.min(on.push || 0, far * .3) * w); P.y += (on.lift || 0) * w; R.copy(quat).slerp(Q, w * (on.turn ?? .9)); put(P, R, fov + ((!on.lens ? fov : innerWidth < innerHeight ? on.tall || on.lens + 14 : on.lens) - fov) * w); return; }
     if (steer) return cut(); k += dt; if (k >= len) { laid = false; return stop(); }
     if (k > .35 && !title.classList.contains('on') && k < len - 1) title.classList.add('on'); if (k > len - .9) title.classList.remove('on'); if (on.wave && !waved && k > on.wave * len) { waved = true; bears()[1].wave = 1.1; }
     if (calm.matches) { const u = on.still ?? .25; frame(u, lead); veil.style.opacity = clamp((k - len + .35) / .3, 0, 1).toFixed(2); if (k > len - .03) { veil.hidden = true; } return; }
@@ -108,7 +110,7 @@ export function installShots({ camera, calm, save, store, bears, inp, onLook }) 
     if (on.ride) { d0.subVectors(lead.root.position, d0); if (d0.lengthSq() < 4) { for (let i = 0; i < path.points.length; i++) path.points[i].add(d0); for (let i = 0; i < eye.points.length; i++) eye.points[i].add(d0); base.add(d0); if (end) end.add(d0); } d0.copy(lead.root.position); }
     dir.set(0, 0, -1).applyQuaternion(quat); const n = path.points.length - 1, D = Math.max(2, Math.hypot(pos.x - lead.root.position.x, pos.z - lead.root.position.z) + 1.5);
     if (!end) { end = E.copy(pos); path.points[n].copy(pos); eye.points[eye.points.length - 1].copy(pos).addScaledVector(dir, D); path.updateArcLengths(); }
-    path.getPointAt(u, P); eye.getPoint(u, L); P.addScaledVector(T.subVectors(pos, end), u); // the play camera may have moved on a little since the start
+    path.getPointAt(on.grow ? (Math.exp(on.grow * u) - 1) / (Math.exp(on.grow) - 1) : u, P); eye.getPoint(u, L); P.addScaledVector(T.subVectors(pos, end), u); // the play camera may have moved on a little since the start
     face(P, L, Q); const w = smooth(clamp((u - .72) / .28, 0, 1)); if (w) Q.slerp(quat, w); lens[lens.length - 1] = fov; put(P, Q, key(lens, u)); onLook?.(P);
   }
   // a tap or a key: at once in the play camera; from nearby it glides over within a blink

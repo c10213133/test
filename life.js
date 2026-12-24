@@ -41,7 +41,7 @@ export function installLife(w, big, cub) {
     // a wave is always answered
     const v = Math.max(big.wave, cub.wave); if (v > 1.15 && wv <= 1.15) for (const p of w.people) if (p.root.visible && p.root.parent.visible && !(p.wai > 0) && p.root.getWorldPosition(P).distanceTo(big.root.position) < 6.5) p.wai = 1.5; wv = v;
     // nobody touches the controls: Middle Bear hops and waves to be noticed
-    if (big.idle > 6 && cub.idle > 6 && !big.lying && !z.drive && !z.dive && !z.fa && !z.pad && z.id !== 'bite') { bored -= dt; if (bored < 0) { bored = rand(7, 12); cub.wave = 1; if (cub.ground && cub.vel) { cub.vel.y = 3.6; cub.ground = false; } } } else bored = 1;
+    if (big.idle > 6 && cub.idle > 6 && !big.pair && !big.lying && !z.drive && !z.dive && !z.fa && !z.pad && z.id !== 'bite') { bored -= dt; if (bored < 0) { bored = rand(7, 12); cub.wave = 1; if (cub.ground && cub.vel) { cub.vel.y = 3.6; cub.ground = false; } } } else bored = 1;
   };
   const up = w.update.bind(w); w.update = (dt, t, f) => { up(dt, t, f); tick(dt, t); }; return { B, get n() { return n; }, mesh, fly, glow };
 }

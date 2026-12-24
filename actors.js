@@ -50,28 +50,28 @@ const LIGHT_V = `
   #endif
   E+=d_*directionalLights[0].color+ambientLightColor+getHemisphereLightIrradiance(hemisphereLights[0],N);
   vLit=E*RECIPROCAL_PI+textureCubeUV(envMap,envMapRotation*inverseTransformDirection(N,viewMatrix),1.).rgb*envMapIntensity;}`;
-export function furMaterial(density, J, shared, uN) { // uN: live layer count
+export function furMaterial(density, J, shared, uN, uWet) { // uN: live layer count. uWet: 0 dry, 1 soaked: shorter, hanging, darker, in strands
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0 });
   m.onBeforeCompile = s => {
-    s.uniforms.uDen = { value: density }; s.uniforms.uAir = { value: AIR }; s.uniforms.uN = uN; s.uniforms.uWind = shared.wind; s.uniforms.uJ = J;
+    s.uniforms.uWet = uWet; s.uniforms.uDen = { value: density }; s.uniforms.uAir = { value: AIR }; s.uniforms.uN = uN; s.uniforms.uWind = shared.wind; s.uniforms.uJ = J;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      ${JOINT.head}attribute vec2 aF;uniform float uN; uniform vec3 uWind; varying float vSh; varying float vF; varying vec3 vBase;`)
+      ${JOINT.head}attribute vec2 aF;uniform float uN,uWet; uniform vec3 uWind; varying float vSh; varying float vF; varying vec3 vBase;`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + JOINT.normal)
       .replace('#include <begin_vertex>', `vBase=position; vSh=1.-float(gl_InstanceID)/max(1.,uN-1.);
       vF=smoothstep(.06,.2,position.z)*aF.y; float fl=aF.x*mix(1.,mix(1.,.16,smoothstep(.06,.2,position.z)),aF.y);
       vec3 transformed=position+normal*vSh*fl; float bend=vSh*vSh*fl;
-      transformed.y-=bend*.55; transformed+=uWind*bend*(.6+.4*sin(position.y*14.+position.x*9.));${JOINT.begin}`);
+      transformed-=normal*vSh*fl*(.40+.25*sin(position.x*31.+position.y*7.)*sin(position.z*29.))*uWet; transformed.y-=bend*(.55+.35*uWet); transformed+=uWind*bend*(.6+.4*sin(position.y*14.+position.x*9.))*(1.-.8*uWet);${JOINT.begin}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uDen; varying float vF; varying float vSh; varying vec3 vBase;
+      uniform float uDen;uniform float uWet; varying float vF; varying float vSh; varying vec3 vBase;
       float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=vBase*uDen; vec3 cell=floor(q); float r=fh(cell); float d=length(fract(q)-.5);
       if(vSh>.01 && (r<vSh*.92*(1.-.7*vF) || d>.72*(1.-vSh*.62))) discard;
       float clump=fh(floor(vBase*uDen*.16));
       float streak=fh(floor(vec3(vBase.x*uDen*.5,vBase.y*uDen*.09,vBase.z*uDen*.5)));
-      float sk=mix(smoothstep(.0,1.,vSh),.55+.35*vSh,vF); diffuseColor.rgb*=mix(vec3(.34,.36,.50),vec3(1.30,1.20,1.04),sk)*(mix(.80,.92,vF)+mix(.30,.14,vF)*r)*(.82+.24*clump+.16*streak);`)
+      float sk=mix(smoothstep(.0,1.,vSh),.55+.35*vSh,vF); diffuseColor.rgb*=mix(vec3(.34,.36,.50),vec3(1.30,1.20,1.04),sk)*(mix(.80,.92,vF)+mix(.30,.14,vF)*r)*(.82+.24*clump+.16*streak)*(1.-uWet*(.30+.38*streak));`)
       .replace('#include <opaque_fragment>', `
-      float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5); outgoingLight+=rim*vSh*(.05+diffuseColor.rgb*.55)*irradiance_hint();outgoingLight+=uAir[3].rgb*(rim_(normal,-vViewPosition)*vSh*vSh*.55);
+      float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5); outgoingLight+=rim*vSh*(.05+diffuseColor.rgb*.55)*irradiance_hint();outgoingLight+=uWet*smoothstep(.55,1.,streak)*(.12+rim)*irradiance_hint()*.8;outgoingLight+=uAir[3].rgb*(rim_(normal,-vViewPosition)*vSh*vSh*.55);
       #include <opaque_fragment>`)
       .replace('void main() {', `${AIRDEF}${RIM}vec3 irradiance_hint(){ return ambientLightColor*.5+vec3(.05); }\nvoid main() {`);
     if (LITE) {
@@ -89,7 +89,7 @@ export class Bear {
   constructor(src, pre, scale, shared, layers) {
     this.root = new THREE.Group(); this.rig = new THREE.Group(); this.root.add(this.rig); this.scale = scale; this.pre = pre;
     const body = src.getObjectByName(pre + '_body').clone(true); body.position.x = 0; body.position.z = 0; this.rig.add(body); this.rig.scale.setScalar(scale);
-    this.p = {}; this.furs = []; this.furN = { value: layers }; this.furMax = layers; this.furLen = .07 * (pre === 'B' ? 1.15 : 1) * scale;
+    this.p = {}; this.furs = []; this.furN = { value: layers }; this.uWet = { value: 0 }; this.furMax = layers; this.furLen = .07 * (pre === 'B' ? 1.15 : 1) * scale;
     body.traverse(o => {
       const n = o.name.replace(pre + '_', ''); if (['body', 'head', 'earL', 'earR', 'legL', 'legR', 'armL', 'armR', 'backpack'].includes(n) && !this.p[n]) this.p[n] = o;
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.transparent) paintByName(o.material); }
@@ -98,7 +98,7 @@ export class Bear {
     this.maskModel = this.mask.clone(); this.weld(body, shared);
     this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };
     this.pos = this.root.position; this.vel = new THREE.Vector3(); this.yaw = 0; this.ph = 0; this.ground = true; this.idle = 0; this.wave = 0; this.eat = 0; this.land = 0;
-    this.five = 0; this.run = 0; this.f0 = 0; this.y0 = 0; this.vy0 = 0; this.l0 = 0; this.air0 = false; this.look = null; this.gaze = { x: 0, y: 0, w: 0 }; this.free = false; this.job = 0; this.jt = this.jw = this.jl = 0; this.wait = 4; this.wet = 0;
+    this.five = 0; this.run = 0; this.f0 = 0; this.y0 = 0; this.vy0 = 0; this.l0 = 0; this.air0 = false; this.look = null; this.gaze = { x: 0, y: 0, w: 0 }; this.free = false; this.job = 0; this.jt = this.jw = this.jl = 0; this.wait = 4; this.wet = 0; this.due = false; this.pair = null;
     this.S = new Float32Array([0, 0, 95, 15, 0, 0, 80, 14, 0, 0, 330, 19, 0, 0, 130, 9, 0, 0, 90, 8, 0, 0, 210, 12]); // lean, roll, squash, hat, sway, flap
   }
   weld(body, shared) {
@@ -121,7 +121,7 @@ export class Bear {
     const full = join(fur, { aF: 2 }), few = join(fur.map(q => ({ ...q, g: thin(q.g, q.aF[1] ? .045 : .055) })), { aF: 2 }), shells = g => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = ball; return o; };
     for (const q of fur) q.aS = [0]; this.skin = mesh(join([...fur.map(q => LITE ? { ...q, g: thin(q.g, q.aF[1] ? .045 : .055) } : q), ...cast], { aS: 1 }), skinMaterial(J), 'skin', -2); this.geos = [shells(full), shells(few)]; // skin, then the coat from the tips inward, then the rest of the scene
     { const g = this.skin.geometry, body = g.index.count - cast.reduce((n, q) => n + q.g.index.count, 0); this.skin.onBeforeRender = () => g.setDrawRange(0, body); this.skin.onBeforeShadow = () => g.setDrawRange(0, Infinity); }
-    const c = mesh(this.geos[0], furMaterial(pre === 'B' ? 46 : 52, J, shared, this.furN), 'coat', -1); c.castShadow = false; c.layers.set(1); this.furs = [c]; Object.defineProperty(c, 'count', { get: () => c.geometry.instanceCount, set: n => { for (const g of this.geos) g.instanceCount = n; } }); c.count = this.furN.value; this.root.add(R);
+    const c = mesh(this.geos[0], furMaterial(pre === 'B' ? 46 : 52, J, shared, this.furN, this.uWet), 'coat', -1); c.castShadow = false; c.layers.set(1); this.furs = [c]; Object.defineProperty(c, 'count', { get: () => c.geometry.instanceCount, set: n => { for (const g of this.geos) g.instanceCount = n; } }); c.count = this.furN.value; this.root.add(R);
   }
   wrap(on) { // temple sarong
     if (on && !this.skirt) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = this.pre === 'A' ? '#1f5c62' : '#7a2d55'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#e8c878'; for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) { k.beginPath(); k.ellipse(16 + i * 32 + (j % 2) * 16, 24 + j * 30, 7, 4, .7, 0, 7); k.ellipse(16 + i * 32 + (j % 2) * 16, 24 + j * 30, 7, 4, -.7, 0, 7); k.fill(); } k.fillRect(0, 108, 256, 8); k.fillRect(0, 120, 256, 3); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.SRGBColorSpace; const pr = [[.475, .20], [.47, .30], [.455, .45], [.44, .60], [.41, .66]].map(p => new THREE.Vector2(...p)); this.skirt = new THREE.Mesh(new THREE.LatheGeometry(pr, 36), paint(new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: 2 }), 'cloth')); this.skirt.scale.z = .93; this.skirt.castShadow = true; this.rig.add(this.skirt); }
@@ -196,8 +196,8 @@ export class Bear {
   }
   // which small act, and how much of it shows (0..1). A first step ends it at once.
   act(dt, h) {
-    if (!this.free || this.idle < .05) { this.jw *= Math.exp(-dt * 20); if (this.jw < .02) { this.jw = 0; this.job = 0; } if (this.wet > 0 && this.free) this.wet -= dt * .2; this.wait = 5 + Math.random() * 4; return this.jw; }
-    if (!this.job) { this.wait -= dt; if (this.wait < 0) { const r = Math.random(); this.jt = 0; this.job = this.wet > 0 ? 5 : this.idle > 13 ? 6 : r < .2 ? 1 : r < .4 ? 2 : r < .6 && this.hat?.visible ? 3 : r < .75 ? 4 : 7; this.wet = 0; this.jl = JOBTIME[this.job]; } return 0; }
+    if (!this.free || this.pair || this.idle < .05) { this.jw *= Math.exp(-dt * 20); if (this.jw < .02) { this.jw = 0; this.job = 0; } this.wait = this.due ? .6 : 5 + Math.random() * 4; return this.jw; }
+    if (!this.job) { this.wait -= dt; if (this.wait < 0) { const r = Math.random(); this.jt = 0; this.job = this.due ? 5 : this.idle > 13 ? 6 : r < .2 ? 1 : r < .4 ? 2 : r < .6 && this.hat?.visible ? 3 : r < .75 ? 4 : 7; this.due = false; this.jl = JOBTIME[this.job]; } return 0; }
     this.jt += dt; const on = this.jt < this.jl ? 1 : 0; this.jw += (on - this.jw) * Math.min(1, dt * (on ? 7 : 6)); if (!on && this.jw < .02) { this.jw = 0; this.job = 0; this.wait = 2 + Math.random() * 5; } return this.jw;
   }
 }
