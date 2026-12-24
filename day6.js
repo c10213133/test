@@ -1,3 +1,4 @@
+import { seaTown } from './fronts.js';
 import * as THREE from 'three';
 import { paint } from './paint.js';
 import { rnd } from './world.js';
@@ -44,8 +45,8 @@ export function* buildDay6(w, extra) {
       const hy = (x, d) => { const u = x - sh(d); return Math.min(.1, -1.3 + u * .06 + clamp((u - 9) / 12, 0, 1) ** 2); }; for (let i = 0; i < 17; i++) { const d = 2 + i * 6.5 + rnd(0, 3), x = sh(d) + rnd(7, 15); BD.push([x, hy(x, d) - .03, zz + s * d, rnd(1.4, 2.6), 'shore']); }
       const LT = []; for (let i = 0; i < 4; i++) { const d = 9 + i * 13; LT.push([sh(d) + (i % 2 ? 3.4 : -3.5), i % 2 ? -1.05 : -1.3, zz + s * d, rnd(-.35, .35) + (i % 3 ? 0 : .5), .9]); } w.scatter('longtail', g, LT, false); w.scatter('parasol', g, Array.from({ length: 5 }, (_, i) => { const d = 16 + i * 8, x = sh(d) + 6.4; return [x, hy(x, d), zz + s * d]; }), false); }
     beds(w, g, BD, 5); w.scatter('isleA', g, [[-86, -1.3, -132, .4, 1.9], [60, -1.3, -330, 2, 3], [-190, -1.3, 120, 1, 2.6]], false); w.scatter('h_islet1', g, [[-34, -1.3, -176, 1.4, 2.4], [-120, -1.3, -60, .3, 1.7]], false); }
-  { const { bld, done } = w.builder(g); [[52, -9, 12, 6, 10], [54, 24, 14, 7, 12], [66, 4, 10, 9, 14], [70, -34, 16, 7, 12]].forEach(a => bld(a[0], a[1], a[2], a[3], a[4], 1)); done(); }
   z = w.zone('pier8', { group: g, off: [0, 14450], spawn: [-14, 0, 1, PI / 2], rects: [[-25, 20, -3.6, 3.6], [16.5, 44, -7, 18]], label: 'Khao Lak pier', water: 1, rate: .45, capT: 905, verb: 'Wave to the', spots: { guide8: [-6.5, 0, .7], van8: [31, 0, 5] }, aims: {}, lights: [], camOk: (x, y, zz) => !(zz < -4.4 && x < 6 && y < 5) && !(x > 45) });
+  seaTown(w, g, z);
   w.put('h_table', g, -6.5, 0, -1, 0, 1.05); w.put('h_log', g, -6.5, .83, -.95, 0, 1); cols(z, [[-6.5, -1, 2.3, 1.1, .84], [31, 8, 4.8, 2.1, 9], [39, 1, 3.2, 1.3, 1.06], [23, -5, 1.9, .7, .5], [8, -3, 1.3, 1.1, .9], [8, -1.9, .9, .9, .5]]); z.npc = { guide8: w.person(g, -6.5, -2.3, 0, { job: 'diver', face: 'chai', hairdo: 'messy', act: 'talk', seed: 2 }) };
   z.taste = {}; [['c_captain', -1.5, '#f6f2e8', '#1d3145'], ['c_cook', 1.3, '#f0b83a', '#25262a'], ['c_mate', 4.1, '#1f6f78', '#6d5a48']].forEach(([k, x, s, p], i) => { const q = w.person(g, x, -2.7, 0, { job: ['officer', 'chef', 'crew'][i], face: ['lung', 'lek', 'chai'][i], lift: 0, shirt: s, seed: 12 + i }); w.col(z, x, -2.7, .5, .5, 9); z.taste[k] = { p: [x, 0, -1.6], items: [], who: q };  });
   const crew = z.taste; z.play = (dt, api) => { for (const k in crew) { const q = crew[k]; if (!q.hi && api.S.eaten.includes(k)) { q.hi = 1; q.who.wai = 1.8; } else if (q.hi && !api.S.eaten.includes(k)) q.hi = 0; } return false; };

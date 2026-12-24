@@ -31,6 +31,8 @@ const L = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryVie
     }` : `if(directLight.visible){${L}}}`;
   S.lights_fragment_begin = parts[0].replace('getPointLightInfo(', 'if(pointLight.color!=vec3(0.)){getPointLightInfo(') + point + parts[1].replace('getSpotLightInfo(', 'if(spotLight.color!=vec3(0.)){getSpotLightInfo(') + `if(directLight.visible){${L}}}` + parts[2] + L + parts[3];
   S.lights_fragment_begin = S.lights_fragment_begin.replace('( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', '( receiveShadow && dot(geometryNormal,directLight.direction)>0. ) ? getShadow( directionalShadowMap'); }
+// the shadow map covers a square round the bears: shadows of tall buildings fade out before its border instead of ending in a straight line
+{ const s = S.shadowmap_pars_fragment, k = 'return mix( 1.0, shadow, shadowIntensity );', i = s.indexOf(k); if (i < 0) console.error('gpu.js: three changed the shadow chunk'); else S.shadowmap_pars_fragment = s.slice(0, i) + 'if(shadow<1.){vec2 e_=abs(shadowCoord.xy-.5);shadow=mix(shadow,1.,smoothstep(.34,.49,max(e_.x,e_.y)));}\n\t\t' + s.slice(i); }
 if (LITE) { // soft shadow edges from 9 reads of the map instead of 16
   const s = S.shadowmap_pars_fragment, a = s.indexOf('vec2 texelSize', s.indexOf('SHADOWMAP_TYPE_PCF_SOFT')), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )'); if (a < 0 || b < a) console.error('gpu.js: three changed the shadow chunk'); else S.shadowmap_pars_fragment = s.slice(0, a) + `
     vec2 st=shadowCoord.xy*shadowMapSize-.5,f=fract(st+.5),o=(floor(st+.5)-.5)/shadowMapSize,t=1./shadowMapSize;float z=shadowCoord.z;

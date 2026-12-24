@@ -1,4 +1,7 @@
 actors.js
+arun_spots.js
+arunriver.js
+arunriver.json
 audio.js
 bears.json
 bites.js
@@ -34,7 +37,11 @@ day8_dive_data.js
 days.js
 dive.js
 fauna2.json
+fig3.json
 flow.js
+front2.json
+front3.json
+fronts.js
 game.js
 gpu.js
 halls2.json

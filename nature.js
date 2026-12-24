@@ -13,8 +13,8 @@ let flora = null;
 export function floraMat() {
   if (flora) return flora; const m = flora = new THREE.MeshStandardMaterial({ name: 'flora', vertexColors: true, roughness: .86, side: THREE.DoubleSide }); m.userData.own = true;
   m.onBeforeCompile = s => { s.uniforms.uNt = natU.t; s.uniforms.uNw = natU.wind;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uNt,uNw;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uNt,uNw;').replace('#include <common>', '#include <common>\nvarying vec3 vBk;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBk=position;{
       #ifdef USE_INSTANCING
       vec3 o_=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
       #else
@@ -23,7 +23,10 @@ export function floraMat() {
       float h_=max(0.,position.y),r_=length(position.xz),g_=sin(uNt*.55+o_.x*.05+o_.z*.04)*.5+.5,a_=uNt*1.25+o_.x*.21+o_.z*.17;
       float k_=uNw*step(.4,color.a),b_=h_*h_/(h_+3.)*.022*k_;transformed.x+=(sin(a_)*.6+g_)*b_;transformed.z+=cos(a_*.83)*b_*.6;
       float f_=min(r_,1.6)*(.010+.016*g_)*k_*step(.02,h_);transformed.y+=sin(uNt*3.1+position.x*2.3+position.z*1.9+o_.x)*f_;transformed.x+=sin(uNt*2.3+position.z*2.7+position.y*1.7)*f_*.7;}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBk;float bk1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float bk2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bk1(i),bk1(i+vec2(1,0)),f.x),mix(bk1(i+vec2(0,1)),bk1(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {float mx_=max(vColor.r,max(vColor.g,vColor.b)),k_=step(vColor.b,vColor.r)*step(vColor.g,vColor.r)*step(mx_,vColor.b*3.2+.02)*step(mx_,.62);if(k_>.5){float n_=bk2(vec2((vBk.x+vBk.z*.8)*17.+sin(vBk.y*2.1)*.7,vBk.y*2.6)),m_=bk2(vec2((vBk.x-vBk.z)*41.,vBk.y*7.));diffuseColor.rgb*=.66+.46*n_+.24*m_;}}`)
+      .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS>0
       {vec3 L_=directionalLights[0].direction;float t_=max(0.,-dot(normal,L_))*.30+pow(max(0.,-dot(normalize(vViewPosition),L_)),6.)*.35;float g_=smoothstep(.0,.10,vColor.g-max(vColor.r,vColor.b)*.92);reflectedLight.directDiffuse+=directionalLights[0].color*t_*g_*diffuseColor.rgb*vec3(1.15,1.2,.5)*RECIPROCAL_PI*3.;}
@@ -105,7 +108,7 @@ export function adopt(kit, root) {
 }
 const ALSO = { h_islet1: 'a_islet1', h_islet2: 'a_islet2', h_headland: 'a_headland' }; // the same rock under the name another day uses
 // copies of these take turns between several models
-export const TURNS = { palm: ['palm', 'palmb', 'palmc'], raintree: ['raintree', 'raintreeb'], acacia: ['acacia', 'acaciab'] };
+export const TURNS = { palm: ['palm', 'palmb', 'palmc'], raintree: ['raintree', 'raintreeb'], topiary: ['topiary', 'topiaryb'], acacia: ['acacia', 'acaciab'] };
 
 // ---- a herd: every animal has a place and may walk; near ones use the full model ----
 export class Herd {
@@ -155,6 +158,12 @@ const BEDS = { // [plant, share, from, to (part of the radius), smallest, larges
 export function beds(w, g, L, seed = 3) {
   let s = seed * 7919 + 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647, P = {}; for (const [x, y, z, r, kind, dense = 1] of L) for (const [n, share, a, b, s0, s1] of BEDS[kind]) { if (!w.kit.getObjectByName(n)) continue; const q = share * r * r * 2.6 * dense, c = Math.floor(q) + (R() < q % 1 ? 1 : 0); for (let i = 0; i < c; i++) { const t = R() * 6.283, d = r * (a + (b - a) * Math.sqrt(R())), k = s0 + (s1 - s0) * R(); (P[n] ||= []).push([x + Math.cos(t) * d, y, z + Math.sin(t) * d, R() * 6.283, k]); } }
   for (const n in P) w.scatter(n, g, P[n], !['beachpalm', 'frangitree'].includes(n), !LITE); return P; /* a phone draws them once: their contact shade is painted on the ground */
+}
+
+// ---- one great tree: the full model near by, the light one (name + '_far') from afar; the light one always throws the shadow ----
+export function greatTree(w, g, n, x, y, z, r = 0, s = 1, near = 16) {
+  const geo = q => { let f; w.get(q).traverse(k => { f ||= k.isMesh && k.geometry; }); return f; }, at = new V3(x, y, z), eye = new V3(), hi = new THREE.Mesh(geo(n), floraMat()), lo = new THREE.Mesh(geo(n + '_far'), floraMat()); hi.name = n; lo.name = n + '_far'; at.y += 3 * s; g.updateWorldMatrix(true, false); const c = at.applyMatrix4(g.matrixWorld);
+  for (const m of [hi, lo]) { m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.receiveShadow = true; m.userData.live = true; const G = m.geometry, all = G.index.count; m.onBeforeRender = (_, __, cam) => { G.setDrawRange(0, (eye.setFromMatrixPosition(cam.matrixWorld).distanceTo(c) < near) === (m === hi) ? all : 0); }; if (m === lo) { m.castShadow = true; m.onBeforeShadow = () => G.setDrawRange(0, all); } g.add(m); }
 }
 
 // ---- blue hills behind everything: rings of ridges, each paler than the one before ----

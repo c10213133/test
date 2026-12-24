@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint } from './paint.js';
+import { hotelFront, mallFront, pierFront } from './fronts.js';
 // The city places: models of build_streets2.py and the way they are put down for few draw calls. A Block belongs to one zone:
 //   many(name, list)  copies of one model (instanced, with light versions far away)      put(name, x, y, z, r, s)  a single piece, merged by world.bake()
 //   sign(text, ...)   all painted signs of the zone on one sheet, one mesh               steam(x, y, z, s)         all steam of the zone in one mesh
@@ -9,7 +10,7 @@ const PI = Math.PI, GLOW = new Map(), _m = new THREE.Matrix4(), _q = new THREE.Q
 const place = (x, y, z, r = 0, s = 1) => _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, r), _s.set(s, s, s));
 
 export function buildStreets(w, root) {
-  const done = new Set(); for (const o of [...root.children]) { let glow = null; o.traverse(k => { if (!k.isMesh) return; const m = k.material; if (m.name === 'st_glow') { glow = k; return; } if (done.has(m)) return; done.add(m); paint(m, m.name === 'st_s' ? 'metal' : 'skin', { scale: .4, bump: .004 }); });
+  const done = new Set(); for (const o of [...root.children]) { let glow = null; o.traverse(k => { if (!k.isMesh) return; const m = k.material; if (m.name === 'st_glow') { glow = k; return; } if (done.has(m)) return; done.add(m); paint(m, m.name === 'st_s' ? 'metal' : 'plain', { bump: .004 }); });
     if (glow) { GLOW.set(o.name, glow.geometry); if (glow === o) { const e = new THREE.Group(); e.name = o.name; root.add(e); o.removeFromParent(); } else glow.removeFromParent(); } }
   w.addKit(root);
 }
@@ -23,8 +24,8 @@ export class Block {
     o.traverse(k => { if (!k.isMesh) return; const m = k.material; k.material = M[m.name] ||= Object.assign(paint(w.std({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: '#ff8c40', emissiveIntensity: this.warm }), m.name === 'st_s' ? 'metal' : 'plain', { bump: .004 }), { name: m.name + '~warm' }); }); w.kit.add(o); return id;
   }
   many(n, list, small = true, cast = this.cast) { this.w.scatter(this.kit(n), this.g, list, small, cast); for (const [x, y, z, r, s] of list) this.glow(n, x, y, z, r, s); return this; }
-  put(n, x, y, z, r = 0, s = 1, small = true) {
-    const src = this.w.get(n); let t = 0; src.traverse(k => { if (k.isMesh) t += (k.geometry.index || k.geometry.attributes.position).count / 3; }); if (t > 900) return this.many(n, [[x, y, z, r, s]], small); // a rich piece gets its light version even when it stands alone
+  put(n, x, y, z, r = 0, s = 1, small = true, flat = false) { // flat: joins the merged mesh of the zone even when it is rich (no light version, but no draw call either)
+    const src = this.w.get(n); let t = 0; src.traverse(k => { if (k.isMesh) t += (k.geometry.index || k.geometry.attributes.position).count / 3; }); if (t > 900 && !flat) return this.many(n, [[x, y, z, r, s]], small); // a rich piece gets its light version even when it stands alone
     const o = this.w.get(this.kit(n)).clone(); o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); o.traverse(k => { if (k.isMesh) { k.castShadow = this.cast; k.receiveShadow = true; if (small) k.layers.set(1); } }); this.g.add(o); this.glow(n, x, y, z, r, s); return o; }
   col(x, z, w, d, top = 9) { this.w.col(this.z, x, z, w, d, top); return this; }
   // a painted board with a carved frame; both: readable from both sides; hang: length of the rods it hangs from
@@ -152,7 +153,7 @@ export function hotelHall(w, g, z) {
   B.many('panelW', [...[-10.8, -6.8, -2.8, 1.2, 6, 10.8, 14.8, 18.8].map(x => [x, 0, 18.68, PI]), ...[-12.78, 20.78].flatMap(x => [10.6, 14.4].map(q => [x, 0, q + 1.2, x < 0 ? PI / 2 : -PI / 2]))], false);
   tiles(w, g, -12.6, 20.6, 8, 18.8, .9, (i, j) => { const a = Math.abs(i - 18), b = Math.abs(j - 5.5); return a + b < 3.2 ? '#7a2f34' : a + b < 4.4 ? '#c89a4a' : (i + j) % 2 ? '#e2d6ba' : '#b89a78'; }, .03, .35);
   tiles(w, g, -28.8, 28.8, -7.2, 7.2, .9, (i, j) => (j === 1 || j === 14) ? '#6f8f88' : (j > 5 && j < 10) ? ((i + j) % 2 ? '#c9b492' : '#b89f7c') : ((i >> 1) + (j >> 1)) % 2 ? '#a69c8a' : '#968c7c', .012, .6);
-  B.put('infoDesk', 6, 0, 15.7, PI); B.sign('Reception', 6, 3.3, 16.9, .6, { bg: '#5a3a22', r: PI, hang: 2.2 }); B.many('chairA', [[-8.4, 0, 13, PI / 2], [-4.2, 0, 14.6, -PI / 2], [17, 0, 12.4, -PI / 2]]); B.many('chairB', [[-8.4, 0, 15, PI / 2], [-4.2, 0, 13, -PI / 2], [17, 0, 14.4, -PI / 2]]); B.col(-4.2, 13.8, 1.2, 2.6, .5); B.many('loTable', [[-6.3, 0, 14], [15, 0, 13.4]]);
+  hotelFront(w, B); B.put('infoDesk', 6, 0, 15.7, PI); B.sign('Reception', 6, 3.3, 16.9, .6, { bg: '#5a3a22', r: PI, hang: 2.2 }); B.many('chairA', [[-8.4, 0, 13, PI / 2], [-4.2, 0, 14.6, -PI / 2], [17, 0, 12.4, -PI / 2]]); B.many('chairB', [[-8.4, 0, 15, PI / 2], [-4.2, 0, 13, -PI / 2], [17, 0, 14.4, -PI / 2]]); B.col(-4.2, 13.8, 1.2, 2.6, .5); B.many('loTable', [[-6.3, 0, 14], [15, 0, 13.4]]);
   B.many('strL', [-22, -14, -6, 2, 10, 18, 26].map(x => [x, 5.0, .4, PI / 2, .98]), true, false); B.many('bags', [[9.2, 0, 14.0, .4], [-18, 0, 3.4, .8]]); B.many('palmPot', [[-12, 0, 17.7, 1], [20, 0, 17.7, 2], [-12, 0, 9.8, 3], [20, 0, 9.8, 4], [2.6, 0, 18, 5], [9.6, 0, 18, 1]]); B.many('bigPlant', [[-20, 0, 6.6], [-26, 0, 6.6], [25, 0, 6.6], [16, 0, -6], [24, 0, -6], [-19, 0, -6]]);
   B.put('ctFruit', -15.6, 0, 6.4, PI); B.sign('Fresh fruit', -15.6, 2.86, 5.66, .36, { bg: '#2f5f2a', r: PI }); B.col(-15.6, 6.3, 2.8, 1.8); B.put('tkFlower', 11, 0, 5.2, -PI / 2); B.col(11, 5.2, 1.1, 3.2); B.put('vending', 4.6, 0, -6.6, 0); B.col(4.8, -6.6, 2.7, 1); B.put('ticketM', 1.1, 0, -6.5, 0);
   for (const x of [-25.4, 0, 25.4]) { const o = w.get('skCar').clone(); o.position.set(x, -.3, -13.9); o.traverse(k => { if (k.isMesh) k.castShadow = k.receiveShadow = true; }); w.bts.add(o); B.glow('skCar', x, -.3, -13.9, 0, 1); }
@@ -161,16 +162,16 @@ export function hotelHall(w, g, z) {
 // the riverfront itself stands from the start (it is behind the menu); its stalls, boats and flowers come with the first day
 export function riverfront(w) {
   const Z = w.zones; for (const id of ['icon', 'pier', 'boat']) { const z = Z[id]; z.plain ??= z.cols.length; z.cols.length = z.plain; }
-  const g = new THREE.Group(), d = new THREE.Group(); g.visible = d.visible = false; g.userData.cell = 160; w.scene.add(g, d); w.zone('shore_', { group: g }); w.zone('deck_', { group: d }); Z.icon.with = Z.pier.with = ['shore_']; Z.boat.with = ['shore_', 'deck_'];
+  const g = new THREE.Group(), d = new THREE.Group(); g.visible = d.visible = false; g.userData.cell = 320; w.scene.add(g, d); w.zone('shore_', { group: g }); w.zone('deck_', { group: d }); Z.icon.with = Z.pier.with = ['shore_']; Z.boat.with = ['shore_', 'deck_'];
   { // the floating market hall
     const B = new Block(w, g, Z.icon, { cast: false }); /* the hall has a roof; what stands on the promenade says so itself */ B.many('saleB', [17, 33, 49].map(x => [x, 0, 36, PI])); [['Boat noodles', 17, '#7a2430'], ['Pork skewers & Thai tea', 33, '#a03a20'], ['Coconut ice cream', 49, '#1f6a70']].forEach(a => B.sign(a[0], a[1], 3.12, 34.62, .42, { bg: a[2], r: PI })); B.steam(17.6, 1.2, 35.7, .9); B.steam(33.5, 1.2, 35.8, .7);
-    [['ctFruit', 1, 36, PI, 'Fresh coconuts', '#a8700c'], ['tkVeg', 9, 38, PI, 'Papaya salad', '#2f5f2a'], ['ctWok', 25, 37, PI, 'Pad thai', '#7a2430'], ['ctSweet', 41, 38, PI, 'Banana roti', '#1f6a70'], ['ckToy', -12, 40, PI, 'Handicrafts', '#5a1f2b'], ['ckCloth', 64, 38.5, PI, 'Thai silk', '#7a4a24'], ['ckPots', -5, 24, PI / 2], ['ckLamp', 71, 31, -PI / 2], ['ctNut', -25.5, 27, PI / 2], ['ctGrill', 76.3, 36, -PI / 2]].forEach(([n, x, q, r, t, c]) => { B.put(n, x, 0, q, r); if (t) B.sign(t, x, n[1] === 'k' ? 2.95 : 2.86, q - (n[0] === 'c' && n[1] === 't' ? .74 : .95), .42, { bg: c, r: PI }); }); B.steam(24.5, 1.05, 37, .9);
+    [['ctFruit', 1, 36, PI, 'Fresh coconuts', '#a8700c'], ['tkVeg', 9, 38, PI, 'Papaya salad', '#2f5f2a'], ['ctWok', 25, 37, PI, 'Pad thai', '#7a2430'], ['ctSweet', 41, 38, PI, 'Banana roti', '#1f6a70'], ['ckToy', -12, 40, PI, 'Handicrafts', '#5a1f2b'], ['ckCloth', 64, 38.5, PI, 'Thai silk', '#7a4a24'], ['ckPots', -5, 24, PI / 2], ['ckLamp', 71, 31, -PI / 2], ['ctNut', -25.5, 27, PI / 2], ['ctGrill', 76.3, 36, -PI / 2]].forEach(([n, x, q, r, t, c]) => { B.put(n, x, 0, q, r, 1, true, n[1] === 'k'); if (t) B.sign(t, x, n[1] === 'k' ? 2.95 : 2.86, q - (n[0] === 'c' && n[1] === 't' ? .74 : .95), .42, { bg: c, r: PI }); }); B.steam(24.5, 1.05, 37, .9);
     const wm = w.std({ color: '#234a44', roughness: .12, metalness: .1 }); for (const [x, q, r] of [[9, 28, 0], [25, 28, PI], [41, 28, .06], [57, 28, PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3).rotateX(-PI / 2), wm); p.position.set(x, .24, q); p.receiveShadow = true; g.add(p); for (const s of sides) B.many('quay', [-2, 2].map(d => [x + d, .42, q + s * 1.6, s > 0 ? PI : 0])); for (const s of sides) w.box(g, x + s * 4.15, .24, q, .3, .5, 3.4, paint(w.std({ color: '#8a5a34', roughness: .7 }), 'wood')); if (x > 0) B.put('boatV', x + .3, .28, q + .1, r); B.many('lotusP', [[x - 3.1, .27, q - .7, r * 3], [x + 3.2, .27, q + .7, 1]]); if (x > 0) B.col(x, q, 8.6, 3.9); }
     B.put('boatV', -14, .5, 33, .2); // hauled out on the planks, a stamp waits in it
     B.many('tableset', [[-18, 0, 22, 0], [-10, 0, 27, .3], [-21, 0, 30, -.2], [3, 0, 21.5, .1], [36, 0, 21.5, 0], [45, 0, 24, .4], [53, 0, 21, -.3], [72, 0, 21.5, .2], [17, 0, 24, .6]]); B.col(17, 24, 1.75, 1.75, .75);
     B.many('shopHall', [[-19, 0, 42.4, PI], [5, 0, 42.4, PI], [37, 0, 42.4, PI], [69, 0, 42.4, PI]], false); B.many('shopCafe', [[-4, 0, 42.4, PI], [15, 0, 42.4, PI], [53, 0, 42.4, PI]], false); for (const x of [-19, 5, 37, 69, -4, 15, 53]) B.col(x, 42.3, 5, 1.8);
     B.many('hallT', [-26, -18, -10, -2, 6, 14, 22, 30, 38, 46, 54, 62, 70].map(x => [x, 6.95, 31]), false); B.many('matR', [[17, .03, 32.6], [33, .03, 32.6], [49, .03, 32.6], [1, .03, 24.6], [30, .03, 22.4], [62, .03, 23.6], [-20, .03, 25.8]]);
-    const R = [], G = []; for (let i = 0; i < 32; i++) (i % 3 ? R : G).push([-24 + (i % 8) * 13.4 + (i / 8 | 0) % 2 * 6, 6.7 - (i * 7 % 5) * .16, 20.5 + (i / 8 | 0) * 5.4, i, 1.25 + (i * 3 % 4) * .22]); B.many('lantR', R).many('lantG', G);
+    mallFront(B); const R = [], G = []; for (let i = 0; i < 32; i++) (i % 3 ? R : G).push([-24 + (i % 8) * 13.4 + (i / 8 | 0) % 2 * 6, 6.7 - (i * 7 % 5) * .16, 20.5 + (i / 8 | 0) * 5.4, i, 1.25 + (i * 3 % 4) * .22]); B.many('lantR', R).many('lantG', G);
     B.many('palmPot', [[-27.8, 0, 24], [-27.8, 0, 34.5, 2], [77.8, 0, 25, 1], [77.8, 0, 32.5, 3]]); B.many('boxes_', [[-5, 0, 21, .1], [56.8, 0, 38.8, .2]]);
     // the promenade: arches, carts and moored boats
     tiles(w, g, -38, 84, -3.4, 8.6, 1, (i, j) => { const k = Math.sin(i * .35) * 2 + 5.6, a = Math.abs(j - k); return a < 1.1 ? '#8a7566' : a < 2 ? '#c4b08c' : (i + j) % 2 ? '#a99d88' : '#9b907c'; }, .014, .6); tiles(w, g, 92, 152, -3.4, 8.6, 1, (i, j) => (i % 8 === 0 || j % 8 === 0) ? '#7f5f50' : (i % 8 === 4 && j % 8 === 4) ? '#c4a870' : (i + j) % 2 ? '#a99d88' : '#9b907c', .014, .6);
@@ -181,7 +182,7 @@ export function riverfront(w) {
   }
   { // the pier
     const B = new Block(w, g, Z.pier); B.put('infoDesk', 104, 0, 4.8, PI); B.sign('White Orchid 3 check-in', 104, 2.9, 5.7, .56, { bg: '#5a1f2b', r: PI }); B.many('archF', [[128, 0, 1.4, 0], [109.6, 0, 4, PI / 2]]); for (const s of sides) B.col(128 + s * 2.7, 1.4, .8, .8).col(109.6, 4 + s * 2.7, .8, .8); B.put('ctWok', 141.6, 0, 13.4, PI); B.put('ctSweet', 137.4, 0, 13.4, PI); B.col(141.6, 13.3, 2.7, 1.8).col(137.4, 13.3, 2.7, 1.8); B.steam(142, 1.1, 13.3, 1);
-    B.many('tableset', [[134, 0, 7.2, .2], [139.4, 0, 6.6, .9], [144.6, 0, 7.4, 1.4]]); for (const [x, q] of [[134, 7.2], [139.4, 6.6], [144.6, 7.4]]) B.col(x, q, 1.75, 1.75, .75); B.many('bags', [[107, 0, 6.6, .4], [116.4, 0, 9.9, 2]]); B.col(107, 6.6, 1.4, .6, .8); B.many('rope3', [[102.2, 0, 1.6, PI / 2], [105.8, 0, 1.6, PI / 2]]); for (const x of [102.2, 105.8]) B.col(x, 1.6, .3, 3.9, 1); w.box(g, 128, .028, 0, 2.3, .02, 6, paint(w.std({ color: '#8a2a34', roughness: .95 }), 'textile', { scale: .6, bump: .01 }), false); B.many('bigPlant', [[96, 0, 12.6], [124.4, 0, 1.4, PI / 2, .8], [131.6, 0, 1.4, PI / 2, .8]]); B.col(96, 12.6, 2.4, 1.1, 1.1).col(124.2, 1.4, .9, 2, 1).col(131.8, 1.4, .9, 2, 1); B.done();
+    B.many('tableset', [[134, 0, 7.2, .2], [139.4, 0, 6.6, .9], [144.6, 0, 7.4, 1.4]]); for (const [x, q] of [[134, 7.2], [139.4, 6.6], [144.6, 7.4]]) B.col(x, q, 1.75, 1.75, .75); B.many('bags', [[107, 0, 6.6, .4], [116.4, 0, 9.9, 2]]); B.col(107, 6.6, 1.4, .6, .8); B.many('rope3', [[102.2, 0, 1.6, PI / 2], [105.8, 0, 1.6, PI / 2]]); for (const x of [102.2, 105.8]) B.col(x, 1.6, .3, 3.9, 1); w.box(g, 128, .028, 0, 2.3, .02, 6, paint(w.std({ color: '#8a2a34', roughness: .95 }), 'textile', { scale: .6, bump: .01 }), false); B.many('bigPlant', [[96, 0, 12.6], [124.4, 0, 1.4, PI / 2, .8], [131.6, 0, 1.4, PI / 2, .8]]); B.col(96, 12.6, 2.4, 1.1, 1.1).col(124.2, 1.4, .9, 2, 1).col(131.8, 1.4, .9, 2, 1); B.done(); { const F = new Block(w, g, Z.pier, { warm: .045 }); pierFront(F); F.done(); }
   }
   { // the upper deck of the river boat
     const Y0 = w.boatY, B = new Block(w, d, Z.boat), col = (x, q, a, b, t) => B.col(x, q, a, b, Y0 + t); B.put('stageB', 10.1, Y0, 0, -PI / 2); col(10.1, 0, 2.1, 3.3, 9); B.many('dtable', [[3.6, Y0, -2.95, 0, .95], [-9.4, Y0, 3.05, 0, .95], [-3.0, Y0, -2.9, 0, .95]]); for (const [x, q] of [[3.6, -2.95], [-9.4, 3.05]]) col(x, q, 2.1, .95, .8); col(-3, -2.9, 1.5, .95, .8);
@@ -213,8 +214,4 @@ export function lastRoom(w, g, z) {
 export function home(w, g, z) {
   const B = new Block(w, g, z, { cast: false }), cf = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) cf.push([-4.8 + i * 3.2, 3.36, -3.25 + j * 3.2, 0, .8]); B.many('coffer', cf, false); B.put('rugR', 2.6, .012, .5); B.put('sideB', -1.55, 0, -4.62); B.col(-1.55, -4.62, 2, .55, .8); B.put('kitch', -.25, 0, 4.58, PI); B.col(-.25, 4.55, 2.7, .7, .95); B.put('shoeB', -2.72, 0, 4.68, PI); B.col(-2.72, 4.65, 1.5, .5, .5);
   for (const q of [-3, 2.6]) B.put('curtP', 5.72, .42, q, -PI / 2, .96); B.put('wovenP', 2.9, 2.3, 4.88, PI, 1.1); B.put('palmPot', 5.2, 0, -1.5, 2); B.col(5.2, -1.5, .7, .7, 1.2); B.done();
-}
-// the aircraft cabin of the way home: details over the bays and seats of the kit, curtains and signs at both ends
-export function cabin(w, g, bays, seats) {
-  const B = new Block(w, g, { cols: [] }, { cast: false }); B.many('bayK', bays).many('seatK', seats); for (const s of sides) for (const e of sides) B.put('curtP', s * 9.02, .02, e * .62, -s * PI / 2, .93); B.sign('Exit', 8.98, 2.36, 1.42, .2, { bg: '#1f6f58', r: -PI / 2 }); B.sign('Exit', -8.98, 2.36, -1.42, .2, { bg: '#1f6f58', r: PI / 2 }); B.done();
 }

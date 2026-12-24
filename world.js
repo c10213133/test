@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { riverTower } from './arunriver.js';
 import { atlas, edges, clouds, SKY, river, motes } from './look.js';
 import { lay, low, aim, lamps, Feet, Blobs, shafts, beams } from './mood.js';
 import { ENV, LITE } from './gpu.js';
@@ -130,7 +131,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
 
   // ---- Bangkok riverfront ----
   *city() {
-    const g = this.cityG = new THREE.Group(); g.userData.cell = 160; /* long and thin: fewer, larger pieces */ this.scene.add(g); const T = this.texs;
+    const g = this.cityG = new THREE.Group(); g.userData.cell = 320; /* long and thin: fewer, larger pieces */ this.scene.add(g); const T = this.texs;
     this.floor(g, 300, 75, 1300, 158, T.pave, 7.5, 0, { roughness: .82 });
     const wall = paint(this.std({ color: '#a79f90', roughness: .85 }), 'stone', { scale: .7 }); this.box(g, 300, -2, -4.3, 1300, 4.2, .8, wall, false); const cap = paint(this.std({ color: '#d8d0c2', roughness: .6 }), 'stone', { scale: 1.6 });
     // balustrade
@@ -141,14 +142,14 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     yield;
     // opposite bank + skyline
     this.box(g, 300, -2.2, -300, 1500, 5, 290, this.std({ color: '#77705f', roughness: .95 }), false);
-    const { bld, done } = this.builder(g);
+    const { bld, done } = this.builder(g, { never: (x, z) => (z < -100 ? 'N' : z > 25 ? 'S' : '') + (x < -70 ? 'W' : x > 430 ? 'E' : ''), high: 14 });
     for (let i = 0; i < 120; i++) { const x = rnd(-350, 900); if (Math.abs(x - 300) < 75) continue; const near = rnd() < .5; near ? bld(x, rnd(-178, -170), rnd(10, 22), rnd(6, 15), rnd(9, 14), 1) : bld(x, rnd(-330, -210), rnd(16, 34), rnd(35, 190) * (rnd() > .55 ? 1 : .5), rnd(16, 30), rnd() > .4 ? 0 : 1); }
     for (let i = 0; i < 95; i++) { const x = rnd(-300, 900); const front = x > 175 || x < -140; bld(x, front && rnd() < .5 ? rnd(16, 24) : rnd(78, 150), rnd(14, 28), rnd() > .6 ? rnd(45, 150) : rnd(9, 34), rnd(12, 24), rnd() > .45 ? 0 : 1); }
-    bld(-85, 52, 34, 84, 22, 0); bld(-52, 58, 22, 40, 20, 1); bld(98, 60, 20, 60, 20, 0); bld(122, 40, 46, 22, 22, 1);
+    bld(-85, 52, 34, 84, 22, 0); bld(-52, 58, 22, 40, 20, 1); bld(98, 60, 20, 60, 20, 0); bld(122, 42, 46, 22, 20, 1);
     done();
-    this.arun = this.far(this.put('prang', g, 300, .3, -205, 0, 1, false), 1.2); this.bridge = this.put('bridge', g, 500, 0, -70, 0, 1, false); this.put('mall', g, 25, 0, 24, PI, 1, false); this.far(this.put('hotel', g, -85, 0, 26, PI, 1, false), .3);
+    this.arun = riverTower(this, g, 300, .3, -205); this.bridge = this.put('bridge', g, 500, 0, -70, 0, 1, false); this.put('mall', g, 25, 0, 24, PI, 1, false); this.far(this.put('hotel', g, -85, 0, 26, PI, 1, false), .3);
     this.sign(g, 'ICONSIAM', 25, 19.5, 17.4, 4.2, { bg: null, fg: '#fff', r: PI, glow: 1.3 }); this.sign(g, 'SOOKSIAM', 25, 5.5, 16.6, 1.1, { bg: '#7a2430', r: PI, glow: .9 });
-    this.sign(g, 'River City Pier 3', 122, 7.4, 28.8, 2.6, { bg: '#157a80', r: PI, glow: .9 });
+    this.sign(g, 'River City Pier 3', 122, 7.6, 28.7, 2.6, { bg: '#157a80', r: PI, glow: .9 });
     this.sign(g, 'River City ferry', 77, 2.9, -2.6, .55, {}); for (const x of [77]) for (const q of [-1.3, 1.3]) this.box(g, x + q, 1.35, -2.68, .08, 2.7, .08, cap);
     yield;
     // greenery and lamps
@@ -208,9 +209,29 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     this.waterN = nt; const wg = new THREE.PlaneGeometry(3000, 3000); this.water = new Water(wg, { textureWidth: 512, textureHeight: 512, waterNormals: nt, sunDirection: new THREE.Vector3(0, 1, 0), sunColor: 0xffffff, waterColor: 0x33483c, distortionScale: 1.5, fog: true, alpha: 1 }); this.water.material.uniforms.size.value = 5; this.mirror(this.water, [-1200, 1800, -155, -4.7]); // the river between the quay wall and the far bank
     this.waterLo = new THREE.Mesh(wg, river(nt)); for (const w of [this.water, this.waterLo]) { w.userData.live = true; w.rotation.x = -PI / 2; w.position.y = -1.3; g.add(w); } this.waterLo.visible = false;
   }
-  builder(g) {
-    const T = this.texs; const geos = [[], []]; const bld = (x, z, w, h, d, v, o) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(), uv = b.attributes.uv, n = b.attributes.normal, col = new Float32Array(uv.count * 3), c = C('#fff').offsetHSL(rnd(-.05, .08), rnd(0, .12), rnd(-.18, 0)); const ou = rnd(0, 8) | 0, ov = rnd(0, 8) | 0; for (let i = 0; i < uv.count; i++) { const L = Math.abs(n.getX(i)) > .5 ? d : w; Math.abs(n.getY(i)) > .5 ? uv.setXY(i, .001, .005) : uv.setXY(i, (Math.round(uv.getX(i) * L / 3) + ou) / 8, (Math.round(uv.getY(i) * h / 3) + ov) / 8); col.set([c.r, c.g, c.b], i * 3); } b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.translate(x, h / 2, z); geos[v].push(b); if (!o && h > 30 && w > 9) { bld(x, z, w * .62, h + rnd(3, 9), d * .62, v, 1); if (rnd() > .5) bld(x, z, w * .3, h + rnd(12, 20), d * .3, v, 1); } };
-    return { bld, done: () => { geos.forEach((a, i) => { if (!a.length) return; const m = new THREE.Mesh(mergeGeometries(a), T.fac[i]); m.castShadow = false; m.receiveShadow = true; g.add(m); }); } };
+  // far houses: boxes with a painted wall, and what gives each its outline: plinth, bays that stand out, piers, ledges, a roof of its own. One mesh for each of the two walls
+  // never(x, z): sides nobody can see from where the player walks (letters N S E W); high: roofs above this height stay out as well
+  builder(g, { never = () => '', high = 1e9 } = {}) { let gone = '';
+    const T = this.texs, PC = [[], []]; // per wall: [positions, normals, uv, colours]
+    for (const q of PC) q.push([], [], [], [], []);
+    const face = (v, a, b, c, d, n, uv, k) => { const [P, N, U, K, I] = PC[v], o = P.length / 3; I.push(o, o + 1, o + 2, o, o + 2, o + 3); for (let i = 0; i < 4; i++) { P.push(...[a, b, c, d][i]); N.push(...n); U.push(...uv[i]); K.push(k.r, k.g, k.b); } }, PL = [[.002, .003], [.004, .003], [.004, .005], [.002, .005]];
+    // a block standing on y0; tex: windows on it (offsets ou, ov), otherwise plain; skip: sides left out
+    const block = (v, x, z, w, y0, y1, d, k, tex = null, skip = '', tx = 1) => { skip += gone; if (y1 > high && !skip.includes('T')) skip += 'T'; const a = x - w / 2, b = x + w / 2, c = z - d / 2, e = z + d / 2, q = (L, o = 0) => tex ? [[(tex[0] + o) / 8, (tex[1] + Math.round(y0 / 3)) / 8], [(tex[0] + o + Math.max(1, Math.round(L / 3))) / 8, (tex[1] + Math.round(y0 / 3)) / 8], [(tex[0] + o + Math.max(1, Math.round(L / 3))) / 8, (tex[1] + Math.round(y1 / 3)) / 8], [(tex[0] + o) / 8, (tex[1] + Math.round(y1 / 3)) / 8]] : PL;
+      const a1 = x - w / 2 * tx, b1 = x + w / 2 * tx, c1 = z - d / 2 * tx, e1 = z + d / 2 * tx; if (!skip.includes('S')) face(v, [a, y0, e], [b, y0, e], [b1, y1, e1], [a1, y1, e1], [0, 0, 1], q(w), k); if (!skip.includes('N')) face(v, [b, y0, c], [a, y0, c], [a1, y1, c1], [b1, y1, c1], [0, 0, -1], q(w), k); if (!skip.includes('E')) face(v, [b, y0, e], [b, y0, c], [b1, y1, c1], [b1, y1, e1], [1, 0, 0], q(d), k); if (!skip.includes('W')) face(v, [a, y0, c], [a, y0, e], [a1, y1, e1], [a1, y1, c1], [-1, 0, 0], q(d), k); if (!skip.includes('T') && tx > .02) face(v, [a1, y1, e1], [b1, y1, e1], [b1, y1, c1], [a1, y1, c1], [0, 1, 0], PL, k); };
+    const col = (h, s, l) => C('#fff').setHSL(h, s, l), ROOF = [col(.035, .5, .42), col(.47, .3, .36), col(.06, .35, .36)];
+    const bld = (x, z, w, h, d, v, o) => { gone = never(x, z);
+      const c = C('#fff').offsetHSL(rnd(-.05, .08), rnd(0, .12), rnd(-.18, 0)), ou = rnd(0, 8) | 0, ov = rnd(0, 8) | 0; let s = Math.abs(Math.sin(x * 12.99 + z * 78.23 + h) * 43758.5) % 1; const r = () => (s = (s * 9301 + .49297) % 1), t = [ou, ov], trim = c.clone().multiplyScalar(v ? 1.22 : 1.5), dark = c.clone().multiplyScalar(.62), warm = c.clone().lerp(ROOF[r() * 3 | 0], .5), y0 = o || 0;
+      if (o === undefined && h > 30 && w > 9) { const five = () => { for (let i = 0; i < 5; i++) rnd(); }, h2 = h + rnd(3, 9); five(); const q = rnd() > .5, h3 = q ? h + rnd(12, 20) : 0; if (q) five(); /* as many numbers as ever, so everything placed after the houses stays where it was */ block(v, x, z, w * .62, h, h2, d * .62, c, t); block(v, x, z, w * .66, h2, h2 + .7, d * .66, trim); if (q) { block(v, x, z, w * .3, h2 + .7, h3, d * .3, c, t); block(v, x, z, w * .33, h3, h3 + 2.4 + r() * 5, d * .33, warm, null, '', .02); } else { block(v, x + w * .1, z, w * .22, h2 + .7, h2 + 3.4, d * .3, dark); block(v, x - w * .16, z, .35, h2 + .7, h2 + 7 + r() * 6, .35, dark); } }
+      block(v, x, z, w, y0, h, d, c, t);
+      block(v, x, z, w + .5, 0, Math.min(3.4, h * .4), d + .5, dark); block(v, x, z, w + 1.1, h - .5, h + .55, d + 1.1, trim); // street floor and cornice
+      const big = h > 24, step = v ? 12 : 15; if (big) for (let y = step; y < h - 5; y += step) block(v, x, z, w + .45, y - .25, y + .25, d + .45, trim, null, 'T');
+      if (v) { // plaster houses: bays with windows of their own, a tiled roof, a water tank or a garden shed on top
+        if (w > 9.5) { const n = w > 17 ? 2 : 1, b = w > 17 ? 3.1 : 3; for (let i = 0; i < n; i++) { const p = x + (n > 1 ? (i - .5) * w * .56 : (r() - .5) * w * .4); block(v, p, z, b, 3.4, h - 1.6, d + 2.2, trim, [ou + 1, ov]); } }
+        if (h < 24 && r() < .6) block(v, x, z, w + 1.6, h + .55, h + 2.2 + r() * 1.8, d + 1.6, ROOF[r() * 3 | 0], null, '', .35); else { const p = x + (r() - .5) * w * .5, q = z + (r() - .5) * d * .4; block(v, p, q, 2.6, h + .5, h + 3.1, 2.6, warm); block(v, x - (p - x) - .8, q, 1.8, h + .9, h + 2.4, 1.8, trim); r() < .4 && block(v, x, z + d * .3, w * .8, h + .55, h + 1.2, 1, C('#4f7a3a')); }
+      } else { // glass towers: piers that run up the wall, wider at the corners
+        const nx = Math.max(2, Math.round(w / 6)), nz = Math.max(2, Math.round(d / 6)); for (const s of [1, -1]) { for (let i = 1; i < nx; i++) block(v, x - w / 2 + w * i / nx, z + s * d / 2, .5, 3.4, h - .5, .7, trim, null, s > 0 ? 'TN' : 'TS'); for (const e of [1, -1]) block(v, x + e * w / 2, z + s * d / 2, 1.3, 3.4, h - .5, 1.3, trim, null, 'T'); } for (let i = 1; i < nz; i++) block(v, x, z - d / 2 + d * i / nz, w + .7, 3.4, h - .5, .5, trim, null, 'TNS'); if (!(h > 30 && w > 9)) { block(v, x, z, w * .4, h + .5, h + 2.8, d * .4, dark); r() < .5 && block(v, x + w * .3, z, .3, h + .5, h + 5, .3, dark); }
+      } };
+    return { bld, done: () => { PC.forEach(([P, N, U, K, I], i) => { if (!P.length) return; const q = new THREE.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', K, 3]].forEach(([n, a, k]) => q.setAttribute(n, new THREE.Float32BufferAttribute(a, k))); q.setIndex(I); const m = new THREE.Mesh(q, T.fac[i]); m.castShadow = false; m.receiveShadow = true; g.add(m); }); } };
   }
   gap(x) { return (x > 72 && x < 82) || (x > 122 && x < 134); }
   furn(z, pl, be, a, b) { for (const p of pl) if (p[0] > a && p[0] < b) this.col(z, p[0], p[2], 2.5, 1.2, 1.1); for (const p of be) if (p[0] > a && p[0] < b) this.col(z, p[0], p[2], 1.9, .7, .5); }
@@ -234,7 +255,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     // lobby set dressing: rugs, coffee tables, palms, floor lamps and lanterns; timber dado and framed woven panels on the plaster; ticket machines and bins by the gates
     { const D = (n, l, c) => { this.scatter(n, g, l); if (c) l.forEach(a => this.col(z, a[0], a[2], c[0], c[1], c[2])); }, tx = c => paint(this.std({ color: c, roughness: .9 }), 'textile', { scale: .6, bump: .02 });
  [[-12, 17.7], [20, 17.7], [-12, 9.8], [20, 9.8]].forEach(a => this.col(z, a[0], a[1], .8, .8, 1.2)); this.col(z, -6.3, 14, 1, 1, .5); this.col(z, 15, 13.4, 1, 1, .5); this.col(z, 1.1, -6.5, 1.8, .7, 1.8); D('bin', [[-11.6, 0, -6.35], [9, 0, -6.35]], [1.1, .5, .9]); }
-    const { bld, done } = this.builder(g); for (let i = 0; i < 90; i++) { const x = rnd(-210, 210), back = rnd() > .4; bld(x, back ? rnd(48, 150) : rnd(-150, -36), rnd(12, 26), rnd() > .6 ? rnd(50, 130) : rnd(9, 30), rnd(12, 22), rnd() > .5 ? 0 : 1); } bld(4, 33, 40, 100, 26, 0); bld(-32, 30, 26, 26, 20, 1); bld(42, 30, 26, 34, 20, 1); done(); for (const c of g.children) if (c.isMesh && T.fac.includes(c.material)) c.position.y = -9; hotelHall(this, g, z);
+    const { bld, done } = this.builder(g, { never: (x, z) => (z < -30 ? 'N' : z > 28 ? 'S' : '') + (x < -45 ? 'W' : x > 45 ? 'E' : ''), high: 22 }); for (let i = 0; i < 90; i++) { const x = rnd(-210, 210), back = rnd() > .4; bld(x, back ? rnd(48, 150) : rnd(-150, -36), rnd(12, 26), rnd() > .6 ? rnd(50, 130) : rnd(9, 30), rnd(12, 22), rnd() > .5 ? 0 : 1); } bld(4, 33.6, 40, 100, 26, 0); bld(-32, 30, 26, 26, 20, 1); bld(42, 30, 26, 34, 20, 1); done(); for (const c of g.children) if (c.isMesh && T.fac.includes(c.material)) c.position.y = -9; hotelHall(this, g, z);
   }
   // ---- high-speed rail platform ----
   hsr() {
