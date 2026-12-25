@@ -98,13 +98,14 @@ const pic=id=>`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
 // 上妝圖：網址, 裁切 class
 const LOOK={
+'3422003433':[K('dwdd4fa53a','3422003433_2_b.jpg')],
 '3401011708':['https://www.sephora.com/productimages/sku/s2920718-av-2202510171439537640700-zoom.jpg?imwidth=800'],
 '3401012014':[K('dw1e2ad80f','3401012014_4_b.jpg'),'lip'],
 '3404006260':[K('dw9489fb99','3404006260_4_b.jpg'),'face'],
 '3401009198':[K('dw8b49b2d8','3401009198_4_b.jpg'),'lip'],
 '3402004528':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwa1aa35d6/Y0364006/Y0364006_C036400743_E04_RHC.jpg?sw=800'],
 '3402005030':[K('dw0d50d852','3402005030_2_b.jpg')]};
-const REVIEW={'3422003433':'https://maquia.hpplus.jp/blog/yurika_maquia/112590/','3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
+const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
 const EN={'3401011708':'Dior Addict Lip Glow Oil 104 Black Cherry on lips','3422003433':'SUQQU シグニチャー カラー アイズ 15 凛覗 アイメイク','3401012014':'Chanel Le Rouge Duo Ultra Tenue 148 Feel on lips','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3401009198':'Chanel Rouge Allure Laque 84 on lips','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005030':'Tom Ford Hazy Sensuality eye quad eye look'};
 const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
 const isLip=id=>id.startsWith('3401');
