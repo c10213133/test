@@ -67,7 +67,7 @@ export function installBonus({ scene, camera, renderer, api, save, store, big, c
   }
   function burst(x, y, z, n) { for (let i = 0; i < n; i++) { const s = spk[spkI = (spkI + 1) % SP], a = Math.random() * PI * 2; s.x = x; s.y = y; s.z = z; s.vx = Math.cos(a) * rnd(.6, 2); s.vz = Math.sin(a) * rnd(.6, 2); s.vy = rnd(1.2, 3.2); s.k = 1; } spkOn = 1; spark.visible = true; }
   function menu(el) { // outfit buttons for the pause panel
-    if (!el) return; el.replaceChildren(); const L = document.createElement('div'); L.id = 'wr'; for (const [id, name, need] of [['', 'No extras', 0], ...WEAR]) { const b = document.createElement('button'), ok = save.coins >= need; b.type = 'button'; b.disabled = !ok; b.textContent = ok ? name : `${name}, ${need} coins`; b.setAttribute('aria-pressed', save.wear === id); b.onclick = () => { save.wear = id; store(); play('ui'); menu(el); }; L.append(b); } const h = document.createElement('div'); h.textContent = `Outfits  (${save.coins} coins)`; el.append(h, L);
+    if (!el) return; el.replaceChildren(); const L = document.createElement('div'); L.id = 'wr'; for (const [id, name, need] of [['', 'No extras', 0], ...WEAR]) { const b = document.createElement('button'), ok = save.coins >= need; b.type = 'button'; b.disabled = !ok; b.textContent = ok ? name : `${name}, ${need} coins`; b.setAttribute('aria-pressed', save.wear === id); b.onclick = () => { save.wear = id; store(); play('ui'); menu(el); }; L.append(b); } const h = document.createElement('div'); h.textContent = `Outfits  (${save.coins} coins), little moments seen: ${Object.keys(save.joys || {}).length}`; el.append(h, L);
   }
 
   // ---- the surprises ----
@@ -109,7 +109,7 @@ export function installBonus({ scene, camera, renderer, api, save, store, big, c
   function tick(dt) { // from walk(): only while the bears are on their feet
     root.position.copy(off); const playing = api.mode === 'play', z = api.zone, s = api.step; if (z.id !== zid || s !== stepId) { if (zid !== z.id) { stop(); next = Math.max(next, t + 8); } zid = z.id; stepId = s; }
     if (spkOn) { let any = 0; for (let i = 0; i < SP; i++) { const q = spk[i]; if (q.k > 0) { q.k -= dt * 1.5; q.vy -= 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; any = 1; } O.position.set(q.x, q.y, q.z); O.rotation.set(0, q.k * 9, 0); O.scale.setScalar(Math.max(0, q.k)); O.updateMatrix(); spark.setMatrixAt(i, O.matrix); } spark.instanceMatrix.needsUpdate = true; if (!any) { spkOn = 0; spark.visible = false; } }
-    if (!playing || z.calm) return; t += dt; if (!ev) { if (t > next) { const T = api.target?.(); if (T && T.d < 5 || !api.act.ground || !api.quiet()) { next = t + 2; return; } next = t + (pick() ? rnd(38, 62) : 9); } return; }
+    if (!playing || z.calm) return; t += dt; if (!ev) { if (t > next) { const T = api.target?.(); if (T && T.d < 5 || !api.act.ground || !api.quiet() || api.joy || api.joyDue) { next = t + 2; return; } next = t + (pick() ? rnd(38, 62) : 9); } return; }
     const e = ev; e.t += dt; const done = EV[e.id].tick(e, dt) || e.t > EV[e.id].life;
     if (coin.visible) { for (let i = 0; i < N; i++) { const c = coins[i]; c.s = c.on ? Math.min(1, c.s + dt * 5) : 0; O.position.set(c.x, c.y + (e.id === 'trail' ? Math.sin(e.t * 2.6 + i * .6) * .07 : 0), c.z); O.rotation.set(0, e.t * 3.4 + i * .5, 0); O.scale.setScalar(c.s); O.updateMatrix(); coin.setMatrixAt(i, O.matrix); } coin.instanceMatrix.needsUpdate = true; }
     if (done) { stop(); next = t + rnd(32, 55); }
