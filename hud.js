@@ -25,17 +25,17 @@ export function mark(camera, p, label) { // p: world position (it is changed)
   const s = back && z > Math.abs(x) * 1.2 ? label + '\nbehind you' : label; if (s !== txt) { txt = s; way.lastChild.textContent = s; half = way.offsetWidth / 2; tall = way.offsetHeight / 2; }
   if (out) X = side < 0 ? 0 : W; const e = out ? side : 0; if (e !== edge) { edge = e; way.className = e ? (e < 0 ? 'edge l' : 'edge') : ''; }
   X = clamp(X, half + 8, W - half - 8); const port = W < H, flip = $('hud').classList.contains('flipping'); let top = H * (port ? .3 : .36) + tall * .4; if (X - half < card.r + 4) top = Math.max(top, card.b + tall + 6 + (flip && port ? 90 : 0)); if (X + half > W - (port ? 74 : 150)) top = Math.max(top, (port ? 246 : 126) + tall); if (flip && !port) top = Math.max(top, 108 + tall); // clear of the panels
-  Y = clamp(Y, top, Math.max(top, H * .6)); way.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0) translate(-50%,-50%)`;
+  Y = clamp(Y, top, Math.max(top, !port && H < 460 && X - half < 156 && coarse ? H - 146 - tall : H * .6)); way.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0) translate(-50%,-50%)`;
 }
 
 // ---------- first-time hints (each kind once, ever) and a nudge after 25 quiet seconds ----------
 export function guide({ save, store, toast }) {
-  const seen = save.seen ||= {}, box = $('toast'), t0 = { walked: 0, quiet: 0, best: 1e9, key: '', show: 0, now: null };
+  const seen = save.seen ||= {}; if (Object.keys(save.done || {}).length || save.run?.step > 1) seen.move = seen.look = seen.act = 1; /* they have been here before */ const box = $('toast'), t0 = { walked: 0, quiet: 0, best: 1e9, key: '', show: 0, now: null };
   const drop = () => { t0.show = 0; t0.now = null; box.classList.remove('on'); };
   const done = k => { if (!seen[k]) { seen[k] = 1; store(true); } if (t0.now === k && t0.show > 0) drop(); };
   const tip = (k, s) => { if (seen[k] || t0.show > 0 || box.classList.contains('on')) return false; seen[k] = 1; store(true); t0.now = k; t0.show = 5; toast(s, 5000); return true; };
   return {
-    done, tip, drop: () => { if (t0.show > 0) drop(); },
+    done, tip, once: (k, s, ms = 4200) => { if (seen[k]) return false; seen[k] = 1; store(true); toast(s, ms); return true; }, drop: () => { if (t0.show > 0) drop(); },
     tick(dt, q) { // q: { step, S, near, dist, moving, run, dive, busy, solo }
       t0.show = Math.max(0, t0.show - dt); if (q.moving) t0.walked += dt; if (q.run) done('run');
       if (!seen.move && t0.walked > .6) done('move');
@@ -45,7 +45,7 @@ export function guide({ save, store, toast }) {
       else if (!q.moving && t0.walked < .3) tip('move', T ? 'Slide your left thumb to walk' : 'Use WASD to move');
       else if (t0.walked > 2.5 && !tip('look', T ? 'Drag on the right to look around' : 'Drag to look around')) { if (q.step.photo) tip('photo', T ? 'Tap Photo to raise the camera' : 'Press F to raise the camera'); else if (q.dist > 25) tip('run', T ? 'Tap Run to go faster' : 'Hold Shift to go faster'); else if (t0.walked > 50 && !q.solo) tip('swap', 'Swap bears: Middle Bear jumps higher'); }
       const key = q.S.step + ':' + q.S.eaten.length + ':' + q.S.stamps.length + ':' + q.S.lv; if (key !== t0.key) { t0.key = key; t0.quiet = 0; t0.best = 1e9; } if (q.dist < t0.best - 2) { t0.best = q.dist; t0.quiet = 0; } if (q.near) t0.quiet = Math.min(t0.quiet, 12);
-      t0.quiet += dt; if (t0.quiet > 25 && !box.classList.contains('on')) { t0.quiet = -15; t0.best = 1e9; toast(q.near ? (T ? 'Tap the orange button' : 'Press E') : way.hidden ? q.step.hint || q.step.task : q.step.photo ? 'Turn to the orange marker, then ' + (T ? 'tap Photo' : 'press F') : 'Follow the orange marker', 4200); way.classList.remove('see'); requestAnimationFrame(() => way.classList.add('see')); edge = null; buzz(20); }
+      t0.quiet += dt; if (t0.quiet > 25 && !box.classList.contains('on')) { t0.quiet = -15; t0.best = 1e9; const P = $('pr'), C = $('task'), e = q.near ? P : way.hidden ? C : way, k = q.near || way.hidden ? 0 : q.step.photo ? 'np' : 'nw'; if (k && !(seen[k] > 1)) { seen[k] = (seen[k] || 0) + 1; store(true); toast(k === 'np' ? 'Turn to the orange marker, then ' + (T ? 'tap Photo' : 'press F') : 'Follow the orange marker', 3600); } e.classList.remove('see', 'new'); requestAnimationFrame(() => e.classList.add('see')); if (e === way) edge = null; buzz(20); } // the thing itself blinks; words only the first two times
     },
   };
 }

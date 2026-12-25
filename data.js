@@ -3,7 +3,7 @@ export const DAYS = [
   { id: '1231', d: 'Day 1', title: "New Year's Eve cruise", place: "Taiwan → Bangkok", open: true, plan: ['06:05 High-speed rail', '10:05 Flight to Bangkok', '17:00 Dinner at SOOKSIAM', '20:45 Countdown cruise and fireworks'] },
   { id: '0101', d: 'Day 2', open: true, title: "Grand Palace and longtail boat", place: "Bangkok", plan: ['09:00 Grand Palace', '11:00 Wat Pho', '14:30 Longtail boat and Wat Arun', '20:00 Thai massage'] },
   { id: '0102', d: 'Day 3', title: "Safari and markets", place: "Bangkok", plan: ['08:20 Safari drive', '14:00 Two markets', '16:00 Talat Noi old town', '18:00 Dinner in Chinatown'] },
-  { id: '0103', d: 'Day 4', title: "Floating market and Ayutthaya", place: "Bangkok and Ayutthaya", plan: ['08:45 Floating market by paddle boat', '16:10 Ayutthaya', '18:00 Sky bar', '20:00 Dinner in the garden'] },
+  { id: '0103', d: 'Day 4', title: "Floating market and Ayutthaya", place: "Bangkok and Ayutthaya", plan: ['08:45 Floating market by paddle boat', '16:10 Ayutthaya', '19:30 Omakase at the counter', '21:30 Rooftop bar'] },
   { id: '0104', d: 'Day 5', title: "Fly to Phuket", place: "Bangkok → Phuket", plan: ['09:00 Cafe and a big hug', '10:00 Rooftop pool', '14:30 Flight to Phuket', '20:00 Welcome aboard Raga', '20:30 Dinner on board, and off we sail'] },
   { id: '0105', d: 'Day 6–8', title: 'Liveaboard diving', place: 'Similan and Surin areas', plan: ['Turtles and angry clownfish', 'A night dive with glowing water', 'Manta rays at Koh Bon', 'Something big at Richelieu Rock'] },
   { id: '0108', d: 'Day 9', title: "Boonsung Wreck", place: "Andaman Sea → Phuket", plan: ['07:00 Tachai Island', '10:30 Boonsung Wreck', '14:00 Back to the pier', '17:00 Pool bar and sunset'] },
@@ -27,7 +27,7 @@ export const STEPS = [
   { id: 'buffet', zone: 'boat', at: T(20, 45), task: 'Enjoy the buffet', hint: 'The buffet is at the stern', target: 'buffet' },
   { id: 'photoArun', zone: 'boat', task: 'Photograph Wat Arun', hint: '{photo}, line it up and shoot', photo: 'arun' },
   { id: 'photoBridge', zone: 'boat', task: 'Photograph Rama VIII Bridge', hint: 'The bridge is ahead of the bow', photo: 'bridge' },
-  { id: 'firework', zone: 'boat', task: 'Photograph the fireworks', hint: 'Go to the front deck and aim at the sky', photo: 'fire' },
+  { id: 'firework', zone: 'boat', task: 'Photograph the fireworks', hint: 'Watch from the front deck, then aim at the sky', photo: 'fire' },
 ];
 
 export const TALK = {

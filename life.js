@@ -5,9 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 // zone: [birds, their colours]; butterflies; fireflies as [x, z, spread x, spread z]
 const DOVE = ['#c3cad8', '#ddd6cd', '#aab4c6', '#f2ece2'], MYNA = ['#b98a62', '#a87a58', '#cfa074', '#b0896a'], GULL = ['#f2f1ec', '#e6e6e2', '#d9dde0', '#f7f6f2'];
-const BIRDS = { hotel: [6, DOVE], icon: [7, DOVE], palace: [8, DOVE], tien: [6, MYNA], arun: [8, DOVE], safari: [6, MYNA], chatu: [5, MYNA], talat: [5, DOVE], ayut: [9, MYNA], pier8: [6, GULL], day9: [5, MYNA], roof8: [5, MYNA] };
+const BIRDS = { hotel: [6, DOVE], icon: [7, DOVE], palace: [8, DOVE], tien: [6, MYNA], arun: [8, DOVE], safari: [6, MYNA], chatu: [5, MYNA], talat: [3, DOVE], ayut: [9, MYNA], pier8: [6, GULL], day9: [5, MYNA], roof8: [5, MYNA] };
 const FLUTTER = { palace: [-6, 17, 9, 5], safari: [-5, 9, 10, 4], ayut: [0, -18, 9, 12], arun: [0, 9, 14, 5], day9: [16, 6, 7, 4], cafe4: null, pool9: [2, -1, 14, 2], hotel: [2, 13, 9, 3] };
-const GLOW = { dinner3: [0, 3, 9, 5], star9: [0, -2, 10, 5], din8: [-14, 6, 9, 4] };
+const GLOW = { star9: [0, -2, 10, 5], din8: [-14, 6, 9, 4] };
 const swarm = { v: 'attribute vec4 s;uniform float t;uniform vec4 box;varying vec2 u;varying vec3 c;varying float g;vec3 path(float k){return vec3(box.x+sin(t*(.21+s.x*.2)+s.y*40.+k)*box.z,.75+s.z*.9+sin(t*1.7+s.x*30.)*.22,box.y+cos(t*(.17+s.z*.2)+s.x*50.+k)*box.w);}' };
 export function installLife(w, big, cub) {
   const N = 10, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new V3(), S = new V3(), col = new THREE.Color(), root = new THREE.Group(); root.userData.live = true; w.scene.add(root);
@@ -36,7 +36,7 @@ export function installLife(w, big, cub) {
         if (q.k < 0) { const d = Math.min(Math.hypot(q.p.x - ax, q.p.z - az), Math.hypot(q.p.x - bx, q.p.z - bz)); if (d < 2.6 && spot(ax, az, 6, 12, q.b)) { q.a.copy(q.p); q.k = -rand(0, .18) - .001; q.go = true; q.yaw = Math.atan2(q.b.x - q.a.x, q.b.z - q.a.z); up++; }
           if (q.go) { q.k += dt; if (q.k >= 0) q.go = false; else if (q.k > -.001) q.k = 0; } else { q.wait -= dt; if (q.wait < 0) { q.wait = rand(.8, 3); if (Math.random() < .5) q.peck = .9; else { q.hop = .3; q.yaw += rand(-1.2, 1.2); } } q.peck = Math.max(0, q.peck - dt); if (q.hop > 0) { q.hop -= dt; const X = q.p.x + Math.sin(q.yaw) * dt * .7, Y = q.p.z + Math.cos(q.yaw) * dt * .7; if (free(X, Y)) { q.p.x = X; q.p.z = Y; } } } }
         else { q.k += dt / (.5 + q.a.distanceTo(q.b) / 7); if (q.k >= 1) { q.k = -1; q.p.copy(q.b); } else { const e = q.k * q.k * (3 - 2 * q.k); q.p.lerpVectors(q.a, q.b, e); q.p.y += Math.sin(q.k * PI) * 2.3; } }
-        const air = q.k >= 0; fl.array[i] = air ? 1 : 0; M.compose(P.set(q.p.x, q.p.y + (q.hop > 0 ? Math.sin(q.hop / .3 * PI) * .07 : 0), q.p.z), Q.setFromEuler(E.set(air ? -.25 : q.peck > 0 ? .75 * Math.abs(Math.sin(q.peck * 7)) : 0, q.yaw, 0)), S.setScalar(1.25)); mesh.setMatrixAt(i, M); }
+        const air = q.k >= 0; fl.array[i] = air ? 1 : 0; M.compose(P.set(q.p.x, q.p.y + (q.hop > 0 ? Math.sin(q.hop / .3 * PI) * .07 : 0), q.p.z), Q.setFromEuler(E.set(air ? -.25 : q.peck > 0 ? .75 * Math.abs(Math.sin(q.peck * 7)) : 0, q.yaw, 0)), S.setScalar(1.25 * clamp((Math.hypot(q.p.x + o.x - w.cam.position.x, q.p.y - w.cam.position.y, q.p.z + o.z - w.cam.position.z) - 1.3) / .9, 0, 1) /* none right before the lens */)); mesh.setMatrixAt(i, M); }
       mesh.instanceMatrix.needsUpdate = fl.needsUpdate = true; if (up && told !== z) { told = z; cub.wave = Math.max(cub.wave, .9); } }
     // a wave is always answered
     const v = Math.max(big.wave, cub.wave); if (v > 1.15 && wv <= 1.15) for (const p of w.people) if (p.root.visible && p.root.parent.visible && !(p.wai > 0) && p.root.getWorldPosition(P).distanceTo(big.root.position) < 6.5) p.wai = 1.5; wv = v;

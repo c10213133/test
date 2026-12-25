@@ -15,6 +15,8 @@ class Joints extends THREE.Object3D { // last child of the root, so everything i
     for (let i = 0; i < L.length; i++) { let v = true; for (let o = L[i]; o && o !== this.root; o = o.parent) if (!o.visible) { v = false; break; } if (v) J[i].multiplyMatrices(_inv, L[i].matrixWorld); else { J[i].makeScale(0, 0, 0); } }
   }
 }
+// a bear close to the lens turns into a fine net that can be seen through (uSee 1: all there). The test is part of the bears' own programs from the start.
+const seeThrough = (m, U) => { const f = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uSee = U; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uSee;\nvoid main() {\nif(uSee<.99&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>uSee)discard;'); }; m.customProgramCacheKey = () => k + 'see'; return m; };
 const depthMat = (J, inset) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.uniforms.uJ = J; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + JOINT.head).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + JOINT.begin); }; m.customProgramCacheKey = () => 'joints'; return m; };
 // the skin under the coat only hides what is behind it and casts the shadow: it writes no colour, except into the reflection
 function skinMaterial(J) {
@@ -89,7 +91,7 @@ export class Bear {
   constructor(src, pre, scale, shared, layers) {
     this.root = new THREE.Group(); this.rig = new THREE.Group(); this.root.add(this.rig); this.scale = scale; this.pre = pre;
     const body = src.getObjectByName(pre + '_body').clone(true); body.position.x = 0; body.position.z = 0; this.rig.add(body); this.rig.scale.setScalar(scale);
-    this.p = {}; this.furs = []; this.furN = { value: layers }; this.uWet = { value: 0 }; this.furMax = layers; this.furLen = .07 * (pre === 'B' ? 1.15 : 1) * scale;
+    this.p = {}; this.furs = []; this.furN = { value: layers }; this.uWet = { value: 0 }; this.uSee = { value: 1 }; this.furMax = layers; this.furLen = .07 * (pre === 'B' ? 1.15 : 1) * scale;
     body.traverse(o => {
       const n = o.name.replace(pre + '_', ''); if (['body', 'head', 'earL', 'earR', 'legL', 'legR', 'armL', 'armR', 'backpack'].includes(n) && !this.p[n]) this.p[n] = o;
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.transparent) paintByName(o.material); }
@@ -115,17 +117,17 @@ export class Bear {
     if (joints.length > JN) console.error('bear: too many joints'); const R = new Joints(this.root, joints), J = R.J, ball = new THREE.Sphere(new THREE.Vector3(0, .8 * this.scale, 0), 2.6 * this.scale); this.joints = R;
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); g.boundingSphere = ball; o.name = name; o.castShadow = o.receiveShadow = true; o.renderOrder = order; o.customDepthMaterial = DM; R.add(o); return o; }, DM = depthMat(J);
     // vertex colours of the model are kept for the coat only; the hard parts have flat colours
-    this.hard = mesh(join(parts, { aK: 4, aM: 2, aE: 3 }), paintMix(new THREE.MeshStandardMaterial({ name: 'bearparts', vertexColors: true }), BKINDS, { ...JOINT, uniforms: { uJ: J }, patches, glow: true }), 'hard', 0); this.hard.castShadow = false;
+    this.hard = mesh(join(parts, { aK: 4, aM: 2, aE: 3 }), seeThrough(paintMix(new THREE.MeshStandardMaterial({ name: 'bearparts', vertexColors: true }), BKINDS, { ...JOINT, uniforms: { uJ: J }, patches, glow: true }), this.uSee), 'hard', 0); this.hard.castShadow = false;
     const cast = parts.filter(q => (q.g.boundingSphere || (q.g.computeBoundingSphere(), q.g.boundingSphere)).radius > .06).map(q => ({ g: thin(q.g, .04), m: q.m, j: q.j, aS: [1] })); // simple stand-ins that only throw the shadow of hat, bag and pack
     const lean = join(parts.map(q => ({ ...q, g: thin(q.g, Math.max(.004, q.g.boundingSphere.radius / 15)) })), { aK: 4, aM: 2, aE: 3 }); lean.boundingSphere = ball; this.hards = [this.hard.geometry, lean]; // the same for a few steps away
     const full = join(fur, { aF: 2 }), few = join(fur.map(q => ({ ...q, g: thin(q.g, q.aF[1] ? .045 : .055) })), { aF: 2 }), shells = g => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = ball; return o; };
-    for (const q of fur) q.aS = [0]; this.skin = mesh(join([...fur.map(q => LITE ? { ...q, g: thin(q.g, q.aF[1] ? .045 : .055) } : q), ...cast], { aS: 1 }), skinMaterial(J), 'skin', -2); this.geos = [shells(full), shells(few)]; // skin, then the coat from the tips inward, then the rest of the scene
+    for (const q of fur) q.aS = [0]; this.skin = mesh(join([...fur.map(q => LITE ? { ...q, g: thin(q.g, q.aF[1] ? .045 : .055) } : q), ...cast], { aS: 1 }), seeThrough(skinMaterial(J), this.uSee), 'skin', -2); this.geos = [shells(full), shells(few)]; // skin, then the coat from the tips inward, then the rest of the scene
     { const g = this.skin.geometry, body = g.index.count - cast.reduce((n, q) => n + q.g.index.count, 0); this.skin.onBeforeRender = () => g.setDrawRange(0, body); this.skin.onBeforeShadow = () => g.setDrawRange(0, Infinity); }
-    const c = mesh(this.geos[0], furMaterial(pre === 'B' ? 46 : 52, J, shared, this.furN, this.uWet), 'coat', -1); c.castShadow = false; c.layers.set(1); this.furs = [c]; Object.defineProperty(c, 'count', { get: () => c.geometry.instanceCount, set: n => { for (const g of this.geos) g.instanceCount = n; } }); c.count = this.furN.value; this.root.add(R);
+    const c = mesh(this.geos[0], seeThrough(furMaterial(pre === 'B' ? 46 : 52, J, shared, this.furN, this.uWet), this.uSee), 'coat', -1); c.castShadow = false; c.layers.set(1); this.furs = [c]; Object.defineProperty(c, 'count', { get: () => c.geometry.instanceCount, set: n => { for (const g of this.geos) g.instanceCount = n; } }); c.count = this.furN.value; this.root.add(R);
   }
   wrap(on) { // temple sarong
     if (on && !this.skirt) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = this.pre === 'A' ? '#1f5c62' : '#7a2d55'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#e8c878'; for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) { k.beginPath(); k.ellipse(16 + i * 32 + (j % 2) * 16, 24 + j * 30, 7, 4, .7, 0, 7); k.ellipse(16 + i * 32 + (j % 2) * 16, 24 + j * 30, 7, 4, -.7, 0, 7); k.fill(); } k.fillRect(0, 108, 256, 8); k.fillRect(0, 120, 256, 3); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.SRGBColorSpace; const pr = [[.475, .20], [.47, .30], [.455, .45], [.44, .60], [.41, .66]].map(p => new THREE.Vector2(...p)); this.skirt = new THREE.Mesh(new THREE.LatheGeometry(pr, 36), paint(new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: 2 }), 'cloth')); this.skirt.scale.z = .93; this.skirt.castShadow = true; this.rig.add(this.skirt); }
-    if (this.skirt) this.skirt.visible = !!on;
+    this.wrapped = !!on; if (this.skirt) this.skirt.visible = !!on;
   }
   // what the bear wears. mask: 'up' on the forehead, 'eyes' for diving, false for none
   gear({ mask = this.pre === 'B' ? 'up' : false, land = true } = {}) {

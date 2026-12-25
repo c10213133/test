@@ -1,7 +1,7 @@
 // Which food opens which little game, per level, and how it looks. Foods that are not listed stay a simple bite.
 // g: game, t: title. The other fields are the look, read by the game itself (see bites.js).
 const P = (t, col, x = {}) => ({ g: 'pour', t, col, ...x });
-// Fifteen games, and every one of them turns up exactly once on the whole trip.
+// Fifteen games and one long meal, and every one of them turns up exactly once on the whole trip.
 export const BITES = {
   1231: {
     sushi: { g: 'belt', t: 'Sushi goes round', set: ['nigiri', 'maki', 'prawn', 'tamago', 'bun', 'salad'] },
@@ -19,7 +19,7 @@ export const BITES = {
   '0103': {
     b_rice: { g: 'order', t: 'Middle Bear orders breakfast', set: ['egg', 'papaya', 'croissant', 'soup'] },
     d_red: P('Pour the strawberry mint fizz', ['#b3182e', '#ff7a80'], { top: 'berry', fizz: true }),
-    t_curry: { g: 'pound', t: 'Pound the curry paste', main: '#8fb04a', bits: ['#7fae42', '#5f9a3a', '#d8352a', '#c9dd8e'] },
+    h_omakase: { g: 'omakase', t: 'Omakase', file: 'hotaru.json', mod: () => import('./hotaru_meal.js'), place: 'hotaru3' }, // played at the real counter, see hotaru_meal.js
   },
   '0104': {
     c_latte: { g: 'latte', t: 'Pour a heart' },
@@ -43,6 +43,5 @@ export const LINES = {
   belt: ['Middle Bear: "Not what I dreamed of, but I will eat it."', 'Big Bear: "Good paws. Slightly late paws."', 'Middle Bear: "You can read my tummy!"'],
   stack: ['Big Bear: "Modern art. Tasty modern art."', 'Middle Bear: "It leans, like Big Bear after lunch."', 'Middle Bear: "It is taller than me! Almost."'],
   wok: ['Big Bear: "Half cooked, fully loved."', 'Middle Bear: "One noodle is on my ear. Saving it."', 'Big Bear: "Did you see that toss? Tell everyone."'],
-  pound: ['Middle Bear: "Crunchy. Is that the bowl?"', 'Big Bear: "Nice rhythm. My foot is still tapping."', 'Middle Bear: "Boom, tak, boom! We should start a band."'],
   halve: ['Big Bear: "I will take the big half. To be kind."', 'Middle Bear: "Yours is bigger. By one crumb. I counted."', 'Middle Bear: "Exactly fair. This is why we travel together."'],
 };

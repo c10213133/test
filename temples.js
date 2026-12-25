@@ -132,6 +132,3 @@ export function arun(w, g, z) {
 export function breakfast(w, g, z, tb) {
    sow(w, 'curtain', g, [-6, -3, 0, 3, 6].map(x => [x, .92, -4.92, 0, .98])); sow(w, 'carvedpanel', g, [[-7.28, 1.2, -3.5, HALF, .8]]); sow(w, 'pots0', g, [[-6.6, 0, 1.6, HALF, .9]]); sow(w, 'pots1', g, [[3.2, 0, 4.4, PI, .9]]); sow(w, 'lotusjar', g, [[6.4, 0, -.6, 0, .8]]); solid(w, z, [[6.4, 0, -.6]], 1.1, 1.1, .7);
 }
-export function garden(w, g, z, tb) {
-  sow(w, 'trellis', g, [-9, -5.6, 1.4, 5.2, 9].map(x => [x, 0, 8.16, PI]).concat([[10.76, 0, -3, -HALF], [10.76, 0, 6.2, -HALF]])); sow(w, 'kitchen', g, [[-5.6, 0, -7.93, 0, .85], [2.8, 0, -7.93, 0, .85]]); sow(w, 'tableset', g, tb.map(a => [a[0] + .1, .785, a[1], 0, .8])); sow(w, 'pendant', g, [-8, -5, -2, 1, 4].map(x => [x, 3.5, -5.9, 0, 1])); sow(w, 'lotusjar', g, [[9.6, 0, 4.6], [-9.7, 0, 6.6]]); solid(w, z, [[9.6, 0, 4.6]], 1.3, 1.3, .8); sow(w, 'pots0', g, [[-9.9, 0, -5.4, 1], [.8, 0, 7.4, PI]]); sow(w, 'pots1', g, [[6.4, 0, 7.4, PI], [9.8, 0, -1.6, -HALF]]); sow(w, 'parasol2', g, [[-9, 0, 2.2, 1]]); sow(w, 'cat_grey', g, [[4.6, 0, 6.6, 2.8]]);
-}

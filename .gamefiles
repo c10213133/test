@@ -61,6 +61,9 @@ gpu.js
 halls2.json
 harbour.json
 homes2.json
+hotaru.js
+hotaru.json
+hotaru_meal.js
 hsr.js
 hsr.json
 hud.js
@@ -105,7 +108,6 @@ signs.js
 similan.js
 similan.json
 skybar.js
-spoons.js
 streets.js
 streets2.json
 sw.js
@@ -115,6 +117,7 @@ temples2.json
 temples4.json
 terrace.json
 town2.json
+wayfind.js
 wild2.json
 world.js
 wreck2.json

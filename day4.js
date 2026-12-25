@@ -4,12 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, paintByName, KINDS } from './paint.js';
 import { rnd } from './world.js';
 import { FOOD } from './day4_data.js';
-import { breakfast, garden, smoke } from './temples.js';
+import { breakfast, smoke } from './temples.js';
 import { buildSkybar } from './skybar.js';
+import { buildHotaru } from './hotaru.js';
 import { ground, ruins, lensOk, PRANG, CHEDI, HEAD } from './ayut.js';
-import { spoons } from './spoons.js';
 import { scenery, look, canalWater, ROW2 } from './float.js';
-// Day 4: hotel breakfast, floating market by paddle boat, Ayutthaya, sky bar, garden dinner. All layouts are our own.
+// Day 4: hotel breakfast, floating market by paddle boat, Ayutthaya, omakase, sky bar. All layouts are our own.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrapA = d => Math.atan2(Math.sin(d), Math.cos(d));
 export const NEWKINDS = { brick: ['roof', { bump: .02 }], brickdark: ['roof', { bump: .02 }], stucco: ['stone', { scale: .9 }], sandstone: ['stone', { scale: 2.6, bump: .01 }], rootbark: ['wood', { scale: 1.1 }], leaflight: ['leaf', { bump: .012 }], signwood: ['wood'], shopwall: ['wood', { scale: .5 }], shopteal: ['wood', { scale: .5 }], sampanwood: ['wood', { scale: 1.4 }], sampanin: ['wood', { scale: 1.6 }], basket: ['cloth', { scale: 3 }], clay: ['stone', { scale: 2 }], railred: ['wood'], awnG: ['cloth', { scale: .5 }], saffron: ['cloth', { scale: 1.4 }], seatpad: ['cloth', { scale: 1.5 }] };
 // shared scene tools for this day and the next one
@@ -127,15 +127,6 @@ export function* buildDay4(w, extra) {
   yield* buildSkybar(w, { at, std, mk, mats }, rnd);
 
   yield;
-  // ---- Two Spoons, a garden restaurant ----
-  g = at(11400); B = batch(g); w.floor(g, 0, 0, 22, 17, T.pave, 3.4, 0, { color: '#c9a47e', roughness: .6 }); const or = wall('#c98a4e'), gre = wall('#3f6a58');
-  for (const [a, b, c, d] of [[-10.6, 5.2, 2.9, 8.2], [-10.6, .4, -4.3, -.5]]) { w.floor(g, (a + b) / 2, (c + d) / 2, b - a, d - c, T.planks, 3.6, .015, { color: '#c08a5c', roughness: .5 }); for (const q of [c, d]) B.box((a + b) / 2, .03, q, b - a, .08, .12, mats.dkwood); B.box(b, .03, (c + d) / 2, .12, .08, d - c, mats.dkwood); }
-  B.box(0, 1.7, 8.4, 22, 3.4, .3, gre); B.box(11, 1.7, -4.6, .3, 3.4, 7.8, gre); B.box(11, 1.7, 6.4, .3, 3.4, 4.2, gre); for (const q of [-.75, 4.35]) { B.box(11, 1.95, q, .42, 3.9, .42, mats.dkwood); B.box(11, 3.96, q, .62, .14, .62, or); } /* gate posts without a beam: the camera stands in this gate and looked at it from below */ B.box(0, 1.9, -8.4, 22, 3.8, .3, or); B.box(0, 3.8, -6.8, 22.4, .16, 3.8, paint(std({ color: '#8a5a38', roughness: .8 }), 'thatch', { scale: .8 }), 0, -.16); for (const x of [-10, -3.4, 3.4, 10]) B.box(x, 1.8, -5.2, .22, 3.6, .22, mats.dkwood); for (const x of [-10.4, 0, 10.4]) for (const q of [-3.4, 7.9]) B.box(x, 2.2, q, .1, 4.4, .1, mats.dkwood);
-  for (let q = -8.2; q < 8.4; q += .42) B.box(-11, .5 + (q * 7 % 1) * .06, q, .09, 1.0, .09, mats.wood); for (const y of [.35, .85]) B.box(-10.95, y, 0, .06, .06, 16.6, mats.dkwood); B.done(false); // towards the garden only a low fence of poles: pond, pavilions and lamps stand behind it
-  z = w.zone('dinner3', { group: g, off: [0, 11400], spawn: [8.6, 0, 1.9, -PI / 2], rects: [[-10.7, 10.7, -6.3, 8.1]], label: 'Two Spoons', rate: .4, capT: 1290, spots: { host3: [6.2, 0, .4] }, lights: [[-7, 3.6, 4, 26], [0, 3.6, 4, 26], [7, 3.6, 4, 24], [-5, 3, -5.6, 26], [5, 3, -5.6, 26], [0, 3.4, -1.6, 20]], camOk: (x, y, q) => (Math.abs(x) < 10.6 || (x > 0 && x < 15 && Math.abs(q - 1.8) < 2 && y < 3)) && q < 8 && q > -7.8 && !(q < -4.8 && y > 3.3) }); z.taste = {};
-  z.npc = { host3: w.person(g, 5, -.6, 1, { job: 'porter', face: 'somchai', seed: 3 }) }; w.scatter('bar', g, [[-5.4, 0, -6.6], [2.6, 0, -6.6]]); mk(z, [[-5.4, -6.6, 5.3, 1.1, 1.12], [2.6, -6.6, 5.3, 1.1, 1.12]]); w.sign(g, 'TWO SPOONS', -1.4, 2.7, -8.2, .95, { bg: '#7a2430', glow: .9 }); [[-5.6, '#ffffff'], [2.4, '#ffffff']].forEach(a => w.person(g, a[0], -7.3, 0, { job: a[0] < 0 ? 'chef' : 'waiter', seed: a[0] < 0 ? 5 : 6 }));
-  { const tb = [[-6.6, 1.6], [-1.6, 3.6], [3.4, 4.6], [-6.2, 6], [-1.8, -2.4]]; w.scatter('rtable', g, tb.map(a => [a[0], 0, a[1]])); w.scatter('rchair', g, tb.flatMap(a => [[a[0] - .42, 0, a[1] + .78, PI], [a[0] + .42, 0, a[1] + .78, PI], [a[0] - .42, 0, a[1] - .78, 0]])); mk(z, tb.map(a => [a[0], a[1], 1.8, 1, .8])); garden(w, g, z, tb); yield* spoons(w, g, z, tb, { seated }); [['t_basil', 0], ['t_curry', 1], ['t_corn', 2]].forEach(([k, i]) => z.taste[k] = { p: [tb[i][0], 0, tb[i][1] + 1.5], items: [w.put(k, g, tb[i][0] - .15, .78, tb[i][1], 0, 1.25)] }); w.put('t_corn', g, -6.3, .78, 6, 0, 1.1); w.put('t_basil', g, -1.9, .78, -2.4, 0, 1.1); }
-  [[-7, 7.1, PI, '#c94f4f'], [-5.6, 7.1, PI, '#6b6fa8'], [-2.4, -3.6, 0, '#e0b04c']].forEach(a => { w.person(g, a[0], a[1], a[2], { job: 'guest', shirt: a[3], seed: 80 + Math.round(a[0]) }); w.col(z, a[0], a[1], .5, .5, 99); }); { const pl = [[-10, 0, -2, PI / 2], [-10, 0, 3.4, PI / 2], [8.6, 0, 7.5], [2, 0, 7.6], [9.9, 0, -4, PI / 2]]; w.scatter('trough', g, pl); mk(z, pl.map(a => a[3] ? [a[0], a[2], 1.2, 2.5, 1.1] : [a[0], a[2], 2.5, 1.2, 1.1])); }
-  w.scatter('palm', g, [[13.5, 0, 7], [4, 0, 11], [-5, 0, 11.4]], false); bulbs(g, [...swag(-10.4, -3.4, 0, -3.4, 4.3, 11), ...swag(0, -3.4, 10.4, -3.4, 4.3, 11), ...swag(-10.4, 7.9, 0, 7.9, 4.3, 11), ...swag(0, 7.9, 10.4, 7.9, 4.3, 11), ...swag(-10.4, 7.9, 0, -3.4, 4.3, 13), ...swag(10.4, 7.9, 0, -3.4, 4.3, 13)]);
-  { const { bld, done } = w.builder(g); for (let i = 0; i < 24; i++) { const a = (i + rnd(.5)) / 24 * 6.283, r = rnd(84, 150); bld(Math.cos(a) * r - 10, Math.sin(a) * r, rnd(10, 16), rnd(8, i % 5 ? 17 : 34), rnd(10, 14), 1); } done(); } w.stamps(z, [[-10, 0, 7.3], [9.6, 0, -5.7], [-9.8, 0, .7]]);
+  // ---- Hotaru 119, the omakase counter: hotaru.js ----
+  yield* buildHotaru(w, { at, std, mk, mats }, mergeGeometries);
 }

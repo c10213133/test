@@ -105,7 +105,6 @@ const PLAN = {
   safari(s) { s.ring([[8, 12.2, 'summer'], [8.9, 12.4, 'photographer'], [8.4, 13, 'schoolboy']], { sight: { x: 7, y: 1.6, z: 2 }, gay: .3 }); },
   float(s) { s.ring([[-53.8, 13.2, 'tourist'], [-52.9, 13.6, 'summer']], { sight: { x: -40, y: 1.5, z: 0 } }); },
   hotel3(s) { s.table([[-4.8, 4.45, PI, 'traveller', 'drink'], [-4, 2.95, 0, 'summer', 'eat']]); s.table([[-.2, .85, 0, 'officelady', 'eat']]); },
-  dinner3(s) { s.talk([s.move('guest', -7, 7.1, -6.62, 6.78, PI, { sit: 1, act: 'sit' }), s.move('guest', -5.6, 7.1, -5.78, 6.78, PI, { sit: 1, act: 'sit' }), s.one(-6.62, 5.22, 0, 'summer', { sit: 1, act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] })], { gay: .35 }); s.talk([s.move('guest', -2.4, -3.6, -2.22, -3.18, 0, { sit: 1, act: 'sit' }), s.one(-1.38, -1.62, PI, 'officelady', { sit: 1, act: 'drink', hands: ['relax', 'cup'], props: ['cup'] })]); },
   // ---- days 5 to 11 ----
   cafe4(s) {
     s.talk([s.move('officelady', -5.4, 4.3, -5.02, 4.08, PI, { sit: 1, act: 'sit' }), s.if(-4.18, 2.52, 0, 'traveller', { sit: 1, ...DRINK })], { gay: .3 });
