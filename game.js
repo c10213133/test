@@ -82,7 +82,12 @@ const DAYNO = /^Day \d+/, premiere = id => !!film?.fresh(id), filmDay = t => (t 
 function roll() { const c = LV.caps[zone.id], n = (c?.[0] || zone.label || '').replace(/^Day \d+ +/, ''), t = c?.[1] || LV.intro || ''; return film.open(zone.id, zone, n, t.replace(/^Day \d+, /, ''), filmDay(t)); }
 async function fade(a, b, fn) { $('f1').textContent = a || ''; $('f2').textContent = b || ''; $('fade').classList.add('on'); await wait(260); hold++; try { pace.dark(); await fn?.(); await prepare(); } finally { hold--; } await wait(a ? 850 : 60); $('fade').classList.remove('on'); }
 
+// the next place may not be built yet: behind the dark screen the rest of its work is done, with the loading picture when it takes longer
+async function place_(id) {
+  if (D.stands(id)) return true; const t = $('f2').textContent, slow = performance.now() + 600; building = true; try { await D.stand(id, p => { if (performance.now() > slow) { $('fp').hidden = false; $('fp').style.setProperty('--p', Math.round(p * 100)); } }); return true; } catch (e) { console.error(e); menuScene(); go('menu'); return false; } finally { building = false; $('fp').hidden = true; $('f2').textContent = t; }
+}
 function enter(id) {
+  if (!D.stands(id)) D.now(id);
   film.stop(); duo.stop(); bonus?.stop(); joys?.stop(true); shore = null; for (const b of [big, cub]) { b.wet = 0; b.due = false; b.uWet.value = 0; } if (id === 'deck8') duo.soak(.85);  zone = world.zones[id]; newWay(); wayK = null; world.show(id); setOff(); const [x, y, z, r] = zone.spawn; for (const b of [big, cub]) { b.vel.set(0, 0, 0); b.root.visible = true; b.yaw = b.root.rotation.y = r; b.idle = b.job = b.jw = 0; } act.l.set(x, y, z); fol.l.set(x - Math.sin(r) * 1.3 + Math.cos(r) * .5, y, z - Math.cos(r) * 1.3 - Math.sin(r) * .5);
   camYaw = r + Math.PI; camPit = zone.pit ?? .2; /* a place may ask for a lower camera, to show a high landmark */ place(); snapCam(); for (const s of zone.stamps) s.o.visible = !S.stamps.includes(s.id); A.setMood(id, zone.water); for (const b of [big, cub]) { b.wrap(zone.sarong && !(id === 'palace' && S.step === 0)); b.lie(false); } if (zone.drive) { Object.assign(zone.drive, { x: 0, off: 0, v: 0, yaw: 0, got: 0, bump: 0 }); zone.lotus.forEach(q => { q.o.visible = true; }); zone.boat.position.set(0, 0, canalZ(0)); }
   if (id === 'boat') { world.boat.position.set(128, 0, world.berth); setOff(); place(); snapCam(); }
@@ -107,7 +112,7 @@ async function finish() {
   if (!n) { if (S.lv === 'L11' && !calm.matches) { film.moment({ at: seeA.set(2.6, 1.1, 19752.7), t: 6, push: -1.5, lift: .55, turn: .6, lens: 44, hold: 1, modes: 'play cut end' }); await wait(2600); } return ending(); } // the last page: the camera leaves the sofa slowly
   const J = n && n.zone !== s.zone && world.zones[n.zone]?.join?.[s.zone]; if (J) { // the next place is the room next door: same picture, other coordinates
     const P = [big, cub].map(b => [b.l.clone(), b.yaw, b.lying]), cy = camYaw, cp = camPit, v = still_(); begin(S.step + 1); (save.shots ||= {})[n.zone] = 1; [big, cub].forEach((b, i) => { J.p(P[i][0]); b.l.copy(P[i][0]); b.yaw = b.root.rotation.y = P[i][1] + J.yaw; b.ground = true; }); camYaw = cy + J.yaw; camPit = cp; place(); snapCam(); show('hud'); mode = 'play'; v(); return; }
-  if (n && n.zone !== s.zone) { const cap = premiere(n.zone) ? ['', ''] : LV.caps[n.zone]; await fade(cap[0], cap[1], () => { begin(S.step + 1); show('hud'); }); mode = 'play'; roll(); }
+  if (n && n.zone !== s.zone) { const cap = premiere(n.zone) ? ['', ''] : LV.caps[n.zone]; await fade(cap[0], cap[1], async () => { if (!await place_(n.zone)) return; begin(S.step + 1); show('hud'); }); if (!S) return; mode = 'play'; roll(); }
   else if (n) { begin(S.step + 1); show('hud'); mode = 'play'; }
 }
 const cutscene = (dur, fn) => new Promise(r => { let k = 0; show('skip'); cutFn = dt => { k += dt; fn(k, dt); if (k >= dur) { cutFn = null; $('skip').hidden = true; r(); } }; $('skip').onclick = () => { k = dur; }; });
@@ -120,7 +125,7 @@ async function mealTime(line) {
 }
 async function trainLeaves(tr, oz, tz, high) { /* high: x, height, distance of the lens and the height it looks at */ big.root.visible = cub.root.visible = false; const p = tr.position; await cutscene(4.6, k => { p.x = Math.max(0, k - .8) ** 2 * 2.6; tr.userData.shut?.(Math.min(1, k / .7)); high ? camera.position.set(high[0], high[1], oz + tz + high[2]) : camera.position.set(17, 1.7, oz + tz + 10.5); camera.lookAt(high ? 4 + p.x * .5 : 8 + p.x * .35, high ? high[3] : 1.3, oz + tz); }); await fade('', '', () => { p.x = 0; tr.userData.shut?.(0); }); }
 async function fly() {
-  await fade('To Bangkok', 'Departing 10:05', () => { world.show('sky'); zone = world.zones.sky; off.set(0, 0, 1500); big.root.visible = cub.root.visible = false; }); A.setMood('sky', true);
+  await fade('To Bangkok', 'Departing 10:05', async () => { if (!await place_('sky')) return; world.show('sky'); zone = world.zones.sky; off.set(0, 0, 1500); big.root.visible = cub.root.visible = false; }); A.setMood('sky', true);
   await cutscene(11, k => { const a = -.75 + k * .13; camera.position.set(Math.sin(a) * 44, 306 + Math.sin(k * .25) * 6, 1500 + Math.cos(a) * 44); camera.lookAt(0, 300, 1500); });
 }
 
@@ -352,7 +357,7 @@ function shoreTick(dt) {
   world.update(dt, T, big.root.position); world.setTime(S.clock / 60); clockUI(); if (s.k > 3.8 && s.then) { const f = s.then; s.then = null; f(); } // the picture stays until the next place is there
 }
 const onDeck = () => new Promise(ok => { // after the last dive on the live-aboard
-  fade('', '', () => { enter('deck'); for (const b of [big, cub]) b.gear({ land: false }); ashore({ big: [-9.9, -.35], cub: [-10.9, .55], yaw: -Math.PI / 2, eye: [-13.9, 3.1, .15], to: [-10.1, 1.95, .1], y: 1.3 }, ok); });
+  fade('', '', async () => { if (!await place_('deck')) return; enter('deck'); for (const b of [big, cub]) b.gear({ land: false }); ashore({ big: [-9.9, -.35], cub: [-10.9, .55], yaw: -Math.PI / 2, eye: [-13.9, 3.1, .15], to: [-10.1, 1.95, .1], y: 1.3 }, ok); });
 });
 const EYES = [[null, null, seeA], [null, null, seeB]];
 function walk(dt, posed = false) { // posed: the scene puts the bears into a pose of its own, so no idle acts
@@ -379,9 +384,12 @@ function marker() {
 }
 // how long a picture may stay: the menu moves gently and is content with 30 a second, behind a full page of text nearly nothing is needed, and a paused game is a still
 const lazy = () => dirty ? 0 : mode === 'pause' ? 700 : mode === 'menu' ? !$('days').hidden || !$('setup').hidden ? 160 : 32 : 0;
+// the rest of the day is built beside the game, only where nobody can feel it: a little while something moves, more while the bears stand and wait, all of it in a pause
+let unmoved = 0, restT = 0; // for how long nobody has steered, looked round or swum
+const spare = () => { if (mode === 'pause') return 200; if (mode === 'photo' || gaze || capture) return 0; if (mode === 'talk') return 28; const n = performance.now(), v = act.vel; if (mode !== 'play' || film.film || ptr.size || stickId !== null || Math.abs(spin) >= .01 || Object.keys(keys).length || v.x * v.x + v.z * v.z > .09) unmoved = 0; else unmoved += Math.min(100, n - restT); restT = n; return unmoved > 5000 ? 45 : unmoved > 1200 ? 15 : 5; };
 function frame(ms) {
   requestAnimationFrame(frame); pace.beat((ms - beat) / 1000 || 0); beat = ms; if (ms - last < lazy() - 4) return; if (pace.skip(ms)) return;
-  const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold || lost || building) return; tick(dt); if (hold) return; dirty = false; render(); if (capture) { const f = capture; capture = null; f(grab()); }
+  const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold || lost || building) return; tick(dt); if (hold) return; dirty = false; render(); if (D.left()) { const ms = spare(); D.idle(ms, unmoved > 5000); } if (capture) { const f = capture; capture = null; f(grab()); }
   if (mode === 'play' || mode === 'bite') pace.frame(raw, act.idle > .3 || mode === 'bite');
 }
 
@@ -444,9 +452,9 @@ const fetchAhead = id => { if (id && goodLine()) D.ahead(String(id)); };
 const wifi = () => { const c = navigator.connection; return goodLine() && (!c?.type || c.type === 'wifi' || c.type === 'ethernet'); }; let storedFor = ''; setInterval(() => { if (!S || mode !== 'play' || storedFor === S.lv || document.hidden || !wifi()) return; const lv = storedFor = S.lv, n = nextDay(lv); if (n) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => D.store(String(n), () => S?.lv === lv && wifi())), 20000); }, 9000);
 const TIPS = ['Tip: Middle Bear jumps higher, Big Bear runs faster.', 'Tip: every day hides a few travel stamps.', 'Tip: wave at people. Some wave back.', 'Tip: photos fill the album at the end of the day.', 'Tip: you can start from any scene in Choose a day.'];
 function park() { S = null; step = null; fwOn = false; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); } // nothing of the old day may be on show while it is taken down
-async function ensure(id) { // the scenes of day id, built when it starts; the day before it makes room
+async function ensure(id, at) { // the scenes of day id, built when it starts as far as place `at`; the day before it makes room
   id = String(id); const t = $('f2').textContent; let shown = -1; const slow = performance.now() + 700, pct = p => { const n = Math.min(99, Math.round(p * 100)); if (n !== shown && performance.now() > slow) { $('f2').textContent = `Loading this day  ${n}%`; $('fp').hidden = false; $('fp').style.setProperty('--p', n); shown = n; } if ($('f3').textContent === '' && performance.now() > slow) $('f3').textContent = TIPS[Math.random() * TIPS.length | 0]; };
-  building = true; try { for (;;) try { if (!folkHere) { D.ahead(id); await folk(); } await D.open(id, pct, park); break; } catch (e) { console.warn(e); if (await outdated()) return new Promise(() => { }); if (e.broken || !await askRetry()) throw new Error('back to the menu'); } } finally { building = false; }
+  building = true; try { for (;;) try { if (!folkHere) { D.ahead(id); await folk(); } await D.open(id, pct, park, at); break; } catch (e) { console.warn(e); if (await outdated()) return new Promise(() => { }); if (e.broken || !await askRetry()) throw new Error('back to the menu'); } } finally { building = false; }
   $('f2').textContent = t; $('f3').textContent = ''; $('fp').hidden = true; world.reflect(Q.water);
 }
 // a page left open over a release asks for files that have changed since: start afresh with the new version
@@ -457,7 +465,7 @@ async function start(cont, id = 'L01', at = 0) {
   if (mode === 'spa') { spaS = null; big.lie(false); cub.lie(false); } $('keys').hidden = $('pad').hidden = false;
   mode = 'cut'; const r = cont && save.run; if (r) id = save.run.lv || 'L01'; id = String(id); LV = LEVELS[id]; useFood(id); const ch = LV.chapters.find(c => c[0] === at), kept = st.keep !== false ? [...(save.found?.[id] || [])] : [];
   const f = { v: 2, lv: id, step: at, clock: 0, stamps: kept, eaten: LV.steps[at]?.free ? [] : LV.steps.slice(0, at).flatMap(s => s.count || []), album: [], late: 0, over: false };
-  let failed = false; await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { try { await ensure(id); } catch (e) { failed = true; menuScene(); go('menu'); return; } zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; if (r) { const k = LV.steps.findIndex(s => s.id === r.sid); S.step = k >= 0 ? k : Math.min(S.step, LV.steps.length - 1); } /* the plan of a day may have changed since */ const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 372][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); if (failed) return; mode = 'play'; if (!step.free) roll(); if (goodLine() && st.bites !== false && S.lv !== 'L01') setTimeout(() => { if (!table) prefetch('bites.json').catch(() => { }); }, 6000);
+  let failed = false; await fade(r ? 'Continue' : at ? ch?.[1] || LV.day : LV.day, r ? '' : at ? ch?.[2] || '' : LV.intro, async () => { const k = r ? LV.steps.findIndex(s => s.id === r.sid) : at; try { await ensure(id, LV.steps[k >= 0 ? k : Math.min(r.step, LV.steps.length - 1)].zone); } catch (e) { failed = true; menuScene(); go('menu'); return; } zone = null; fwOn = false; $('cnt').hidden = true; world.people.forEach(p => { p.dance = false; p.root.rotation.z = 0; }); act = big; fol = cub; S = r ? { ...f, ...save.run, lv: id } : f; if (r) { const k = LV.steps.findIndex(s => s.id === r.sid); S.step = k >= 0 ? k : Math.min(S.step, LV.steps.length - 1); } /* the plan of a day may have changed since */ const h = LV.steps.slice(0, S.step + 1).reverse().find(s => s.at); S.clock = LV.multi ? h.at : Math.max(S.clock, h.at); begin(S.step); if (zone.id === 'boat') { world.boat.position.x = [128, 262, 330, 372][S.step - 10] || 128; setOff(); place(); snapCam(); } world.setTime(S.clock / 60, true); show('hud'); }); if (failed) return; mode = 'play'; if (!step.free) roll(); if (goodLine() && st.bites !== false && S.lv !== 'L01') setTimeout(() => { if (!table) prefetch('bites.json').catch(() => { }); }, 6000);
 }
 // what throws a trip away asks once more, on the same button
 const sure = (i, f, on_ = () => true) => { let t = 0; on(i, () => { const b = $(i), was = b.dataset.t ||= b.textContent; if (!on_() || performance.now() - t < 4000) { t = 0; b.textContent = was; delete b.dataset.t; return f(); } t = performance.now(); b.textContent = 'Sure? Tap again'; setTimeout(() => { if (t && performance.now() - t > 3900) { t = 0; b.textContent = was; delete b.dataset.t; } }, 4000); }); };

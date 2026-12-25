@@ -40,11 +40,13 @@ function hire() {
   const h = new Worker(import.meta.resolve ? import.meta.resolve('./unpack.js') : new URL('./unpack.js', import.meta.url), { type: 'module' }); h.load = 0; h.onerror = lose; hands.push(h);
   h.onmessage = ({ data }) => { const q = waiting.get(data.id); waiting.delete(data.id); watch(); if (!q) return; h.load -= q.s.length; q.s = null; data.err ? q.no(new Error(data.err)) : q.ok(data.out); }; return h;
 }
-async function here(s) { const U = await import('./unpack.js'), j = JSON.parse(s), g = j.pieces ? U.folk(j) : U.models(j); for (;;) { const r = g.next(); if (r.done) return r.value; await breathe(12); } }
+async function here(s) { if (typeof s !== 'string') return (await import(s.file))[s.fn](...s.args); const U = await import('./unpack.js'), j = JSON.parse(s), g = j.pieces ? U.folk(j) : U.models(j); for (;;) { const r = g.next(); if (r.done) return r.value; await breathe(12); } }
 function unpack(s) {
-  if (!noHand) try { let h = hands[0]; for (const q of hands) if (q.load < h.load) h = q; if (!h || h.load && hands.length < MANY) h = hire(); return new Promise((ok, no) => { const id = ++nr; waiting.set(id, { s, ok, no }); h.load += s.length; h.postMessage({ id, text: s }); if (waiting.size === 1) watch(); }); } catch { noHand = true; }
+  if (!noHand) try { let h = hands[0]; for (const q of hands) if (q.load < h.load) h = q; if (!h || h.load && hands.length < MANY) h = hire(); return new Promise((ok, no) => { const id = ++nr; waiting.set(id, { s, ok, no }); h.load += s.length; h.postMessage(typeof s === 'string' ? { id, text: s } : { id, ask: s }); if (waiting.size === 1) watch(); }); } catch { noHand = true; }
   return here(s);
 }
+// any other work that needs no page: function fn of a module without imports, its arguments plain values, its answer an array of numbers
+export const elsewhere = async (file, fn, ...args) => { const url = import.meta.resolve ? import.meta.resolve(file) : new URL(file, import.meta.url).href; try { return await unpack({ file: url, fn, args, length: 1e5 }); } catch { return (await import(file))[fn](...args); } };
 const packed = s => typeof s === 'string' && s.startsWith('{"slim":2');
 // text -> something openModel and openPeople take: call it as soon as a file is there, the work goes on beside the next download
 export const ready = s => { if (!packed(s)) return s; const p = unpack(s); p.catch(() => { }); return p; };

@@ -133,8 +133,13 @@ export function installNature(w) { w.turns = TURNS; const up = w.update.bind(w);
 // picture of the place, colour of the ground and, in the fourth channel, how high the grass stands (0: none). One draw call, no shadows.
 let blade = null;
 export class Meadow {
-  constructor(w, g, { x0, z0, w: W, d: D, n = 128, at, dense = 1, count = LITE ? Math.round(1500 * dense) : 3000, size = 1, y = 0 }) { // at(x, z) -> [r, g, b (linear), height]
-    const H = Math.max(8, Math.round(n * D / W)), px = new Uint8Array(n * H * 4); for (let j = 0; j < H; j++) for (let i = 0; i < n; i++) { const q = at(x0 + (i + .5) / n * W, z0 + (j + .5) / H * D); for (let k = 0; k < 4; k++) px[(j * n + i) * 4 + k] = Math.round(255 * Math.min(1, Math.max(0, k < 3 ? Math.sqrt(q[k]) : q[3]))); }
+  static *map({ x0, z0, w: W, d: D, n = 128, at }) { // what grows where, a few rows at a time
+    const H = Math.max(8, Math.round(n * D / W)), px = new Uint8Array(n * H * 4); for (let j = 0; j < H; j++) { if (j % 12 === 11) yield; for (let i = 0; i < n; i++) { const q = at(x0 + (i + .5) / n * W, z0 + (j + .5) / H * D); for (let k = 0; k < 4; k++) px[(j * n + i) * 4 + k] = Math.round(255 * Math.min(1, Math.max(0, k < 3 ? Math.sqrt(q[k]) : q[3]))); } }
+    yield px;
+  }
+  static *grow(w, g, o) { for (const px of Meadow.map(o)) { if (px) return new Meadow(w, g, { ...o, px }); yield; } } // the same as new Meadow(), in slices
+  constructor(w, g, { x0, z0, w: W, d: D, n = 128, at, px, dense = 1, count = LITE ? Math.round(1500 * dense) : 3000, size = 1, y = 0 }) { // at(x, z) -> [r, g, b (linear), height]
+    if (!px) for (const q of Meadow.map({ x0, z0, w: W, d: D, n, at })) if (q) px = q; const H = px.length / n / 4;
     const tex = new THREE.DataTexture(px, n, H); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     if (!blade) { blade = { p: [], c: [], i: [] }; for (let b = 0; b < 7; b++) { const a = b * 2.4, r = .04 + .028 * b, lean = .10 + .055 * b, h = .30 - .018 * b, w2 = .020, cx = Math.cos(a), sz = Math.sin(a), o = blade.p.length / 3; blade.p.push(cx * r - sz * w2, 0, sz * r + cx * w2, cx * r + sz * w2, 0, sz * r - cx * w2, cx * (r + lean), h, sz * (r + lean)); blade.c.push(0, 0, 1); blade.i.push(o, o + 1, o + 2); } }
     const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(blade.p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(blade.p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); G.setAttribute('tip', new THREE.Float32BufferAttribute(blade.c, 1)); G.setIndex(blade.i);

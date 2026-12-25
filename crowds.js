@@ -140,7 +140,7 @@ const PLAN = {
   star9(s) { s.group([[5.4, 3.4, 'gown'], [6.3, 3.6, 'blazer']], { sight: { x: 0, y: 14, z: -40 } }); s.edge([[3.4, 5.2, PI, 'tunic2']]); s.group([[-4.6, 3.3, 'tee', LOOSE], [-3.8, 4.2, 'tank', LOOSE], [-4.9, 4.4, 'kidboy']], { sight: { x: 0, y: 14, z: -40 }, gay: .3 }); },
   cab1(s) { s.cabin(); }, cab2(s) { s.cabin(); },
 };
-export function crowds(w) { if (!DATA) return; for (const id in PLAN) { const z = w.zones[id]; if (!z || z.lively) continue; z.lively = true; PLAN[id](new Scene(w, z, z.group, z.floor || 0)); } for (const id in w.zones) link(w, w.zones[id]); }
+export function crowds(w, Z = w.zones) { if (!DATA) return; for (const id in PLAN) { const z = Z[id]; if (!z || z.lively) continue; z.lively = true; PLAN[id](new Scene(w, z, z.group, z.floor || 0)); } for (const id in Z) link(w, Z[id]); }
 // everybody who stands in the way of a bear learns where there is room to step aside; the small obstacle that stands for them moves along
 function link(w, z) {
   if (z.linked || !z.group) return; z.linked = true; const G = z.id === 'boat' ? w.boat : z.group, npc = new Set(Object.values(z.npc || {})), y0 = z.floor || 0;

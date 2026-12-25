@@ -19,7 +19,7 @@ function segRect(ax, az, bx, bz, x0, x1, z0, z1, r) {
   for (let i = 0; i < 4; i++) { const p = i === 0 ? -dx : i === 1 ? dx : i === 2 ? -dz : dz, q = i === 0 ? ax - x0 + r : i === 1 ? x1 + r - ax : i === 2 ? az - z0 + r : z1 + r - az; if (p === 0) { if (q < 0) return false; } else { const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } }
   return true;
 }
-let seed = 5; export const reseed = n => { seed = n; }; export const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
+let seed = 5; export const reseed = n => { seed = n; }; export const rndAt = () => seed; export const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
 
 // hour, zenith, horizon, sun colour, sun power, fill, exposure, night (0..1)
 const TOD = [
@@ -32,12 +32,13 @@ const FLOATS = new Set(['ringA', 'ringB', 'frangi', 'r_float', 'r_float2']); // 
 const SMALL = matchMedia('(pointer:coarse)').matches;
 const spare = function () { this.array = EMPTY[this.array.constructor.name]; }, EMPTY = { Float32Array: new Float32Array(0), Int8Array: new Int8Array(0), Uint8Array: new Uint8Array(0), Uint16Array: new Uint16Array(0), Uint32Array: new Uint32Array(0) };
 // position, normal, colour (when used) and the number of the material: all that a mesh needs to join the one material of its place
+let brush = 1; const stroke = () => { brush = brush * 16807 % 2147483647; return Math.round((brush / 2147483647 * 2 - 1) * 127); }; // where on the sheet the brush strokes of a thing begin; every place has a row of its own, whatever was built before
 // joins meshes of the painted table material: list of { o (mesh), slot, vc }, inv: into the space of the group. Every corner keeps its own place and normal (aPp, aPn) beside the merged ones, because the paint is drawn in each thing's own space
 function pour(list, inv) {
   let n = 0, ni = 0; for (const q of list) { const g = q.o.geometry; n += g.attributes.position.count; ni += (g.index || g.attributes.position).count; }
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = list[0].vc ? new Float32Array(n * 3) : null, S = new Uint8Array(n), a = new Float32Array(n * 4), b = new Int8Array(n * 4), E = CHIPPED ? new Uint16Array(n * 4) : null, I = new (n > 65534 ? Uint32Array : Uint16Array)(ni), M = new THREE.Matrix4(), nm = new THREE.Matrix3(), f = Math.fround; let o = 0, oi = 0;
   for (const q of list) {
-    const g = q.o.geometry, c = g.attributes.position.count, V = plainly(g.attributes.position, 'p'), R = plainly(g.attributes.normal, 'n'), K = C && plainly(g.attributes.color, 'c'), ix = g.index?.array, sd = Math.round(rnd(-1, 1) * 127), e = M.multiplyMatrices(inv, q.o.matrixWorld).elements, h = nm.getNormalMatrix(M).elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]); q.start = o; q.count = c;
+    const g = q.o.geometry, c = g.attributes.position.count, V = plainly(g.attributes.position, 'p'), R = plainly(g.attributes.normal, 'n'), K = C && plainly(g.attributes.color, 'c'), ix = g.index?.array, sd = stroke(), e = M.multiplyMatrices(inv, q.o.matrixWorld).elements, h = nm.getNormalMatrix(M).elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]); q.start = o; q.count = c;
     for (let i = 0, j = o * 3, k = o * 4; i < c * 3; i += 3, j += 3, k += 4) {
       const x = f(V[i]), y = f(V[i + 1]), z = f(V[i + 2]), u = f(R[i]), v = f(R[i + 1]), t = f(R[i + 2]), w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]), X = h[0] * u + h[3] * v + h[6] * t, Y = h[1] * u + h[4] * v + h[7] * t, Z = h[2] * u + h[5] * v + h[8] * t, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1);
       P[j] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; P[j + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; P[j + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; N[j] = X * l; N[j + 1] = Y * l; N[j + 2] = Z * l; if (C) { C[j] = K[i]; C[j + 1] = K[i + 1]; C[j + 2] = K[i + 2]; }
@@ -69,7 +70,7 @@ export class World {
     this.day1Seed = seed; const scene = this.scene; this.fire = new Fireworks(scene, this.lights[5]); // the rest of the first day: firstDay()
     this.motes = motes(); scene.add(this.motes); this.wi = 0;
   }
-  *firstDay(R) { const s = seed; seed = this.day1Seed; yield* R.river(this); yield; R.hotelStreet(this); yield; this.platform(); /* hsr.js */ yield; this.lounge(); yield; this.flight(); seed = s; } // built and freed like every other day (days.js); the riverfront stays, it is behind the menu
+  *firstDay(R) { const s = seed; seed = this.day1Seed; yield* this.platform(); /* hsr.js */ yield 1; this.lounge(); yield 1; const q = seed; seed = 536205628; this.flight(); seed = q; yield 1; yield* R.hotelStreet(this); yield 1; yield* R.river(this); seed = s; } // built and freed like every other day (days.js); the riverfront stays, it is behind the menu
   // ---- sky ----
   makeSky() {
     const u = this.skyU = { top: { value: C('#000') }, hor: { value: C('#000') }, sunC: { value: C('#fff') }, sunD: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 }, t: { value: 0 }, opp: { value: C('#000') }, cover: { value: 1 }, disk: { value: 0 }, cl: { value: clouds(this.renderer) } };
@@ -111,10 +112,13 @@ export class World {
 scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (T && !small?.one) { T.forEach((q, i) => { const l = list.filter((_, k) => (k * 7 + (k >> 2)) % T.length === i); if (l.length) this.scatter(q, g, l, small ? { one: 1 } : { one: 1, big: 1 }); }); return; } if (small?.one) small = !small.big; // all copies of one model in one group end up in one list; plant() builds them before anything is drawn
     this.get(n); let q = (this.pend ||= []).find(q => q.n === n && q.g === g && q.small === small && q.cast === cast); if (!q) this.pend.push(q = { n, g, small, cast, list: [] }); q.list.push(...list);
   }
-  plant() {
-    this.own = null;
-    const Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), P = this.pend; this.pend = [];
-    for (const { n, g, small, cast, list } of P) {
+  // gate: while a day is still being built (days.js) the set of places that are finished; what is scattered in the others waits for them
+  waits(g) { if (!this.gate) return false; while (g.parent && g.parent !== this.scene) g = g.parent; if (g.parent !== this.scene) return true; for (const id in this.zones) if (this.zones[id].group === g) return !this.gate.has(id); return false; }
+  plant(all) { for (const _ of this.plantSteps(all)); } // all: also what is not finished (a scene that needs the copies while it is being built)
+  *plantSteps(all) {
+    this.own = null; const shone = this.shone ||= new WeakSet(); /* copies whose lamps have their light already: glow() may come after them */
+    const Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), P = this.pend.filter(q => all || !this.waits(q.g)); this.pend = this.gate ? this.pend.filter(q => !P.includes(q)) : [];
+    for (const { n, g, small, cast, list } of P) { yield;
       const src = this.get(n), mats = list.map(([x, y, z, r = 0, s = 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s))), parts = [], raw = [], sets = new Map(), one = new THREE.Matrix4(), ft = this.foot(n), lk = this.kit.children.find(o => o.name === n.replace('~warm', '') + '~lo'), low = lk ? {} : null; lk?.traverse(k => { if (k.isMesh) low[k.material.name] = k.geometry; }); if (ft) for (const q of mats) this.feet.add(g, q, ...ft); let top = g; while (top.parent && top.parent !== this.scene) top = top.parent;
       src.traverse(k => { if (!k.isMesh) return; raw.push(k); const m = k.material, nm = this.nightMats.find(q => q.m === m); if (nm) for (const q of mats) this.halos.add(g, m, nm.base, nm.min, k.geometry, q); const x = plain(k.geometry) && k.geometry.attributes.normal ? mixOf(top, m) : null; if (!x) { parts.push([k.geometry, m]); return; } const vc = m.vertexColors && !!k.geometry.attributes.color, mat = x[0].material(vc, m.side, true), L = sets.get(mat) || []; L.push({ g: k.geometry, m: one, j: 0, vc, aI: [x[1]], mn: m.name.replace('~warm', '') }); sets.set(mat, L); });
       // a place that asks for it (group.userData.pour): a handful of copies becomes plain meshes, which bake() pours into the one mesh of their
@@ -122,9 +126,9 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
       if (top.userData.pour && g === top) { const t1 = raw.reduce((a, k) => a + (k.geometry.index || k.geometry.attributes.position).count / 3, 0), sum = t1 * list.length;
         if ((sum <= top.userData.pour || list.length < 3 && t1 <= 3600) && raw.every(k => !k.material.transparent && plainPaint(k.material) && !k.children.length)) {
           const b = new THREE.Box3().setFromObject(src), big = b.getSize(_v).length() * Math.max(...list.map(q => q[4] || 1)) > 2.6; // the smallest things keep only the soft shade under them
-          for (const q of mats) for (const k of raw) { const o = new THREE.Mesh(k.geometry, k.material); q.decompose(o.position, o.quaternion, o.scale); if (o.position.y < -300) continue; o.name = n; o.userData.pour = true; o.castShadow = cast && big; o.receiveShadow = true; if (small) o.layers.set(1); g.add(o); } continue; } }
+          for (const q of mats) for (const k of raw) { const o = new THREE.Mesh(k.geometry, k.material); q.decompose(o.position, o.quaternion, o.scale); if (o.position.y < -300) continue; o.name = n; o.userData.pour = true; o.castShadow = cast && big; o.receiveShadow = true; if (small) o.layers.set(1); g.add(o); if (!all) shone.add(o); } continue; } }
       for (const [mat, L] of sets) { const f = q => join(q, { aI: 1 }, true), g = f(L); g.userData.parts = L; g.userData.fuse = f; if (low) { const l = L.filter(q => low[q.mn]).map(q => ({ ...q, g: low[q.mn] })); if (l.length) g.userData.low = f(l); } const fk = !low && sets.size === 1 && !parts.length && this.kit.children.find(o => o.name === n + '_far'); if (fk) { const l = []; fk.traverse(k => { const q = k.isMesh && L.find(q => q.mn === k.material.name.replace('~warm', '')); if (q) l.push({ ...q, g: k.geometry }); }); g.userData.far = f(l); } /* a light version made for it in its file */ parts.push([g, mat]); }
-      const M = parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, list.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.name = n; im.castShadow = cast; im.receiveShadow = true; if (small) im.layers.set(1); im.computeBoundingSphere(); g.add(im); return im; });
+      const M = parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, list.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.name = n; im.castShadow = cast; im.receiveShadow = true; if (small) im.layers.set(1); im.computeBoundingSphere(); g.add(im); if (!all) shone.add(im); return im; });
       if ((list.length > 2 || M[0].geometry.userData.far || parts.reduce((a, [q]) => a + (q.index || q.attributes.position).count / 3, 0) > 700) && M.every(p => p.material.name === 'mix' || p.material.userData.own || !p.material.transparent && plainPaint(p.material))) (g.userData.thick ||= []).push(new Thicket(M, g, mats, small));
     }
   }
@@ -133,7 +137,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   zone(id, o) { const z = this.zones[id] = Object.assign({ id, cols: [], rects: [], spots: {}, stamps: [], lights: [], group: new THREE.Group() }, o); return z; }
   col(z, x, zz, w, d, top = 9) { z.cols.push([x - w / 2, x + w / 2, zz - d / 2, zz + d / 2, top]); }
   person(g, x, z, r, look, y = 0) { const p = new Person({ cast: g.userData.cast ||= new Map(), ...look }); p.root.position.set(x, y, z); p.root.rotation.y = p.home = r; g.add(p.root); this.people.push(p); return p; }
-  tex(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
+  tex(w, h, f, rep) { let c = w; /* a canvas that is painted already, or its size and how to paint it */ if (h) { c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); } const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
   sign(g, text, x, y, z, h, { bg = '#157a80', fg = '#fff', r = 0, glow = .5, font = '800' } = {}) {
     const c = document.createElement('canvas'), k = c.getContext('2d'), F = `${font} 84px "Noto Sans",system-ui,sans-serif`; k.font = F; const w = Math.ceil(k.measureText(text).width) + 90; c.width = w; c.height = 140; if (bg) { k.fillStyle = bg; k.fillRect(0, 0, w, 140); } k.font = F; k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, w / 2, 76);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: glow, roughness: .5, transparent: !bg, side: bg ? THREE.FrontSide : THREE.DoubleSide });
@@ -231,7 +235,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
     this.clouds = Array.from({ length: 130 }, () => { const s = new THREE.Sprite(m); s.position.set(rnd(-230, 230), rnd(-34, -20), rnd(-230, 90)); s.scale.set(rnd(40, 90), rnd(22, 40), 1); g.add(s); return s; });
   }
   show(id) {
-    const z = this.zones[id]; this.nightWas = -1; for (const k in this.zones) this.zones[k].group.visible = false; z.group.visible = true; for (const k of z.with || []) if (this.zones[k]) this.zones[k].group.visible = true; /* more scenery that belongs to it */ this.zone_ = z; this.mir = null; this.own = null; this.stir = 1; this.envT = -9; this.watch(1e9);
+    const z = this.zones[id]; this.nightWas = -1; for (const k in this.zones) this.zones[k].group.visible = false; z.group.visible = true; for (const k of z.with || []) if (this.zones[k] && !this.waits(this.zones[k].group)) this.zones[k].group.visible = true; /* more scenery that belongs to it */ this.zone_ = z; this.mir = null; this.own = null; this.stir = 1; this.envT = -9; this.watch(1e9);
     this.light(z.lights); this.scene.fog.near = id === 'sky' ? 900 : 60; this.scene.fog.far = id === 'sky' ? 3000 : 1000;
   }
   // the lists that belong to the place on show; parts can move from one place to another, so it is asked again whenever the place changes
@@ -241,25 +245,25 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   // Left alone: anything under userData.live, hidden things, instanced meshes, see-through materials, materials with their own shader code.
   // A group with userData.rig = true moves as one piece: its meshes are merged inside it. A merged mesh that game code later moves,
   // hides or re-skins is noticed by watch() within a second and put back as it was (with a console note: mark it live or rig instead).
-  adopt() { // instanced meshes that a day made by itself get the same treatment as scatter()
+  adopt(Z = this.zones) { // instanced meshes that a day made by itself get the same treatment as scatter()
     this.own = null;
-    for (const id in this.zones) { const G = this.zones[id].group; if (G.userData.adopted) continue; G.userData.adopted = true; const T = G.userData.thick ||= [], had = new Set(), L = []; G.traverse(o => { for (const t of o.userData.thick || []) for (const s of [t.hi, t.lo, t.fa, t.sh]) for (const m of s?.list || []) had.add(m); });
+    for (const id in Z) { const G = this.zones[id].group; if (G.userData.adopted) continue; G.userData.adopted = true; const T = G.userData.thick ||= [], had = new Set(), L = []; G.traverse(o => { for (const t of o.userData.thick || []) for (const s of [t.hi, t.lo, t.fa, t.sh]) for (const m of s?.list || []) had.add(m); });
       const walk = o => { if (!o.visible && o !== G || o.userData.live) return; if (o.isInstancedMesh && !had.has(o)) { const m = o.material, g = o.geometry, n = (g.index || g.attributes.position).count / 3 * o.count; if (o.count > 2 && n > 1500 && o.count === o.instanceMatrix.count && o.instanceMatrix.usage !== THREE.DynamicDrawUsage && !Array.isArray(m) && m.isMeshStandardMaterial && !m.transparent && (plainPaint(m) || m.userData.own) && !Object.values(g.attributes).some(a => a.isInstancedBufferAttribute) && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) L.push(o); } for (const k of o.children) walk(k); }; walk(G);
       for (const o of L) { const M = Array.from({ length: o.count }, (_, i) => { const m = new THREE.Matrix4(); o.getMatrixAt(i, m); return m; }); if (!o.boundingSphere) o.computeBoundingSphere(); T.push(new Thicket([o], o, M, !(o.layers.mask & 1))); } }
   }
-  glow() { // lamps and candles that were put one by one, and strings of bulbs
+  glow(Z = this.zones) { // lamps and candles that were put one by one, and strings of bulbs
     if (!this.nightMats.length) return; const N = new Map(this.nightMats.map(q => [q.m, q])), M = new THREE.Matrix4(), I = new THREE.Matrix4(), done = this.lamps ||= new WeakSet();
-    for (const id in this.zones) { const G = this.zones[id].group; if (done.has(G)) continue; done.add(G); G.updateMatrixWorld(true);
-      const walk = (o, R) => { if (!o.visible && o !== G) return; if (o === this.boat || o.userData.rig || o.userData.live) R = o; if (o.isMesh) { const q = N.get(o.material); if (q) { M.copy(R.matrixWorld).invert().multiply(o.matrixWorld); if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, I); this.halos.add(R, q.m, q.base, q.min, o.geometry, I.premultiply(M)); } else this.halos.add(R === o ? o.parent : R, q.m, q.base, q.min, o.geometry, R === o ? o.matrix : M); } } for (const k of o.children) walk(k, R); }; walk(G, G); }
+    for (const id in Z) { const G = this.zones[id].group; if (done.has(G)) continue; done.add(G); G.updateMatrixWorld(true);
+      const walk = (o, R) => { if (!o.visible && o !== G) return; if (o === this.boat || o.userData.rig || o.userData.live) R = o; if (o.isMesh && !this.shone?.has(o)) { const q = N.get(o.material); if (q) { M.copy(R.matrixWorld).invert().multiply(o.matrixWorld); if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, I); this.halos.add(R, q.m, q.base, q.min, o.geometry, I.premultiply(M)); } else this.halos.add(R === o ? o.parent : R, q.m, q.base, q.min, o.geometry, R === o ? o.matrix : M); } } for (const k of o.children) walk(k, R); }; walk(G, G); }
   }
   bake() { for (const _ of this.bakeSteps()); }
-  *bakeSteps() { // the same work zone by zone, with a pause after each (days.js)
-    crowds(this); this.glow(); if (this.pend?.length) this.plant(); for (const id in this.zones) { const z = this.zones[id]; if (z.airy) continue; z.airy = true; this.feet.build(z.group, z.floor || 0); shafts(z); } this.feet.L.clear(); this.halos.build(); yield; this.adopt(); yield;
-    for (const id in this.zones) { const z = this.zones[id]; for (const s of z.stamps) s.o.userData.rig = true; for (const k in z.taste || {}) for (const o of z.taste[k].items || []) o.userData.rig = true; for (const q of z.lotus || []) q.o.userData.rig = true; for (const q of z.traffic || []) if (q.o) q.o.userData.rig = true; if (z.boat?.isObject3D) z.boat.userData.rig = true; }
+  *bakeSteps(ids) { // the same work with pauses (days.js); ids: only these places
+    const Z = ids ? Object.fromEntries(ids.map(id => [id, this.zones[id]])) : this.zones; crowds(this, Z); this.glow(Z); yield; if (this.pend?.length) yield* this.plantSteps(); for (const id in Z) { const z = this.zones[id]; if (z.airy) continue; z.airy = true; this.feet.build(z.group, z.floor || 0); shafts(z); } if (!ids) this.feet.L.clear(); this.halos.build(g => this.waits(g)); yield; this.adopt(Z); yield;
+    for (const id in Z) { const z = this.zones[id]; for (const s of z.stamps) s.o.userData.rig = true; for (const k in z.taste || {}) for (const o of z.taste[k].items || []) o.userData.rig = true; for (const q of z.lotus || []) q.o.userData.rig = true; for (const q of z.traffic || []) if (q.o) q.o.userData.rig = true; if (z.boat?.isObject3D) z.boat.userData.rig = true; }
     for (const p of this.people) p.root.userData.live = true; for (const q of this.traffic) q.o.userData.rig = true; for (const o of [this.boat, this.bts, this.train, this.flyer]) if (o) o.userData.rig = true;
-    for (const id in this.zones) { const g = this.zones[id].group; if (!g.userData.baked) { g.userData.baked = true; this.bakeGroup(g); yield; } } this.mir = null;
+    for (const id in Z) { const g = Z[id].group; if (!g.userData.baked) { g.userData.baked = true; let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 2147483647; brush = h; yield* this.bakeGroup(g); yield; } } this.mir = null;
   }
-  bakeGroup(G) {
+  *bakeGroup(G) {
     const cell = G.userData.cell || 48, half = cell > 48 ? .5 : 0; /* large cells sit around the middle of the place, not with their corner on it */ G.updateMatrixWorld(true); const buckets = new Map(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), c = new THREE.Vector3(), O = THREE.Object3D.prototype, nodes = new Map(), W = G.userData.watch = [];
     const sig = g => { let s = g.index ? 'i' : 'n'; for (const k of Object.keys(g.attributes).sort()) { const a = g.attributes[k]; if (a.isInterleavedBufferAttribute) return null; s += k + a.itemSize + a.array.constructor.name[0] + a.array.BYTES_PER_ELEMENT + (a.normalized ? 'n' : ''); } return s; };
     const walk = (o, R) => {
@@ -270,14 +274,14 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
       }
       for (const k of o.children) walk(k, R);
     };
-    walk(G, G);
+    walk(G, G); yield;
     const node = (o, q, mat) => { let n = nodes.get(o); if (!n) { n = { o, recs: [], mat, v: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z] }; nodes.set(o, n); W.push(n); } n.recs.push(q); };
-    for (const list of buckets.values()) {
+    for (const list of buckets.values()) { yield;
       if (list.length < 2 && !(list[0].mt && list[0].o.userData.pour)) continue; /* a poured copy alone in its corner still takes the material of the place */ const R = list[0].R, mt = list[0].mt, painted = !!list[0].o.material.userData.painted, geos = []; inv.copy(R.matrixWorld).invert(); let total = 0;
       if (!mt) for (const q of list) {
         const o = q.o, g = o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal;
         if (painted) { // the painted look is drawn in each object's own space: keep those coordinates beside the merged ones
-          const a = new Float32Array(p.count * 4), b = new Int8Array(p.count * 4); const sd = Math.round(rnd(-1, 1) * 127), e = M.multiplyMatrices(inv, o.matrixWorld).elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]); for (let i = 0; i < p.count; i++) { a[i * 4] = p.getX(i) * sx; a[i * 4 + 1] = p.getY(i) * sy; a[i * 4 + 2] = p.getZ(i) * sz; b[i * 4 + 3] = sd; if (n) { b[i * 4] = Math.round(n.getX(i) * 127); b[i * 4 + 1] = Math.round(n.getY(i) * 127); b[i * 4 + 2] = Math.round(n.getZ(i) * 127); } }
+          const a = new Float32Array(p.count * 4), b = new Int8Array(p.count * 4); const sd = stroke(), e = M.multiplyMatrices(inv, o.matrixWorld).elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]); for (let i = 0; i < p.count; i++) { a[i * 4] = p.getX(i) * sx; a[i * 4 + 1] = p.getY(i) * sy; a[i * 4 + 2] = p.getZ(i) * sz; b[i * 4 + 3] = sd; if (n) { b[i * 4] = Math.round(n.getX(i) * 127); b[i * 4 + 1] = Math.round(n.getY(i) * 127); b[i * 4 + 2] = Math.round(n.getZ(i) * 127); } }
           g.setAttribute('aPp', new THREE.BufferAttribute(a, 4)); g.setAttribute('aPn', new THREE.BufferAttribute(b, 4, true));
         }
         g.applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); g.clearGroups(); q.start = total; q.count = p.count; total += p.count; geos.push(g);
@@ -329,7 +333,7 @@ scatter(n, g, list, small = true, cast = true) { const T = this.turns?.[n]; if (
   // the reflection take turns, each at 30 Hz or better; anything that moves (world.stir = seconds) brings the shadows back to every frame.
   pre() {
     { const u = haloU(); if (u) u.h.value = this.renderer.domElement.height; }
-    this.fresh = true; if (this.pend?.length) this.plant(); aim(this.cam, this.dir); lamps(this);
+    this.fresh = true; if (this.pend?.length && (!this.gate || this.pend.length !== this.pendN)) { this.plant(); this.pendN = this.pend.length; } aim(this.cam, this.dir); lamps(this);
     for (const q of this.parts().mix) q.update(this.lost ||= m => this.unmix(m));
     { const T = this.parts().thick; if (T.length) { for (const G of this.parts().groups) G.updateMatrixWorld(); sunAxes(this.dir); this.thick.update(T, this.cam, this.fp, this.renderer.domElement.height, this.water.visible, this.zone_.rel); } }
     const c = this.cam, sh = this.sun.shadow, n = Math.max(1, Math.min(4, Math.round(.034 / this.fdt))), f = ++this.fn, hot = this.stir > 0 || !this.ticked; this.ticked = false;

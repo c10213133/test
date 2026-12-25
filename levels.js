@@ -58,7 +58,7 @@ import { LEVEL as L5b, TALK as T5b, FOOD as F5b } from './day5b_data.js'; addDay
 import { DAY8, DAY9, TALK6, FOOD6 } from './day6_data.js';
 REG.beach = { json: 'day6.json', needs: ['shore', 'town', 'front3', 'terrace', 'harbour'], size: 892715, build: () => import('./day6.js').then(m => m.buildDay6) }; // days 9 and 10 share models and scenes
 // 1/8 starts with two morning dives, so it also needs the reef builder and the wreck
-addDay('L09', { needs: ['beach', 'morning8', 'ship8'], build: async () => () => { } }, { level: DAY8, talk: TALK6, food: FOOD6 });
+addDay('L09', { needs: ['morning8', 'beach', 'ship8'], build: async () => () => { } }, { level: DAY8, talk: TALK6, food: FOOD6 });
 addDay('L10', { needs: ['beach'], build: async () => () => { } }, { level: DAY9, food: FOOD6 });
 import { DAY10, TALK7, FOOD7 } from './day7_data.js';
 addDay('L11', { json: 'day7.json', needs: ['halls', 'homes', 'shore', 'town', 'plane', 'rooms'], size: 654560, build: () => import('./day7.js').then(m => m.buildDay7) }, { level: DAY10, talk: TALK7, food: FOOD7 });

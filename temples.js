@@ -10,10 +10,10 @@ const PI = Math.PI;
 Object.assign(KINDS, { t_stone: ['stone', { scale: .9 }], t_wall: ['plaster', { scale: .5 }], t_gold: ['metal', { bump: .012 }], t_tile: ['roof', { scale: .8 }], t_brick: ['roof', { scale: 1.15, bump: .02 }], t_flower: ['mosaic', { scale: 1.6 }], t_porc: ['porcelain', { scale: 1.15 }], t_porcL: ['porcelain', { scale: .62 }], t_glaz: ['glazed', { scale: 1 }], t_gilt: ['gilt', { scale: 1.2 }], t_wood: ['wood'], t_cloth: ['cloth', { scale: 1.2 }], t_leaf: ['leaf', { bump: .012 }] });
 // A model of which one side comes back turned or mirrored is stored in parts, name@8 ... name@1 (symmetric() in temple_lib.py): here it becomes whole again.
 const COPIES = { 8: [0, 1, 2, 3].flatMap(k => [[k, 1], [k, -1]]), 6: [0, 1, 3].flatMap(k => [[k, 1], [k, -1]]), 4: [0, 1, 2, 3].map(k => [k, 1]), 3: [0, 1, 3].map(k => [k, 1]), 2: [[0, 1], [0, -1]], 1: [[0, 1]] };
-function whole(root) {
+function* whole(root) {
   const by = new Map(); for (const o of [...root.children]) { const [n, tag] = o.name.split('@'); if (!tag) continue; root.remove(o); if (!by.has(n)) by.set(n, new Map()); o.traverse(k => { if (!k.isMesh) return; const m = by.get(n), L = m.get(k.material) || []; L.push([k.geometry, COPIES[tag]]); m.set(k.material, L); }); }
   for (const [n, mats] of by) { const G = new THREE.Group(); G.name = n; root.add(G);
-    for (const [mat, L] of mats) { let nv = 0, ni = 0; for (const [q, c] of L) { nv += q.attributes.position.count * c.length; ni += q.index.count * c.length; }
+    for (const [mat, L] of mats) { yield; let nv = 0, ni = 0; for (const [q, c] of L) { nv += q.attributes.position.count * c.length; ni += q.index.count * c.length; }
       const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint16Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
       for (const [q, c] of L) { const p = q.attributes.position.array, r = q.attributes.normal.array, ix = q.index.array, k = q.attributes.position.count;
         for (const [turn, m] of c) { const cs = [1, 0, -1, 0][turn], sn = [0, 1, 0, -1][turn]; // a quarter turn about the upright axis
@@ -21,7 +21,7 @@ function whole(root) {
           C.set(q.attributes.color.array, v * 4); for (let j = 0; j < ix.length; j += 3) { I[i++] = v + ix[j]; I[i++] = v + ix[j + (m > 0 ? 1 : 2)]; I[i++] = v + ix[j + (m > 0 ? 2 : 1)]; } v += k; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); G.add(new THREE.Mesh(g, mat)); } }
 }
-export function kitTemples(w, root) { whole(root); // the shared file (temples0) comes first; what it brought is used again, so a place has one set of materials
+export function* kitTemples(w, root) { yield* whole(root); yield; // the shared file (temples0) comes first; what it brought is used again, so a place has one set of materials
   const had = new Map(), fresh = [], seen = new Set(); w.kit.traverse(o => { if (o.isMesh && o.material.name.startsWith('t_')) had.set(o.material.name, o.material); });
   root.traverse(o => { if (!o.isMesh) return; const m = o.material, q = m.name; if (had.has(q)) o.material = had.get(q); else if (!seen.has(m)) { seen.add(m); fresh.push(o); } });
   w.prepKit({ traverse: f => fresh.forEach(f) }, { t_gold: [.12, 0], t_flower: [.10, 0], t_porc: [.10, 0], t_porcL: [.10, 0], t_gilt: [.14, 0], t_wall: [.10, 0], t_glow: [2, .5] });
@@ -34,14 +34,14 @@ export const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? 
 // ---- large single pieces: one mesh with the full model, one with its light version (name + '_far', made by build_temples2.py).
 // Only one of them is drawn, by the distance from the eye to the box around it; the light one throws the shadow of both.
 const box = new THREE.Box3(), eye = new THREE.Vector3();
-function fuse(w, n, top) { // all materials of a model in the one material of the place, so a building is one draw call
-  const by = new Map(), one = new THREE.Matrix4(); w.get(n).traverse(k => { if (!k.isMesh) return; const x = mixOf(top, k.material), m = x ? x[0].material(true, k.material.side) : k.material, L = by.get(m) || []; L.push({ g: k.geometry, m: one, j: 0, vc: true, aI: [x ? x[1] : 0] }); by.set(m, L); }); return [...by].map(([m, L]) => [join(L, { aI: 1 }, true), m]);
+function* fuse(w, n, top) { // all materials of a model in the one material of the place, so a building is one draw call
+  const by = new Map(), one = new THREE.Matrix4(); w.get(n).traverse(k => { if (!k.isMesh) return; const x = mixOf(top, k.material), m = x ? x[0].material(true, k.material.side) : k.material, L = by.get(m) || []; L.push({ g: k.geometry, m: one, j: 0, vc: true, aI: [x ? x[1] : 0] }); by.set(m, L); }); const R = []; for (const [m, L] of by) { yield; R.push([join(L, { aI: 1 }, true), m]); } return R;
 }
 // Triangles in the order of 16 slices round the upright axis, twice in a row, so any run of neighbouring slices is one draw range. A slice is
 // drawn only where its box is in the picture and, for a solid round thing (solid), only on the side that faces the eye.
 const NS = 16, fru = new THREE.Frustum(), mvp = new THREE.Matrix4(), loc = new THREE.Vector3();
-function slices(ge) {
-  const p = ge.attributes.position, ix = ge.index, S = Array.from({ length: NS }, () => []), B = S.map(() => [0, 1, 2].map(() => new THREE.Box3())), v = new THREE.Vector3(), c = ge.boundingBox.getCenter(new THREE.Vector3()); for (let i = 0; i < ix.count; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += p.getX(ix.getX(i + k)); y += p.getY(ix.getX(i + k)); z += p.getZ(ix.getX(i + k)); } const f = y < 13 ? 0 : y < 36 ? 1 : 2; /* foot, middle, top */ const k = Math.floor((Math.atan2(x / 3 - c.x, z / 3 - c.z) / (2 * PI) + 1) * NS) % NS; S[k].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); for (let j = 0; j < 3; j++) B[k][f].expandByPoint(v.fromBufferAttribute(p, ix.getX(i + j))); }
+function* slices(ge) {
+  const p = ge.attributes.position, ix = ge.index, S = Array.from({ length: NS }, () => []), B = S.map(() => [0, 1, 2].map(() => new THREE.Box3())), v = new THREE.Vector3(), c = ge.boundingBox.getCenter(new THREE.Vector3()); for (let i = 0; i < ix.count; i += 3) { if (i % 24000 === 23997) yield; let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += p.getX(ix.getX(i + k)); y += p.getY(ix.getX(i + k)); z += p.getZ(ix.getX(i + k)); } const f = y < 13 ? 0 : y < 36 ? 1 : 2; /* foot, middle, top */ const k = Math.floor((Math.atan2(x / 3 - c.x, z / 3 - c.z) / (2 * PI) + 1) * NS) % NS; S[k].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); for (let j = 0; j < 3; j++) B[k][f].expandByPoint(v.fromBufferAttribute(p, ix.getX(i + j))); }
   const at = [0], A = new ix.array.constructor(ix.count * 2); for (let k = 0; k < NS * 2; k++) { A.set(S[k % NS], at[k]); at.push(at[k] + S[k % NS].length); } ge.setIndex(new THREE.BufferAttribute(A, 1)); return { at, B, c };
 }
 function slice(ge, q, m, cam, solid) {
@@ -49,9 +49,10 @@ function slice(ge, q, m, cam, solid) {
   let best = 0, end = 0, run = 0, any = false; for (let k = 0; k < NS * 2; k++) if (!on(k % NS)) { if (++run > best && run <= NS) { best = run; end = k; } } else { run = 0; any = true; } // the longest gap is left out
   if (!any) return ge.setDrawRange(0, 0); const f = (end + 1) % NS, n = NS - best; ge.setDrawRange(q.at[f], q.at[f + n] - q.at[f]);
 }
-export function hero(w, n, g, x, y, z, r = 0, s = 1, near = 12, cast = true, solid = false) {
+export function hero(...a) { const it = heroSteps(...a); for (;;) { const q = it.next(); if (q.done) return q.value; } }
+export function* heroSteps(w, n, g, x, y, z, r = 0, s = 1, near = 12, cast = true, solid = false) {
   let top = g; while (top.parent && top.parent !== w.scene) top = top.parent; const M = [];
-  for (const [q, far] of [[n, 0], [n + '_far', 1]]) for (const [ge, mat] of fuse(w, q, top)) { const m = new THREE.Mesh(ge, mat); m.name = q; m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.receiveShadow = true; m.castShadow = !!far && cast; m.userData.live = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); const all = ge.index.count, sl = all > 9000 ? slices(ge) : null;
+  for (const [q, far] of [[n, 0], [n + '_far', 1]]) for (const [ge, mat] of yield* fuse(w, q, top)) { yield; const m = new THREE.Mesh(ge, mat); m.name = q; m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.receiveShadow = true; m.castShadow = !!far && cast; m.userData.live = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); const all = ge.index.count, sl = all > 9000 ? yield* slices(ge) : null; yield;
     m.onBeforeRender = (_, __, cam) => { box.copy(ge.boundingBox).applyMatrix4(m.matrixWorld); let d = box.distanceToPoint(eye.setFromMatrixPosition(cam.matrixWorld)); if (solid && d < near) { const e = cam.matrixWorld.elements, c = m.matrixWorld.elements, u = c[12] - e[12], v = c[14] - e[14]; if (-(e[8] * u + e[10] * v) < -.3 * Math.hypot(u, v)) d = near; } /* it stands behind the lens */ if (d < near === !!far) ge.setDrawRange(0, 0); else if (sl) slice(ge, sl, m, cam, solid); else ge.setDrawRange(0, all); }; if (far && cast && LITE && all > 9000) { m.castShadow = false; const o = new THREE.Mesh(thin(ge, ge.boundingSphere.radius / 13), mat); o.position.copy(m.position); o.rotation.y = r; o.scale.setScalar(s); o.castShadow = true; o.layers.set(1); o.userData.live = true; o.name = q; o.onBeforeRender = () => o.geometry.setDrawRange(0, 0); o.onBeforeShadow = () => o.geometry.setDrawRange(0, Infinity); g.add(o); } /* on a phone the outline is enough for the shadow */ else if (far) { m.onBeforeShadow = () => ge.setDrawRange(0, all); } g.add(m); M.push(m); }
   return M;
 }
@@ -67,8 +68,8 @@ export function smoke(g, at, { n = 9, h = 1.5, size = 26, a = .16 } = {}) {
   const o = new THREE.Points(geo, m); geo.computeBoundingSphere(); geo.boundingSphere.radius += h; o.onBeforeRender = () => { u.t.value = performance.now() / 1000; }; o.userData.live = true; g.add(o); return o;
 }
 // ---- Grand Palace: buildings, second row behind the gallery, things of every day ----
-export function palace(w, g, z) {
-  hero(w, 'gchedi', g, -23, 0, -14, 0, 1); for (const k of [0, 1]) { const l = []; for (let a = 0; a < 4; a++) for (let j = 0; j < 5; j++) if ((a + j) % 2 === k) { const q = (j - 2) * 2.45, r = a * PI / 2; l.push([-23 + Math.sin(r) * 6.92 + Math.cos(r) * q, 2.24, -14 + Math.cos(r) * 6.92 - Math.sin(r) * q, r, .66]); } sow(w, k ? 'ar_yakR' : 'ar_yakG', g, l, false); }  hero(w, 'mondop2', g, -1, 0, -20, 0, .95);  hero(w, 'ubosot2', g, 24, 0, -6, 0, .92);  hero(w, 'sala2', g, -31, 0, 12, PI / 2, 1);  hero(w, 'giantG', g, -5.6, 0, 11, 0, 1, 15); hero(w, 'giantW', g, 5.6, 0, 11, 0, 1, 15);
+export function* palace(w, g, z) {
+  yield* heroSteps(w, 'gchedi', g, -23, 0, -14, 0, 1); for (const k of [0, 1]) { const l = []; for (let a = 0; a < 4; a++) for (let j = 0; j < 5; j++) if ((a + j) % 2 === k) { const q = (j - 2) * 2.45, r = a * PI / 2; l.push([-23 + Math.sin(r) * 6.92 + Math.cos(r) * q, 2.24, -14 + Math.cos(r) * 6.92 - Math.sin(r) * q, r, .66]); } sow(w, k ? 'ar_yakR' : 'ar_yakG', g, l, false); }  yield* heroSteps(w, 'mondop2', g, -1, 0, -20, 0, .95);  yield* heroSteps(w, 'ubosot2', g, 24, 0, -6, 0, .92);  yield* heroSteps(w, 'sala2', g, -31, 0, 12, PI / 2, 1);  yield* heroSteps(w, 'giantG', g, -5.6, 0, 11, 0, 1, 15); yield* heroSteps(w, 'giantW', g, 5.6, 0, 11, 0, 1, 15);
   const N = [], S = [], W_ = [], E = []; for (let i = 0; i < 7; i++) { const q = -36 + i * 12; N.push([q, 0, -36, 0, 1]); if (Math.abs(q) > 6) S.push([q, 0, 32, PI, 1]); } for (let i = 0; i < 6; i++) { const q = -30 + i * 12; W_.push([-42, 0, q, PI / 2, 1]); E.push([42, 0, q, -PI / 2, 1]); }
   sow(w, 'cloister2', g, [...N, ...S, ...W_, ...E], false);
   sow(w, 'medallion', g, [[0, 0, 19.2], [0, 0, 2.6], [-11.6, 0, 6, 0, .9]]); { const P = [[-18.6, 0, 5.4, 0, 1.1], [11.6, 0, 11.4, 2, 1.1], [-12.6, 0, 26.4, 4, 1.2], [34.6, 0, 24.6, 1, 1.1]]; sow(w, 'plumeria', g, P); solid(w, z, P, .8, .8); }
@@ -87,8 +88,8 @@ export function palace(w, g, z) {
 const HALF = PI / 2, solid = (w, z, l, a, c, t = 9) => l.forEach(q => { const r = Math.abs(Math.sin(q[3] || 0)) > .7; w.col(z, q[0], q[2], r ? c : a, r ? a : c, (q[1] || 0) + t); });
 const trees = (w, g, l) => { if (w.kit.getObjectByName('raintree')) { w.scatter('raintree', g, l.filter((_, i) => i % 5 !== 2).map(a => [a[0], a[1], a[2], a[3], a[4] * .92]), { one: 1, big: 1 }, false); w.scatter('palm', g, l.filter((_, i) => i % 5 === 2).map(a => [a[0], a[1], a[2], a[3], a[4] * 1.1]), { one: 1, big: 1 }, false); return; } for (let k = 0; k < 3; k++) sow(w, 'bgtree' + k, g, l.filter((_, i) => i % 3 === k), false); };
 // ---- Wat Pho ----
-export function watpho(w, g, z) {
-  hero(w, 'reclining2', g, -1, 0, -1.4, 0, 1, 99); w.col(z, 1, -1.6, 48.8, 7.6);
+export function* watpho(w, g, z) {
+  yield* heroSteps(w, 'reclining2', g, -1, 0, -1.4, 0, 1, 99); w.col(z, 1, -1.6, 48.8, 7.6);
   const cl = [-27, -13.5, 0, 13.5, 27].map(x => [x, 0, 5.4]); sow(w, 'wp_column', g, cl, false); solid(w, z, cl, 1.84, 1.84);
   const M = []; for (let i = 0; i < 6; i++) { M.push([-30 + i * 12, 0, -11.95, 0, 1], [-30 + i * 12, 0, 12.97, PI, 1]); } sow(w, 'wp_mural', g, M, false); sow(w, 'wp_mural', g, [[-33.7, 0, 6.6, HALF], [-33.7, 0, -5.4, HALF], [33.7, 0, -5.4, -HALF]], false); sow(w, 'wp_ceiling', g, [-30, -18, -6, 6, 18, 30].map(x => [x, 17.72, .5]), false);
   const O = [[-20.2, 0, 3.4], [-6.8, 0, 3.4], [6.8, 0, 3.4], [20.2, 0, 3.4]]; sow(w, 'offer', g, O); solid(w, z, O, 1.9, 1, .8); { const T = [[-32.6, 0, -4.6, 3], [32.6, 0, 11.7, 2], [32.4, 0, -4.4, 5], [-13.5, 0, 12.1, 4], [13.5, 0, 12.1, .5]]; w.scatter('topiary', g, T); solid(w, z, T, 1.1, 1.1, 2.2); } const I = [[-31.6, 0, 1.2], [28.6, 0, 2.6]]; sow(w, 'incense', g, I); solid(w, z, I, 1.4, 1.4, 1.3); smoke(g, [...O.map(a => [a[0], 1.2, a[2]]), ...I.map(a => [a[0], 1.4, a[2]])]);
@@ -97,11 +98,11 @@ export function watpho(w, g, z) {
 }
 // ---- Wat Arun: gate of two giants, a garden walk, a terrace one can climb and walk round, the great tower ----
 export const TOWER = -79.5, TERR = 1.2; // middle of the tower, height of its terrace
-export function arun(w, g, z) {
+export function* arun(w, g, z) {
   const Z = TOWER, Y = TERR, F = Z + 30; // F: front edge of the terrace
-  hero(w, 'ar_main', g, 0, 0, Z, 0, 1, 13, false, true);
+  yield* heroSteps(w, 'ar_main', g, 0, 0, Z, 0, 1, 13, false, true);
   for (const n in CARVED) sow(w, n, g, CARVED[n].map(([x, y, q, r, s]) => [x, y, Z + q, r, s]));
-  for (const [a, b] of [[-24, 24], [24, 24]]) hero(w, 'ar_corner', g, a, Y, Z + b, 0, 1, 4.5, true, true); sow(w, 'ar_corner_far', g, [[-24, Y, Z - 24], [24, Y, Z - 24]], false); for (const s of [-1, 1]) hero(w, 'ar_mondop', g, s * 25.2, Y, Z, -s * HALF, 1, 5);
+  for (const [a, b] of [[-24, 24], [24, 24]]) yield* heroSteps(w, 'ar_corner', g, a, Y, Z + b, 0, 1, 4.5, true, true); sow(w, 'ar_corner_far', g, [[-24, Y, Z - 24], [24, Y, Z - 24]], false); for (const s of [-1, 1]) yield* heroSteps(w, 'ar_mondop', g, s * 25.2, Y, Z, -s * HALF, 1, 5);
   // the terrace: carved wall, floor, white railing, broad low steps
   const stone = w.std({ color: '#d9ccb2', roughness: .7 }), W = [], R = [], side = Array.from({ length: 9 }, (_, i) => 5 + i * 3);
   for (const s of [-1, 1]) for (const q of side) { W.push([s * q, 0, F, 0]); R.push([s * q, Y, F - .3, s > 0 ? 0 : PI]); } for (const s of [-1, 1]) for (let i = 0; i < 9; i++) R.push([s * 30.1, Y, F - 1.9 - i * 3, HALF]); sow(w, 'ar_wall', g, W); sow(w, 'ar_rail', g, R);
@@ -115,7 +116,7 @@ export function arun(w, g, z) {
   const BL = [[-8.4, Y, F - 1.6], [8.4, Y, F - 1.6]]; sow(w, 'ar_bell', g, BL); solid(w, z, BL, 2.2, .8, 9);
   const O = [[-6.6, Y, Z + 19.2], [6.6, Y, Z + 19.2], [-24, 0, .2], [24, 0, .2]]; sow(w, 'offer', g, O); solid(w, z, O, 1.9, 1, .8); const I = [[0, Y, F - 8], [-20.6, 0, .4], [20.6, 0, .4]]; sow(w, 'incense', g, I); solid(w, z, I, 1.4, 1.4, 1.3); smoke(g, [...I.map(a => [a[0], a[1] + 1.4, a[2]]), ...O.map(a => [a[0], a[1] + 1.2, a[2]])]);
   // the garden walk
-  for (const q of [-24, 24]) hero(w, 'sala2', g, q, 0, 8, 0, 1); hero(w, 'giantG', g, 7, 0, -3.4, 0, .95); hero(w, 'giantW', g, -7, 0, -3.4, 0, .95);
+  for (const q of [-24, 24]) yield* heroSteps(w, 'sala2', g, q, 0, 8, 0, 1); yield* heroSteps(w, 'giantG', g, 7, 0, -3.4, 0, .95); yield* heroSteps(w, 'giantW', g, -7, 0, -3.4, 0, .95);
   { const way = { color: '#cdb891', roughness: .5 }, kerb = w.std({ color: '#8a4436', roughness: .7 }); w.floor(g, 0, -14.3, 7, 64.6, w.texs.pave, 2.6, .012, way); for (const q of [-1, 1]) w.box(g, q * 3.6, .03, -14.3, .2, .06, 64.6, kerb, false); }
   const B = []; for (let i = 0; i < 10; i++) for (const s of [-1, 1]) B.push([s * 13, 0, -8 - i * 4, HALF, 1]); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) B.push([s * (15 + i * 4), 0, -6.4, 0, 1]); sow(w, 'balus', g, B);
   sow(w, 'plumeria', g, [[-9.6, 0, -13, 0, 1.15], [9.6, 0, -15, 2, 1.2], [-9.8, 0, -29, 4, 1.25], [9.6, 0, -31, 1, 1.1], [-17, 0, -20, 3, 1.3], [17.4, 0, -22, 5, 1.3], [-33.6, 0, 16.6, 1, 1.2], [33.8, 0, 13, 3, 1.25]]); solid(w, z, [[-9.6, 0, -13], [9.6, 0, -15], [-9.8, 0, -29], [9.6, 0, -31], [-33.6, 0, 16.6], [33.8, 0, 13]], .8, .8);

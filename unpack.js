@@ -165,8 +165,7 @@ export const slowly = () => { code = false; }; // for tests: without WebAssembly
 function engine(j, most, all, most3, people) { // the file's numbers are put into its memory and it is ready to give one surface after the other
   if (!machine()) return null; try { const x = new WebAssembly.Instance(code, {}).exports, n = j.data.length, at = x.space(n); if (!at) return null; const into = new Uint8Array(x.memory.buffer, at, n), done = new TextEncoder().encodeInto(j.data, into); return done.written === n && x.start(n, most, all, most3, people) ? x : null; } catch { return null; }
 }
-// a colour painted lighter than white (672 corners of the dive ship's door, rdoor) has always come out black; it stays so until somebody decides otherwise: 65535 instead of 0 makes it white
-const steps = (vals, log) => Uint16Array.from(vals, log ? v => v > 4095 ? 0 : 65535 * 2 ** (-(4095 - v) / log) : v => Math.round(v * 65535 / 4095));
+const steps = (vals, log) => Uint16Array.from(vals, log ? v => Math.min(65535, 65535 * 2 ** (-(4095 - v) / log)) : v => Math.round(v * 65535 / 4095));
 
 // ---- the file as the game wants it ----
 const bytes = t => { const L = new Uint8Array(128), n = t.length - (t.endsWith('==') ? 2 : t.endsWith('=') ? 1 : 0), u = new Uint8Array(n * 3 >> 2); 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split('').forEach((c, i) => { L[c.charCodeAt(0)] = i; }); for (let i = 0, o = 0; i < n; i += 4) { const v = L[t.charCodeAt(i)] << 18 | L[t.charCodeAt(i + 1)] << 12 | (i + 2 < n ? L[t.charCodeAt(i + 2)] << 6 : 0) | (i + 3 < n ? L[t.charCodeAt(i + 3)] : 0); u[o++] = v >> 16; u[o++] = v >> 8; u[o++] = v; } return u; };
@@ -197,6 +196,7 @@ export function* folk(j) {
     parts.push({ n, ni, P, N, C, B, U, i }); yield; }
   delete j.slim; return { ...j, parts };
 }
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = ({ data: { id, text } }) => { const t0 = performance.now(); // the worker's side of models.js
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = async ({ data: { id, text, ask } }) => { const t0 = performance.now(); // the worker's side of models.js
+  if (ask) { try { const out = (await import(ask.file))[ask.fn](...ask.args); self.postMessage({ id, out, ms: performance.now() - t0 }, [out.buffer]); } catch (e) { self.postMessage({ id, err: String(e) }); } return; }
   try { const j = JSON.parse(text), g = j.pieces ? folk(j) : models(j); let r; do r = g.next(); while (!r.done); const own = []; for (const p of r.value.parts) for (const k in p) if (p[k]?.buffer) own.push(p[k].buffer); self.postMessage({ id, out: r.value, ms: performance.now() - t0 }, own); } catch (e) { self.postMessage({ id, err: String(e) }); }
 };
