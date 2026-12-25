@@ -171,7 +171,7 @@ export function* buildDay5(w, extra) {
   const at = z => { const g = new THREE.Group(); g.position.z = z; g.visible = false; w.scene.add(g); return g; }, std = o => w.std(o);
   w.seaU = seaU; w.sparks = new Fireworks(w.scene); w.sparks.u.px.value = .055;
   // Big Bear: navy fins. Middle Bear: white fins with a pink heel.
-  const finLook = (f, who) => f.traverse(o => { if (!o.isMesh) return; const heel = o.material.name === 'finheel'; if (!heel && o.material.name !== 'finmat') return; if (who === 'A') { o.material = std({ color: heel ? '#16274a' : '#1d3566', roughness: .45 }); return; } if (heel) { o.material = std({ color: '#d9739a', roughness: .45 }); return; }
+  const finLook = (f, who) => f.traverse(o => { if (!o.isMesh) return; const heel = o.material.name === 'finheel'; o.userData.heel = heel; if (!heel && o.material.name !== 'finmat') return; if (who === 'A') { o.material = std({ color: heel ? '#16274a' : '#1d3566', roughness: .45 }); return; } if (heel) { o.material = std({ color: '#d9739a', roughness: .45 }); return; }
     const g = o.geometry = Object.assign(o.geometry.clone(), { userData: {} }), p = g.attributes.position, c = new Float32Array(p.count * 3), pink = C('#d9739a'), white = C('#f7f5f1'); for (let i = 0; i < p.count; i++) { const q = p.getY(i) > -.235 ? pink : white; c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.material = std({ vertexColors: true, roughness: .45 }); });
   yield;
   // ---- liveaboard dive deck ----

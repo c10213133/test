@@ -64,10 +64,10 @@ export const SHOTS = {
 
 // Highlights inside a place: the first time the subject of this step is within `near` metres. lens: height of view, push: metres closer.
 export const MOMENTS = {
-  '1231photoArun': { near: 330, front: -2, t: 3.4, lens: 14, tall: 21, turn: 1, rise: [-18, 10], push: 7 }, // Wat Arun in its floodlight, from the water up to the crown
-  '0101sunset': { near: 400, t: 3.4, lens: 13, tall: 19, turn: 1, rise: [-24, 14] }, // the great prang against the evening, from its foot up to the crown
-  '0102giraffe': { near: 36, t: 2, lens: 34, push: 1.5 },
-  '0105whale': { near: 25, t: 2.6, lens: 46, push: 1, turn: 1 },
+  'L01photoArun': { near: 330, front: -2, t: 3.4, lens: 14, tall: 21, turn: 1, rise: [-18, 10], push: 7 }, // Wat Arun in its floodlight, from the water up to the crown
+  'L02sunset': { near: 400, t: 3.4, lens: 13, tall: 19, turn: 1, rise: [-24, 14] }, // the great prang against the evening, from its foot up to the crown
+  'L03giraffe': { near: 36, t: 2, lens: 34, push: 1.5 },
+  'L06whale': { near: 25, t: 2.6, lens: 46, push: 1, turn: 1 },
 };
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = k => k * k * (3 - 2 * k), $ = i => document.getElementById(i);
 // slow in, steady, slow out: the speed rises along a cosine for the first part and falls the same way at the end

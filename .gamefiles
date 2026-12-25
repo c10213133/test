@@ -71,8 +71,8 @@ icon.js
 icon.json
 index.html
 joys.js
-joys_31.js
-joys_31.json
+joys_first.js
+joys_first.json
 joys_sea.js
 joys_sea.json
 joys_town.js
@@ -91,6 +91,7 @@ nature.js
 nature2.json
 oldriver.js
 oldriver.json
+outfits.js
 pace.js
 paint.js
 people.js
@@ -125,6 +126,8 @@ temples4.json
 terrace.json
 town2.json
 unpack.js
+wardrobe.js
+wardrobe.json
 wayfind.js
 wild2.json
 world.js

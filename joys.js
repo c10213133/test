@@ -1,14 +1,14 @@
 // Small chance meetings, one or two to a place, each at home exactly there: a cat that comes along for a while, a kingfisher over the
 // canal, a gecko that calls its name. Never a task: nothing asks for it, nothing is lost without it, nothing stands in the way.
-// This file is the stage: it is fetched behind the dark screen, the joys themselves lie in joys_31.js, joys_town.js and joys_sea.js.
+// This file is the stage: it is fetched behind the dark screen, the joys themselves lie in joys_first.js, joys_town.js and joys_sea.js.
 // A joy: { zone: id or [ids], name: the sticker, from: seconds after arrival, life: seconds, need: models, when(): may it begin,
 //   start(e): false when there is no room, tick(e, dt): true when it is over, end(e) }. e.t runs from 0; e.o holds its things.
 // Cost: while no joy is on, nothing is drawn. All things share four materials, made ready with the place.
 import * as THREE from 'three';
 import { fetchModel, openModel } from './models.js';
 const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a = 0, b = 1) => a + Math.random() * (b - a), smooth = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-const SETS = { 1231: [() => import('./joys_31.js'), 'joys_31.json'], '0101': [() => import('./joys_town.js'), 'joys_town.json'], '0104': [() => import('./joys_sea.js'), 'joys_sea.json'] };
-SETS['0102'] = SETS['0103'] = SETS['0101']; for (const k of ['0105', '0108', '0109', '0110']) SETS[k] = SETS['0104'];
+const SETS = { L01: [() => import('./joys_first.js'), 'joys_first.json'], 'L02': [() => import('./joys_town.js'), 'joys_town.json'], 'L05': [() => import('./joys_sea.js'), 'joys_sea.json'] };
+SETS['L03'] = SETS['L04'] = SETS['L02']; for (const k of ['L06', 'L09', 'L10', 'L11']) SETS[k] = SETS['L05'];
 
 export function installJoys({ api, save, store, free, sing }) {
   const world = api.world(), root = new THREE.Group(); root.name = 'joys'; root.userData.live = true; root.visible = false; world.scene.add(root);

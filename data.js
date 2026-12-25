@@ -1,14 +1,14 @@
 // Itinerary: one entry per day, taken from the trip spreadsheet.
 export const DAYS = [
-  { id: '1231', d: 'Day 1', title: "New Year's Eve cruise", place: "Taiwan → Bangkok", open: true, plan: ['06:05 High-speed rail', '10:05 Flight to Bangkok', '17:00 Dinner at SOOKSIAM', '20:45 Countdown cruise and fireworks'] },
-  { id: '0101', d: 'Day 2', open: true, title: "Grand Palace and longtail boat", place: "Bangkok", plan: ['09:00 Grand Palace', '11:00 Wat Pho', '14:30 Longtail boat and Wat Arun', '20:00 Thai massage'] },
-  { id: '0102', d: 'Day 3', title: "Safari and markets", place: "Bangkok", plan: ['08:20 Safari drive', '14:00 Two markets', '16:00 Talat Noi old town', '18:00 Dinner in Chinatown'] },
-  { id: '0103', d: 'Day 4', title: "Floating market and Ayutthaya", place: "Bangkok and Ayutthaya", plan: ['08:45 Floating market by paddle boat', '16:10 Ayutthaya', '19:30 Omakase at the counter', '21:30 Rooftop bar'] },
-  { id: '0104', d: 'Day 5', title: "Fly to Phuket", place: "Bangkok → Phuket", plan: ['09:00 Cafe and a big hug', '10:00 Rooftop pool', '14:30 Flight to Phuket', '20:00 Welcome aboard Raga', '20:30 Dinner on board, and off we sail'] },
-  { id: '0105', d: 'Day 6–8', title: 'Liveaboard diving', place: 'Similan and Surin areas', plan: ['Turtles and angry clownfish', 'A night dive with glowing water', 'Manta rays at Koh Bon', 'Something big at Richelieu Rock'] },
-  { id: '0108', d: 'Day 9', title: "Boonsung Wreck", place: "Andaman Sea → Phuket", plan: ['07:00 Tachai Island', '10:30 Boonsung Wreck', '14:00 Back to the pier', '17:00 Pool bar and sunset'] },
-  { id: '0109', d: 'Day 10', title: "Free day", place: "Phuket", plan: ['08:30 A daybed by the pool', '10:30 Ring Flip', '17:00 Swim-up bar', '20:20 The starry pool'] },
-  { id: '0110', d: 'Day 11', title: "Home", place: "Phuket → Bangkok → Taiwan", plan: ['08:30 Pack the suitcase', '11:50 Flight to Bangkok', '18:35 Flight to Taiwan', '23:40 Home'] },
+  { id: 'L01', d: 'Day 1', title: "New Year's Eve cruise", place: "Taiwan → Bangkok", open: true, plan: ['06:05 High-speed rail', '10:05 Flight to Bangkok', '17:00 Dinner at SOOKSIAM', '20:45 Countdown cruise and fireworks'] },
+  { id: 'L02', d: 'Day 2', open: true, title: "Grand Palace and longtail boat", place: "Bangkok", plan: ['09:00 Grand Palace', '11:00 Wat Pho', '14:30 Longtail boat and Wat Arun', '20:00 Thai massage'] },
+  { id: 'L03', d: 'Day 3', title: "Safari and markets", place: "Bangkok", plan: ['08:20 Safari drive', '14:00 Two markets', '16:00 Talat Noi old town', '18:00 Dinner in Chinatown'] },
+  { id: 'L04', d: 'Day 4', title: "Floating market and Ayutthaya", place: "Bangkok and Ayutthaya", plan: ['08:45 Floating market by paddle boat', '16:10 Ayutthaya', '19:30 Omakase at the counter', '21:30 Rooftop bar'] },
+  { id: 'L05', d: 'Day 5', title: "Fly to Phuket", place: "Bangkok → Phuket", plan: ['09:00 Cafe and a big hug', '10:00 Rooftop pool', '14:30 Flight to Phuket', '20:00 Welcome aboard Raga', '20:30 Dinner on board, and off we sail'] },
+  { id: 'L06', d: 'Day 6–8', title: 'Liveaboard diving', place: 'Similan and Surin areas', plan: ['Turtles and angry clownfish', 'A night dive with glowing water', 'Manta rays at Koh Bon', 'Something big at Richelieu Rock'] },
+  { id: 'L09', d: 'Day 9', title: "Boonsung Wreck", place: "Andaman Sea → Phuket", plan: ['07:00 Tachai Island', '10:30 Boonsung Wreck', '14:00 Back to the pier', '17:00 Pool bar and sunset'] },
+  { id: 'L10', d: 'Day 10', title: "Free day", place: "Phuket", plan: ['08:30 A daybed by the pool', '10:30 Ring Flip', '17:00 Swim-up bar', '20:20 The starry pool'] },
+  { id: 'L11', d: 'Day 11', title: "Home", place: "Phuket → Bangkok → Taiwan", plan: ['08:30 Pack the suitcase', '11:50 Flight to Bangkok', '18:35 Flight to Taiwan', '23:40 Home'] },
 ];
 
 // Level 1 steps. zone: where it happens; at: clock when the zone starts; by: on-time limit (minutes).
@@ -58,12 +58,12 @@ export const FOOD = {
 
 // Levels that can be played. chapters: [first step, name, clock, note] - each one is a place the player can start from.
 export const LEVELS = {
-  1231: {
+  L01: {
     steps: STEPS, stamps: 14, day: 'Day 1', intro: '5:45 AM, high-speed rail platform', end: 'Happy New Year! Level 1 complete', next: 'Next stop, Day 2: the Grand Palace, Wat Pho, a longtail boat and Wat Arun.',
     caps: { lounge: ['Airport in Taiwan', '8:00 AM, the lounge'], hotel: ['Bangkok', '4:00 PM, our hotel'], icon: ['ICONSIAM', 'BTS to Saphan Taksin, then a boat across the river'], pier: ['River City', '7:00 PM, Pier 3'], boat: ['White Orchid 3', '8:45 PM, setting sail'] },
     chapters: [[0, 'High-speed rail', '05:45', 'Tickets and the 06:05 train'], [2, 'Airport lounge', '08:00', 'Cocktail, bubble tea, sushi, gate'], [4, 'Bangkok hotel', '16:00', 'Check in and ride the BTS'], [6, 'ICONSIAM', '17:00', 'Three stalls at SOOKSIAM'], [8, 'River City Pier 3', '19:00', 'Cruise check-in'], [10, 'White Orchid cruise', '20:45', 'Buffet, Wat Arun, Rama VIII Bridge'], [13, 'Midnight fireworks', '23:59', 'Countdown on the river']],
   },
-  '0101': {
+  'L02': {
     stamps: 14, day: 'Day 2', intro: '9:00 AM, the Grand Palace', end: 'Level 2 complete', next: 'Next stop, Day 3: Safari World, Chatuchak and Chinatown.',
     steps: [
       { id: 'dress', zone: 'palace', at: T(9), task: 'Get tickets and cover up', hint: 'The officer lends sarongs', target: 'officer' },

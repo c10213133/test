@@ -24,7 +24,7 @@ export function mark(camera, p, label) { // p: world position (it is changed)
   if (Math.abs(x) > .2 * Math.abs(z) || !back) side = x < 0 ? -1 : 1; // straight behind: stay on the side it was
   const s = back && z > Math.abs(x) * 1.2 ? label + '\nbehind you' : label; if (s !== txt) { txt = s; way.lastChild.textContent = s; half = way.offsetWidth / 2; tall = way.offsetHeight / 2; }
   if (out) X = side < 0 ? 0 : W; const e = out ? side : 0; if (e !== edge) { edge = e; way.className = e ? (e < 0 ? 'edge l' : 'edge') : ''; }
-  X = clamp(X, half + 8, W - half - 8); const port = W < H, flip = $('hud').classList.contains('flipping'); let top = H * (port ? .3 : .36) + tall * .4; if (X - half < card.r + 4) top = Math.max(top, card.b + tall + 6 + (flip && port ? 90 : 0)); if (X + half > W - (port ? 74 : 150)) top = Math.max(top, (port ? 246 : 126) + tall); if (flip && !port) top = Math.max(top, 108 + tall); // clear of the panels
+  X = clamp(X, half + 8, W - half - 8); const port = W < H, flip = $('hud').classList.contains('flipping'); let top = H * (port ? .3 : .36) + tall * .4; if (X - half < card.r + 4) top = Math.max(top, card.b + tall + 6 + (flip && port ? 90 : 0)); if (X + half > W - (port ? 74 : 150)) top = Math.max(top, (port ? 258 : 126) + tall); if (flip && !port) top = Math.max(top, 108 + tall); // clear of the panels
   Y = clamp(Y, top, Math.max(top, !port && H < 460 && X - half < 156 && coarse ? H - 146 - tall : H * .6)); way.style.transform = `translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0) translate(-50%,-50%)`;
 }
 

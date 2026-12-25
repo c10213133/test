@@ -1,4 +1,4 @@
-// Similan island no. 8 (day 0105): the bay with its white beach, the granite rocks, the way up to Sail Rock, and the ride there in the tender.
+// Similan island no. 8 (day L06): the bay with its white beach, the granite rocks, the way up to Sail Rock, and the ride there in the tender.
 // SHORE and PATH are read by build_similan.py too (one line each, plain JSON): the ground a bear walks on is worked out from them here,
 // and the rocks and slopes are sculpted round them there. After a change: python3 build_similan.py && python3 pack.py similan
 import * as THREE from 'three';

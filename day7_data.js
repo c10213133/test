@@ -7,9 +7,9 @@ const S = [
   { id: 'gate10', zone: 'hkt10', task: 'Go through security to Gate 6', hint: 'Walk through the arch. Departs 11:50', target: 'gate10', by: T(11, 30) },
   { id: 'isles', zone: 'cab1', at: T(12, 10), task: 'Photograph the islands', hint: 'Walk to the open window, half way down the cabin', photo: 'isles' },
   { id: 'lunch10', zone: 'bkk10', at: T(14), task: 'Have lunch at the airport', hint: 'Two stalls near the arrivals door', target: 'taste', count: ['n_soup', 'n_mango'] },
-  { id: 'check840', zone: 'bkk10', at: T(15), task: 'Check in for Taiwan', hint: 'At the far end of the hall', target: 'check840', by: T(15, 50) },
+  { id: 'checkHome', zone: 'bkk10', at: T(15), task: 'Check in for Taiwan', hint: 'At the far end of the hall', target: 'checkHome', by: T(15, 50) },
   { id: 'lounge10', zone: 'lounge10', at: T(16), task: 'Try the whole lounge bar', hint: 'Cocktail, bubble tea and sushi', target: 'taste', count: ['cocktail', 'boba', 'sushi'] },
-  { id: 'gate840', zone: 'lounge10', at: T(17, 30), task: 'Go to the gate', hint: 'Departs 18:35', target: 'gate840', by: T(18, 20) },
+  { id: 'gateHome', zone: 'lounge10', at: T(17, 30), task: 'Go to the gate', hint: 'Departs 18:35', target: 'gateHome', by: T(18, 20) },
   { id: 'lights', zone: 'cab2', at: T(18, 40), task: 'Photograph the lights of home', hint: 'Wait by the window. Taiwan is a few hours away', photo: 'lights' },
   { id: 'unpack', zone: 'home10', at: T(23, 40), task: 'Unpack the suitcase', hint: 'It can all go on the shelf', target: 'taste', count: ['u_jar', 'u_log', 'u_hat'] },
   { id: 'wall', zone: 'home10', task: 'Look at the photos', hint: 'The wall has four new frames', target: 'taste', count: ['w_temple', 'w_canal', 'w_reef', 'w_beach'] },
@@ -25,8 +25,8 @@ export const DAY10 = {
 export const TALK7 = {
   check10: ['Check-in agent', ['Good morning! Two bears to Bangkok. The bags go on the belt, please.', 'Security is through the arch, then Gate 6. Boarding closes at 11:30.']],
   gate10: ['Gate agent', ['Right on time. Seats 12 A and B, by the window.', 'Look down after take-off. The bay is full of islands.']],
-  check840: ['Check-in agent', ['Two bears to Taiwan. Your bags will meet you at home.', 'You have time for the lounge. Please be at the gate by 18:20.']],
-  gate840: ['Gate agent', ['The flight home is ready to board.', 'Taiwan is one hour ahead of Bangkok, so remember to change your watch back!']],
+  checkHome: ['Check-in agent', ['Two bears to Taiwan. Your bags will meet you at home.', 'You have time for the lounge. Please be at the gate by 18:20.']],
+  gateHome: ['Gate agent', ['The flight home is ready to board.', 'Taiwan is one hour ahead of Bangkok, so remember to change your watch back!']],
 };
 export const FOOD7 = {
   m_mango: ['mango sticky rice', 'Middle Bear: "Mango for breakfast. The best rule of holidays."'], m_toast: ['toast', 'Big Bear: "Eat up. We have two planes today."'], m_coffee: ['coffee', 'Big Bear: "I will miss this balcony."'],

@@ -8,11 +8,11 @@ import { RIM, AIRDEF, AIR } from './look.js';
 // vertex knows its joint, and the joints' matrices go along as uniforms. Hiding a joint (hat.visible = false) folds its vertices away.
 const JN = 14, JOINT = { head: `uniform mat4 uJ[${JN}];attribute float aJ;`, normal: 'mat4 J_=uJ[int(aJ+.5)];objectNormal=mat3(J_)*objectNormal;', begin: 'transformed=(uJ[int(aJ+.5)]*vec4(transformed,1.)).xyz;' };
 const _inv = new THREE.Matrix4();
-class Joints extends THREE.Object3D { // last child of the root, so everything it reads has been moved already
+export class Joints extends THREE.Object3D { // last child of the root, so everything it reads has been moved already
   constructor(root, list) { super(); this.root = root; this.list = list; this.J = { value: Array.from({ length: JN }, () => new THREE.Matrix4()) }; this.matrixAutoUpdate = false; }
   updateMatrixWorld(force) {
     super.updateMatrixWorld(force); _inv.copy(this.matrixWorld).invert(); const L = this.list, J = this.J.value;
-    for (let i = 0; i < L.length; i++) { let v = true; for (let o = L[i]; o && o !== this.root; o = o.parent) if (!o.visible) { v = false; break; } if (v) J[i].multiplyMatrices(_inv, L[i].matrixWorld); else { J[i].makeScale(0, 0, 0); } }
+    for (let i = 0; i < L.length; i++) { let v = true; for (let o = L[i]; o && o !== this.root; o = o.parent) if (!o.visible || o.off /* something else is worn in its place, see outfits.js */) { v = false; break; } if (v) J[i].multiplyMatrices(_inv, L[i].matrixWorld); else { J[i].makeScale(0, 0, 0); } }
   }
 }
 // a bear close to the lens turns into a fine net that can be seen through (uSee 1: all there). The test is part of the bears' own programs from the start.
@@ -85,7 +85,7 @@ export function furMaterial(density, J, shared, uN, uWet) { // uN: live layer co
 }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k), turn = (o, x, y, z, k) => { const r = o.rotation; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.z += (z - r.z) * k; };
 const JOBTIME = [0, 2.2, 2.6, 2, 2.4, 1.7, 9, 4.6];
-const BKINDS = ['cloth', 'metal', 'plush', 'leather', 'weave', 'stitch', 'stitchring', 'wood', 'stone'];
+export const BKINDS = ['cloth', 'metal', 'plush', 'leather', 'weave', 'stitch', 'stitchring', 'wood', 'stone'];
 
 export class Bear {
   constructor(src, pre, scale, shared, layers) {
@@ -99,7 +99,7 @@ export class Bear {
     for (const o of glass) { const [a, b] = o.material.userData.pair ||= [1, 0].map(side => { const m = o.material.clone(); m.side = side; return m; }), f = new THREE.Mesh(o.geometry, b); o.material = a; f.castShadow = f.receiveShadow = true; f.layers.mask = o.layers.mask; o.add(f); } // back and front of the glass as two meshes: three.js does the same with one, but sets up its program twice in every frame
     this.bag = body.getObjectByName(pre + '_bag'); this.mask = body.getObjectByName(pre + '_mask'); this.strap = body.getObjectByName(pre + '_strap'); this.hat = body.getObjectByName(pre + '_hat'); this.maskUp = this.mask.position.clone(); this.gear({});
     this.maskModel = this.mask.clone(); this.weld(body, shared);
-    this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };
+    for (const e of [this.p.earL, this.p.earR]) e.userData.p0 = e.position.clone(); this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };
     this.pos = this.root.position; this.vel = new THREE.Vector3(); this.yaw = 0; this.ph = 0; this.ground = true; this.idle = 0; this.wave = 0; this.eat = 0; this.land = 0;
     this.five = 0; this.run = 0; this.f0 = 0; this.y0 = 0; this.vy0 = 0; this.l0 = 0; this.air0 = false; this.look = null; this.gaze = { x: 0, y: 0, w: 0 }; this.free = false; this.job = 0; this.jt = this.jw = this.jl = 0; this.wait = 4; this.wet = 0; this.due = false; this.pair = null;
     this.S = new Float32Array([0, 0, 95, 15, 0, 0, 80, 14, 0, 0, 330, 19, 0, 0, 130, 9, 0, 0, 90, 8, 0, 0, 210, 12]); // lean, roll, squash, hat, sway, flap
@@ -118,7 +118,7 @@ export class Bear {
     if (joints.length > JN) console.error('bear: too many joints'); const R = new Joints(this.root, joints), J = R.J, ball = new THREE.Sphere(new THREE.Vector3(0, .8 * this.scale, 0), 2.6 * this.scale); this.joints = R;
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); g.boundingSphere = ball; o.name = name; o.castShadow = o.receiveShadow = true; o.renderOrder = order; o.customDepthMaterial = DM; R.add(o); return o; }, DM = depthMat(J);
     // vertex colours of the model are kept for the coat only; the hard parts have flat colours
-    this.hard = mesh(join(parts, { aK: 4, aM: 2, aE: 3 }), seeThrough(paintMix(new THREE.MeshStandardMaterial({ name: 'bearparts', vertexColors: true }), BKINDS, { ...JOINT, uniforms: { uJ: J }, patches, glow: true }), this.uSee), 'hard', 0); this.hard.castShadow = false;
+    this.hard = mesh(join(parts, { aK: 4, aM: 2, aE: 3 }), seeThrough(paintMix(new THREE.MeshStandardMaterial({ name: 'bearparts', vertexColors: true }), BKINDS, { ...JOINT, uniforms: { uJ: J }, patches, glow: true }), this.uSee), 'hard', 0); this.hard.castShadow = false; this.cloth = U => [seeThrough(paintMix(new THREE.MeshStandardMaterial({ name: 'bearparts', vertexColors: true }), BKINDS, { ...JOINT, uniforms: { uJ: U }, patches, glow: true }), this.uSee), depthMat(U), ball]; /* the same program with other joints: for the things in the wardrobe */
     const cast = parts.filter(q => (q.g.boundingSphere || (q.g.computeBoundingSphere(), q.g.boundingSphere)).radius > .06).map(q => ({ g: thin(q.g, .04), m: q.m, j: q.j, aS: [1] })); // simple stand-ins that only throw the shadow of hat, bag and pack
     const lean = join(parts.map(q => ({ ...q, g: thin(q.g, Math.max(.004, q.g.boundingSphere.radius / 15)) })), { aK: 4, aM: 2, aE: 3 }); lean.boundingSphere = ball; this.hards = [this.hard.geometry, lean]; // the same for a few steps away
     const full = join(fur, { aF: 2 }), few = join(fur.map(q => ({ ...q, g: thin(q.g, q.aF[1] ? .045 : .055) })), { aF: 2 }), shells = g => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = ball; return o; };
@@ -134,14 +134,14 @@ export class Bear {
   gear({ mask = this.pre === 'B' ? 'up' : false, land = true } = {}) {
     const hs = this.pre === 'B' ? 1.2 : 1; this.mask.visible = this.strap.visible = !!mask; this.mask.position.copy(this.maskUp); this.mask.rotation.x = 0;
     if (mask === 'eyes') { this.mask.position.y -= .165 * hs; this.mask.position.z += .150 * hs; this.mask.rotation.x = .72; }
-    for (const o of [this.hat, this.p.backpack, this.bag]) if (o) o.visible = land;
+    this.dry = land; for (const o of [this.hat, this.p.backpack, this.bag]) if (o) o.visible = land;
   }
   lie(on) { this.lying = on; for (const o of [this.p.backpack, this.hat, this.bag]) if (o) o.visible = !on; if (!on) { this.rig.rotation.set(0, 0, 0); this.rig.position.set(0, 0, 0); } }
   setLayers(n) { this.furMax = n; this.furN.value = n; for (const f of this.furs) f.count = n; }
   // Fewer shells when the coat is small on screen: about 1.25 shells for each pixel of fur length, so the gaps stay under a pixel.
   // px: pixels per radian of view (buffer height / 2 / tan(fov / 2)). Steps of two with a dead band, so it does not flicker.
   lod(cam, px) {
-    const d = Math.max(.3, cam.position.distanceTo(this.root.position) - 1.3 * this.scale), want = Math.min(this.furMax, Math.max(6, Math.ceil(this.furLen / d * px * 1.25) + 3)), n = this.furN.value, g = this.geos, c = this.furs[0], ppm = px / d, lim = LITE ? 420 : 150; if (c.geometry === g[0] ? ppm < lim : ppm > lim * 1.2) { const i = c.geometry === g[0] ? 1 : 0; c.geometry = g[i]; this.hard.geometry = this.hards[i]; } // pixels per metre
+    const d = Math.max(.3, cam.position.distanceTo(this.root.position) - 1.3 * this.scale), want = Math.min(this.furMax, Math.max(6, Math.ceil(this.furLen / d * px * 1.25) + 3)), n = this.furN.value, g = this.geos, c = this.furs[0], ppm = px / d, lim = LITE ? 420 : 150; if (c.geometry === g[0] ? ppm < lim : ppm > lim * 1.2) { const i = c.geometry === g[0] ? 1 : 0; c.geometry = g[i]; this.hard.geometry = this.hards[i]; this.worn?.detail(i); } // pixels per metre
     if (want === n || (want < this.furMax && Math.abs(want - n) < 2)) return; this.furN.value = want; for (const f of this.furs) f.count = want;
   }
   // ---- movement with weight. The controls move the bear in the same frame; everything here is only laid over that movement. ----
@@ -182,11 +182,12 @@ export class Bear {
       case 6: { y -= .37 * s * n; lx = mix(lx, -1.46, n); rx = mix(rx, -1.46, n); ly = .24 * n; ax = mix(ax, -.55, n); bx = mix(bx, -.55, n); az = mix(az, .16, n); bz = mix(bz, -.16, n); pitch -= .06 * n; hz += Math.sin(t * .7 + s) * .06 * n; break; } // sit down and wait
       case 7: { bank += Math.sin(u * 1.3) * .07 * n; x += Math.sin(u * 1.3) * .035 * s * n; hz -= Math.sin(u * 1.3) * .05 * n; rx += Math.max(0, Math.sin(u * 13)) * -.22 * n * (u > 1.4 ? 1 : 0); break; } // from one foot to the other, and a tapping toe
     }
+    if (this.wide) { az += this.wide; bz -= this.wide; } if (this.hold && !(k && n > .3)) { bx = this.hold[0] + br * .03 + a * .06 * go; bz = this.hold[1]; by = 0; } // a ring round the hips, something in the paw
     // ---- with the whole body: waving, eating, high five ----
     if (this.wave > 0) { const w = Math.min(1, this.wave * 5), r = Math.sin(t * 10.5); bx = mix(bx, -2.75, w); bz = mix(bz, -.32 + r * .38, w); az = mix(az, .34 - r * .08, w); bank += (.07 + r * .045) * w; hz += (-.10 - r * .05) * w; y += Math.abs(Math.cos(t * 5.25)) * .022 * s * w * (1 - go); sq += r * .010 * w; hx -= .06 * w; }
     if (this.eat > 0) { const r = Math.sin(t * 12); ax = bx = -1.9 + r * .15; ay = -.5; by = .5; az = bz = 0; hx += .15 + r * .06; sq += Math.max(0, r) * .008; }
     if (this.five > 0) { const f = 1 - this.five / 1.1, r = f < .32 ? smooth(f / .32) : 1 - smooth((f - .32) / .68), hit = Math.exp(-Math.abs(f - .34) * 26); if (B) { bx = mix(bx, -2.9, r); bz = mix(bz, .05, r); sq += .05 * r; hx -= .3 * r; } else { bx = mix(bx, -1.25, r); bz = mix(bz, .10, r); pitch += .20 * r; y -= .03 * s * r; hx += .10 * r; } ax = mix(ax, .5, r); bank -= .06 * r; sq -= hit * .03; }
-    if (this.bag?.visible) { az += .40; ax *= .45; } // left arm holds the underarm bag
+    if (this.bag?.visible && !this.bag.off) { az += .40; ax *= .45; } // left arm holds the underarm bag
     // ---- lay it on: legs and arms follow quickly, a wave or a landing never has to wait ----
     turn(P.legL, lx, ly, lz, ease); turn(P.legR, rx, -ly, rz, ease); turn(P.armL, ax, ay, az, ease); turn(P.armR, bx, by, bz, ease); turn(P.head, hx, hy - tw * .8 * go, hz, Math.min(1, dt * 12));
     P.body.rotation.y = tw; P.legL.rotation.y -= tw * .9 * ease; P.legR.rotation.y -= tw * .9 * ease; // the hips stay behind the shoulders
@@ -194,14 +195,14 @@ export class Bear {
     // ---- what hangs on the bear comes along late ----
     const jolt = Math.abs(c) * go, hat = this.spring(12, clamp(-push * .006 - pitch * .10, -.16, .16), h), sway = this.spring(16, clamp(-rate * .05 + a * .05 * go, -.3, .3), h), flap = this.spring(20, clamp(push * .012 + (air ? -vy * .05 : 0) + jolt * .10 * (1 + run), -.5, .5), h);
     if (this.hat) { this.hat.rotation.x = hat; this.hat.rotation.z = sway * .35; } if (P.backpack) { P.backpack.rotation.x = flap * .28; P.backpack.rotation.z = -sway * .5; P.backpack.position.y = this.rest.backpack.y - jolt * .014 * go; } if (this.bag) { this.bag.rotation.x = flap * .8; this.bag.rotation.z = sway * 1.1; }
-    if (this.hat) { const u = this.hat.visible ? 1 : 0; if (this.under !== u) { this.under = u; for (const o of [P.earL, P.earR]) { o.userData.p0 ||= o.position.clone(); o.position.copy(o.userData.p0); o.scale.setScalar(u ? .85 : 1); if (u) { o.position.y -= .12; o.position.x *= 1.05; } } } } // the ears lie flat under the brim
+    { const u = this.hat?.visible && !this.hat.off || this.flat ? 1 : 0; if ((this.under || 0) !== u) { this.under = u; for (const o of [P.earL, P.earR]) { o.position.copy(o.userData.p0); o.scale.setScalar(u ? .85 : 1); if (u) { o.position.y -= .12 * (B ? 1.2 : 1); o.position.x *= 1.05; } } } } // the ears lie flat under the brim
     const te = Math.sin(t * .9 + s * 7) > .96 ? Math.sin(t * 40) * .16 : 0; P.earL.rotation.z = te - flap * .5 + sway * .5; P.earR.rotation.z = -te + flap * .5 + sway * .5; P.earL.rotation.x = P.earR.rotation.x = -flap * .55;
     let d = this.yaw - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * Math.min(1, dt * 11); this.free = false;
   }
   // which small act, and how much of it shows (0..1). A first step ends it at once.
   act(dt, h) {
     if (!this.free || this.pair || this.idle < .05) { this.jw *= Math.exp(-dt * 20); if (this.jw < .02) { this.jw = 0; this.job = 0; } this.wait = this.due ? .6 : 5 + Math.random() * 4; return this.jw; }
-    if (!this.job) { this.wait -= dt; if (this.wait < 0) { const r = Math.random(); this.jt = 0; this.job = this.due ? 5 : this.idle > 13 ? 6 : r < .2 ? 1 : r < .4 ? 2 : r < .6 && this.hat?.visible ? 3 : r < .75 ? 4 : 7; this.due = false; this.jl = JOBTIME[this.job]; } return 0; }
+    if (!this.job) { this.wait -= dt; if (this.wait < 0) { const r = Math.random(); this.jt = 0; this.job = this.due ? 5 : this.idle > 13 ? 6 : r < .2 ? 1 : r < .4 ? 2 : r < .6 && this.hat?.visible && !this.hat.off ? 3 : r < .75 ? 4 : 7; this.due = false; this.jl = JOBTIME[this.job]; } return 0; }
     this.jt += dt; const on = this.jt < this.jl ? 1 : 0; this.jw += (on - this.jw) * Math.min(1, dt * (on ? 7 : 6)); if (!on && this.jw < .02) { this.jw = 0; this.job = 0; this.wait = 2 + Math.random() * 5; } return this.jw;
   }
 }

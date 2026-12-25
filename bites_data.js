@@ -3,30 +3,30 @@
 const P = (t, col, x = {}) => ({ g: 'pour', t, col, ...x });
 // Fifteen games and one long meal, and every one of them turns up exactly once on the whole trip.
 export const BITES = {
-  1231: {
+  L01: {
     sushi: { g: 'belt', t: 'Sushi goes round', set: ['nigiri', 'maki', 'prawn', 'tamago', 'bun', 'salad'] },
     moo: { g: 'grill', t: 'Grill the pork skewers', item: 'meat' },
     coco: { g: 'stack', t: 'Stack the coconut ice cream', item: 'scoop', base: 'cone', cols: ['#fff6e6', '#a9d18a', '#fff6e6', '#f7b6c0', '#fff6e6'] },
   },
-  '0101': {
+  'L02': {
     padthai: { g: 'wok', t: 'Toss the pad thai', item: 'noodle', cols: ['#e8a24a', '#dd8a35', '#f0b964', '#f0875c', '#6ea03c', '#f6e2a0'] },
     tomyum: { g: 'catch', t: 'Fill the tom yum bowl', broth: '#d9561f' },
   },
-  '0102': {
+  'L03': {
     d3durian: { g: 'halve', t: 'Open the durians', item: 'durian' },
     d3roll: { g: 'tug', t: 'One noodle, two bears' },
   },
-  '0103': {
+  'L04': {
     b_rice: { g: 'order', t: 'Middle Bear orders breakfast', set: ['egg', 'papaya', 'croissant', 'soup'] },
     d_red: P('Pour the strawberry mint fizz', ['#b3182e', '#ff7a80'], { top: 'berry', fizz: true }),
     h_omakase: { g: 'omakase', t: 'Omakase', file: 'hotaru.json', mod: () => import('./hotaru_meal.js'), place: 'hotaru3' }, // played at the real counter, see hotaru_meal.js
   },
-  '0104': {
+  'L05': {
     c_latte: { g: 'latte', t: 'Pour a heart' },
     p_prawns: { g: 'domes', t: 'Where are the prawns?', item: 'prawn' },
   },
-  '0108': { l_plate: { g: 'plates', t: 'Two plates, please', file: 'buffet.json', has: 'bp_rice' }, p_satay: { g: 'shoo', t: 'Guard the satay' } },
-  '0109': { q_sunset: { g: 'shake', t: 'Shake the sunset cooler', col: ['#ff7a3c', '#ffb13c'] } },
+  'L09': { l_plate: { g: 'plates', t: 'Two plates, please', file: 'buffet.json', has: 'bp_rice' }, p_satay: { g: 'shoo', t: 'Guard the satay' } },
+  'L10': { q_sunset: { g: 'shake', t: 'Shake the sunset cooler', col: ['#ff7a3c', '#ffb13c'] } },
 };
 // What the bears say when it is over: one star, two stars, three stars.
 export const LINES = {

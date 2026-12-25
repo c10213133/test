@@ -3,8 +3,8 @@ import { paint } from './paint.js';
 import { Block, tiles } from './streets.js';
 import { rnd } from './world.js';
 import { poolFloor, leafy } from './pools.js';
-// Rooms of the trip, each with a floor and a character of its own: hotel breakfast (0103), the cafe with the teal sofa and the roof pool (0104),
-// the hotel room on the last morning and home (0110). Models: build_pools.py rooms -> rooms.json ("ro_").
+// Rooms of the trip, each with a floor and a character of its own: hotel breakfast (L04), the cafe with the teal sofa and the roof pool (L05),
+// the hotel room on the last morning and home (L11). Models: build_pools.py rooms -> rooms.json ("ro_").
 const PI = Math.PI, sides = [1, -1], H = PI / 2;
 const some = (w, g, n, L, cast = false) => w.scatter(n, g, L.map(([x, z, r = 0, s = 1, y = 0]) => [x, y, z, r, s]), true, cast), flat = (w, c, kind = 'plaster', o = {}) => paint(w.std({ color: c, roughness: .85 }), kind, { scale: .7, ...o });
 const box = (w, z, L) => L.forEach(a => w.col(z, ...a));
