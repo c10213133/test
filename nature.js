@@ -39,15 +39,17 @@ export function floraMat() {
 const COAT = {
   gir: `{vec3 g=vPp*vec3(3.1,2.7,2.7);g+=.35*vec3(pn(g*1.3),pn(g*1.3+4.),pn(g*1.3+9.));vec3 b=floor(g);float d1=9.,d2=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 c=b+vec3(x,y,z);vec3 o=c+vec3(p3(c),p3(c+7.1),p3(c+3.7));float d=distance(g,o);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
     float k=smoothstep(.07,.15,d2-d1)*smoothstep(.75,1.25,vPp.y)*(1.-smoothstep(2.1,2.25,vPp.z))*step(.9,vColor.a);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.58,.27,.11),k*.92);}`,
+  tig: `{float w1=pn(vPp*vec3(3.,4.,3.))*1.1,x=abs(vPp.x),a=vPp.z*(4.6)+w1+(vPp.y-.6)*.9*sign(vPp.z+.1),s=sin(a*6.283),br=pn(vPp*vec3(9.,5.,9.)),wt=.52+.30*smoothstep(.1,.0,x)-.55*smoothstep(.45,.15,vPp.y)*0.;float w=max(fwidth(a)*6.283,.10);
+    float k=smoothstep(wt-w,wt+w,s+.35*(br-.5))*step(.9,vColor.a)*smoothstep(.72,.55,min(vColor.b*1.25,1.));float hd=smoothstep(.86,1.0,vPp.z)*smoothstep(.8,.95,vPp.y);k*=1.-hd*.75;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.012,.010),k*.95);}`,
   zeb: `{float n=pn(vPp*3.)*.16,leg=1.-smoothstep(.62,.86,vPp.y),nk=smoothstep(.45,.75,vPp.z);float a=mix(vPp.z*5.4+abs(vPp.y-1.05)*1.5*sign(-vPp.z-.15)*step(vPp.z,-.1),(vPp.y*.75-vPp.z*.75)*7.,nk);a=mix(a,vPp.y*8.5,leg);float s=sin((a+n)*6.283);float w=max(fwidth(a)*6.283,.12);
     float k=smoothstep(-w,w,s-.05)*step(.9,vColor.a)*(1.-smoothstep(1.16,1.24,vPp.z));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.09,.09),k*.94);}`,
 };
 // hip height, stride; neck: start [y, z], direction [y, z], length over which it bends; down: how far it bends to graze; turn: how far it looks to the side; tail: height of its root
 const KIND = {
   giraffe: { hip: 2.1, stride: .55, neck: [2.75, .6], dir: [.84, .54], len: 1.5, down: .72, turn: .30, tail: 2.6 }, zebra: { hip: .85, stride: .26, neck: [1.12, .40], dir: [.72, .69], len: .42, down: 1.55, turn: .45, tail: 1.2 },
-  rhino: { hip: .85, stride: .22, neck: [1.24, .80], dir: [-.1, 1], len: .5, down: .34, turn: .24, tail: 1.4 }, elephant: { hip: 1.2, stride: .3, neck: [1.9, .85], dir: [.1, 1], len: .7, down: .16, turn: .22, tail: 1.9, trunk: 1 },
+  tiger: { hip: .66, stride: .20, neck: [.95, .55], dir: [.45, .9], len: .4, down: .30, turn: .42, tail: .72 }, rhino: { hip: .85, stride: .22, neck: [1.24, .80], dir: [-.1, 1], len: .5, down: .34, turn: .24, tail: 1.4 }, elephant: { hip: 1.2, stride: .3, neck: [1.9, .85], dir: [.1, 1], len: .7, down: .16, turn: .22, tail: 1.9, trunk: 1 },
   deer: { hip: .72, stride: .2, neck: [.86, .28], dir: [.86, .5], len: .3, down: 1.75, turn: .7, tail: .92 }, lion: { rest: 1, neck: [.70, .45], dir: [.8, .6], len: .3, down: .08, turn: .5, tail: .4 }, small: { rest: 1, neck: [.28, .04], dir: [1, .2], len: .16, down: .05, turn: .5, tail: .1 }, dog: { hip: .4, stride: .1, neck: [.44, .16], dir: [.8, .6], len: .16, down: .12, turn: .6, tail: .48, wag: 1 }, stork: { rest: 1, neck: [.9, .12], dir: [.9, .4], len: .3, down: .9, turn: .5, tail: 0 } };
-KIND.stag = KIND.deer; KIND.lioness = KIND.lion; KIND.cat = KIND.catb = KIND.catnap = KIND.dognap = KIND.monkey = KIND.small;
+KIND.stag = KIND.deer; KIND.lionessw = KIND.tiger; KIND.tigerlie = KIND.lion; KIND.deerlie = { rest: 1, neck: [.40, .30], dir: [.86, .5], len: .3, down: .12, turn: .9, tail: .3 }; KIND.pelican = { rest: 1, neck: [.56, .26], dir: [.9, .4], len: .26, down: .55, turn: .8, tail: 0 }; KIND.lioness = KIND.lion; KIND.cat = KIND.catb = KIND.catnap = KIND.dognap = KIND.monkey = KIND.small;
 const beasts = {};
 export function beastMat(name, mat) {
   const K = KIND[name] || KIND.small, key = mat + Object.keys(KIND).find(k => KIND[k] === K); if (beasts[key]) return beasts[key];
@@ -55,9 +57,9 @@ export function beastMat(name, mat) {
   m.onBeforeCompile = s => { base.call(m, s); s.uniforms.uNt = natU.t;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uNt;attribute vec2 aw;vec3 bp_;mat3 rx_(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry_(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      {bp_=position;float ph=aw.y*6.283,wk=min(aw.x,1.),rn=clamp(aw.x-1.,0.,1.),t=uNt+aw.y*37.,part=color.a;
+      {bp_=position;float ph=aw.y*6.283,wk=clamp(aw.x,0.,1.),lean_=clamp(-aw.x,0.,1.),rn=clamp(aw.x-1.,0.,1.),t=uNt+aw.y*37.,part=color.a;
       vec3 pv=vec3(0.,${f(K.neck[0])},${f(K.neck[1])});float al=dot(position-pv,vec3(0.,${f(K.dir[0])},${f(K.dir[1])})),w=smoothstep(0.,${f(K.len)},al);
-      float gz=smoothstep(.05,.45,sin(t*.17+ph))*(1.-wk),nod=sin(t*.9+ph)*.035+.05*wk*sin(t*4.);float a=${f(K.down)}*gz+nod+gz*.05*sin(t*2.6),b=${f(K.turn)}*(1.-gz)*(1.-wk*.7)*sin(t*.31+ph*2.)*smoothstep(-.4,.5,sin(t*.23+ph));
+      float gz=smoothstep(.05,.45,sin(t*.17+ph))*(1.-wk)*(1.-lean_)+1.35*lean_,nod=sin(t*.9+ph)*.035+.05*wk*sin(t*4.);float a=${f(K.down)}*gz+nod+gz*.05*sin(t*2.6),b=${f(K.turn)}*max(0.,1.-gz)*(1.-wk*.7)*sin(t*.31+ph*2.)*smoothstep(-.4,.5,sin(t*.23+ph));
       mat3 r=ry_(b*w)*rx_(a*w);bp_=pv+r*(position-pv);objectNormal=r*objectNormal;
       ${K.trunk ? 'if(position.z>1.4&&position.y<1.7){float q=(1.7-position.y);bp_.x+=sin(t*.8+q*1.4)*q*q*.16;bp_.z+=(.5+.5*sin(t*.5))*q*q*.14;}' : ''}
       if(part<.62&&part>.4){float fl=pow(max(0.,sin(t*1.3+ph)),18.)*sin(t*26.);bp_+=objectNormal*fl*.03*${f(Math.min(1, K.neck[0]))};}
@@ -102,7 +104,7 @@ export function surf(g, pts, { y = .02, out = 16, up = 5, slope = .05, closed = 
 // Models named x_lo become the light version of x; a model with the name of an older one takes its place.
 export function adopt(kit, root) {
   const all = [...root.children], by = new Map(all.map(o => [o.name, o]));
-  for (const o of all) o.traverse(k => { if (!k.isMesh) return; const n = k.material.name; if (n === 'flora') k.material = floraMat(); else if (n === 'karst') k.material = karstMat(); else if (['plain', 'gir', 'zeb', 'rhi'].includes(n)) k.material = beastMat(o.name.replace('_lo', ''), n); k.geometry.computeBoundingBox(); });
+  for (const o of all) o.traverse(k => { if (!k.isMesh) return; const n = k.material.name; if (n === 'flora') k.material = floraMat(); else if (n === 'karst') k.material = karstMat(); else if (['plain', 'gir', 'zeb', 'rhi', 'tig'].includes(n)) k.material = beastMat(o.name.replace('_lo', ''), n); k.geometry.computeBoundingBox(); });
   for (const o of all) { const lo = by.get(o.name + '_lo'); if (lo) { const a = [], b = []; o.traverse(k => k.isMesh && a.push(k)); lo.traverse(k => k.isMesh && b.push(k)); a.forEach((k, i) => { if (b[i]) { k.geometry.userData.far = b[i].geometry; if (o.name.startsWith('litter') || o.name.startsWith('petals')) k.geometry.userData.flat = true; } }); }
     const old = kit.children.find(q => q.name === o.name); if (old) kit.remove(old); kit.add(o); const twin = ALSO[o.name]; if (twin) { const t = o.clone(); t.name = twin; kit.add(t); } }
 }
@@ -120,7 +122,7 @@ export class Herd {
   set(i, x, y, z, yaw = 0, s = 1, walk = 0) { this.M[i].compose(this.p.set(x, y, z), this.q.setFromAxisAngle(this.Y, yaw), this.s.set(s, s, s)); this.W[i] = walk; }
   update(cam, oz = 0) { // near and far copies, nothing for what is behind the eye
     const e = cam.matrixWorldInverse.elements, near = (LITE ? 9 : 20) + this.r * (LITE ? 2.6 : 5); let a = 0, b = 0;
-    for (let i = 0; i < this.n; i++) { const m = this.M[i].elements, x = m[12], y = m[13], z = m[14] + oz, dz = -(e[2] * x + e[6] * y + e[10] * z + e[14]), dx = e[0] * x + e[4] * y + e[8] * z + e[12]; if (dz < -this.r * 2 || Math.abs(dx) > Math.max(0, dz) * 1.6 + this.r * 2.5 || dz > 260) continue; const h = dz < near ? this.hi : this.lo, k = dz < near ? a++ : b++, A = h.instanceMatrix.array; for (let j = 0; j < 16; j++) A[k * 16 + j] = m[j]; const w = h.geometry.attributes.aw.array; w[k * 2] = this.W[i]; w[k * 2 + 1] = this.P[i]; }
+    for (let i = 0; i < this.n; i++) { const m = this.M[i].elements, x = m[12], y = m[13], z = m[14] + oz, dz = -(e[2] * x + e[6] * y + e[10] * z + e[14]), dx = e[0] * x + e[4] * y + e[8] * z + e[12]; if (dz < -this.r * 2 || Math.abs(dx) > Math.max(0, dz) * 1.6 + this.r * 2.5 || dz > (this.far || 260)) continue; const h = dz < near ? this.hi : this.lo, k = dz < near ? a++ : b++, A = h.instanceMatrix.array; for (let j = 0; j < 16; j++) A[k * 16 + j] = m[j]; const w = h.geometry.attributes.aw.array; w[k * 2] = this.W[i]; w[k * 2 + 1] = this.P[i]; }
     for (const [h, c] of [[this.hi, a], [this.lo, b]]) { h.count = c; h.visible = c > 0; if (!c) continue; h.instanceMatrix.needsUpdate = true; h.geometry.attributes.aw.needsUpdate = true; }
   }
 }

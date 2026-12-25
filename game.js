@@ -7,6 +7,7 @@ import { DAYS, LEVELS, TALK, FOOD, REG, useFood } from './levels.js';
 import { World, rnd } from './world.js';
 import { adopt as adoptNature, installNature } from './nature.js';
 import { openPeople } from './people.js';
+import { handOver } from './crowds.js';
 import { fetchModel, openModel, prefetch, breathe as slice } from './models.js';
 import * as D from './days.js';
 import { Bear } from './actors.js';
@@ -123,7 +124,7 @@ function interact() {
   else if (step.prompt || k === 'door') finish(); else talk(k, () => { if (step.spa) return spa(); if (k === 'buffet') { big.eat = cub.eat = 2.2; A.play('eat'); } finish(); });
 }
 function eat(k) {
-  S.eaten.push(k); const f = zone.taste[k]; f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb || step.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(true); buzz(14); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1000); }
+  S.eaten.push(k); const f = zone.taste[k]; handOver(world, zone, f.p, f.items, act, act === cub ? .5 : 1); f.items.forEach(o => o.visible = false); setTimeout(() => f.items.forEach(o => o.visible = true), 9000); if (zone.verb || step.verb) { act.wave = .8; A.play('stamp'); } else { big.eat = cub.eat = 1.8; A.play('eat'); } toast(FOOD[k][1], 3400); S.clock += zone.id === 'icon' ? 14 : zone.id === 'tien' ? 25 : zone.id === 'watpho' ? 3 : 6; hud(); save.run = { ...S }; store(true); buzz(14); if (step.count.every(q => S.eaten.includes(q))) { mode = 'cut'; setTimeout(finish, 1000); }
 }
 
 // ---------- photo mode ----------

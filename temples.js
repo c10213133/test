@@ -4,7 +4,7 @@ import { KINDS, paintByName } from './paint.js';
 import { rnd } from './world.js';
 import { join, mixOf, thin } from './many.js';
 // The temple and old-town places of days 2 and 4: models from build_temples2.py, their materials, and the dressing of each place.
-import { beds, greatTree } from './nature.js';
+import { beds } from './nature.js';
 import { LITE } from './gpu.js';
 const PI = Math.PI;
 Object.assign(KINDS, { t_stone: ['stone', { scale: .9 }], t_wall: ['plaster', { scale: .5 }], t_gold: ['metal', { bump: .012 }], t_tile: ['roof', { scale: .8 }], t_brick: ['roof', { scale: 1.15, bump: .02 }], t_flower: ['mosaic', { scale: 1.6 }], t_porc: ['porcelain', { scale: 1.15 }], t_porcL: ['porcelain', { scale: .62 }], t_glaz: ['glazed', { scale: 1 }], t_gilt: ['gilt', { scale: 1.2 }], t_wood: ['wood'], t_cloth: ['cloth', { scale: 1.2 }], t_leaf: ['leaf', { bump: .012 }] });
@@ -129,23 +129,9 @@ export function arun(w, g, z) {
   sow(w, 'parasol2', g, [[10.6, 0, 16.6, 1], [-16.4, 0, 15.8, .4]]); const D = [[9.4, Y, Z + 19.2], [-9.4, Y, Z + 19.2]]; sow(w, 'donate', g, D); solid(w, z, D, .8, .7, 1); sow(w, 'shoes', g, [[-28.6, 0, 16.0, 0], [19.8, 0, 16, .1]]); sow(w, 'pots1', g, [[-8.4, 0, 16.6, PI], [20.6, 0, 17, PI]]); sow(w, 'cat_sit', g, [[-20.6, 1.29, 5.2, .6]]); sow(w, 'cat_grey', g, [[12.4, 0, 16.4, 2.6]]); sow(w, 'cat_lie', g, [[26.6, 1.29, 10.4, 1]]); sow(w, 'pigeon', g, some(18, (i, a, b) => [-9 + a * 6, 0, 5 + b * 5, a * 6.28])); sow(w, 'broom', g, [[30.6, 0, 1, 2]]);
 }
 // ==== day 4 ====
-export function market(w, g, z, S) { // S: places of the shops [x, y, z, r]
-  for (let k = 0; k < 3; k++) sow(w, 'mstall' + k, g, S.filter((_, i) => i % 3 === k).map(a => [a[0], 0, a[2], a[3], 1]), false);
-  sow(w, 'mgate', g, [[-34.6, 0, 0, HALF], [15.5, 0, 8.6, 0, 1.02]], false); trees(w, g, some(54, (i, a, b) => { const x = -84 + i * 3.4, s = i % 2 ? 1 : -1; return [x, .4, s * (20 + b * 22), a * 6, .7 + a * .7]; }).filter(q => !(q[0] > -41 && q[0] < -17 && q[2] < 0 && q[2] > -50) && !(q[0] > 3 && q[0] < 28 && q[2] > 0)));
-  sow(w, 'canalh0', g, [[-74, .3, -22, 0], [40, .3, 23, PI]], false); sow(w, 'canalh2', g, [[64, .3, -22, 0], [-20, .3, 24, PI]], false); sow(w, 'spirit', g, [[-57.4, .5, 6.2, PI]]);
-  lay(w, 'pierback', g, -47, .9, 15.02, PI); sow(w, 'reed', g, some(40, (i, a, b) => { const x = -36 + i * 2.9 + a; return Math.abs(x + 29) < 7 || Math.abs(x - 15.5) < 7 ? [x, -9, 0] : [x, .45, (i % 2 ? 1 : -1) * (7.6 + b * .5), a * 6, .7 + b * .4]; }).filter(q => q[1] > 0)); sow(w, 'bunting', g, [[-46, 4.1, 6.9, 0, .95], [-51.5, 4.1, 6.9, 0, .8], [2, 5.2, 0, HALF, 1.1], [30, 5, 0, HALF, 1.2]]); sow(w, 'parasol2', g, [[-52, .9, 13.4, 1], [-42, .9, 13.6, 0]]); sow(w, 'pots0', g, [[-55, .9, 9, HALF], [-39.2, .9, 12.4, -HALF]]); sow(w, 'pots1', g, [[-45.4, .9, 14.4, PI]]); sow(w, 'pots2', g, [[-39, .9, 8.6, -HALF]]); sow(w, 'cat_sit', g, [[-50.2, .9, 8, 2.8]]); sow(w, 'cat_lie', g, [[-42.8, .9, 13.4, 2]]); sow(w, 'broom', g, [[-43.6, .9, 14.8, PI]]);
-}
-export function ayutthaya(w, g, z) {
-  hero(w, 'rprang2', g, 0, 0, 30, PI, 1, 1e4); hero(w, 'seated2', g, 0, 0, 13.5, PI, 1.15); hero(w, 'treehead', g, -27, 0, 6, PI, 1.25, 15); greatTree(w, g, 'figtree', -27, 0, 6, PI, 1.25, LITE ? 24 : 40);
-  sow(w, 'rchedi2', g, [[20, 0, 9, PI, 1], [-46, 0, 34, PI, .8], [38, 0, 44, PI, 1.1]], false); sow(w, 'rchedi3', g, [[32, 0, 11, PI, 1.08], [-26, 0, 46, PI, 1.1], [62, 0, 30, 2.6, 1]], false); sow(w, 'rchedi4', g, [[44, 0, 9, PI, .95], [-60, 0, 12, 2, 1], [-14, 0, 52, PI, .9]], false);
-  const C = [[], [], []]; for (let i = 0; i < 7; i++) for (const s of [-7.4, 7.4]) { const q = -17 + i * 4.8, k = [0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 0, 2, 0, 1][i * 2 + (s > 0 ? 1 : 0)]; C[k].push([s, 0, q, i * 1.3, .92 + HZ(i + s) * .2]); w.col(z, s, q, 1.4, 1.4, 99); } C.forEach((l, k) => sow(w, 'rcol' + (k + 2), g, l, false));
-  const W = [[], [], []]; let n = 0; const add = q => W[[0, 2, 1, 0, 1, 2][n++ % 6]].push(q); for (let x = -40; x <= 46; x += 8.4) { if (Math.abs(x) > 10) add([x, 0, 21.4, 0, 1]); if (Math.abs(x) > 5) add([x, 0, -39.4, PI, 1]); } for (let q = -34; q < 20; q += 8.4) { add([-44.4, 0, q, HALF, 1]); add([47.4, 0, q, HALF, 1.1]); } W.forEach((l, k) => sow(w, 'rwall' + (k + 2), g, l, false));
-  lay(w, 'rgate', g, 0, 0, -39.6, 0, 1); const T = some(9, i => i < 5 ? [-41.4, 0, -14 + i * 4, HALF, .95] : [14.6 + (i - 5) * 4.4, 0, 18.4, PI, .95]).filter(a => !(a[0] > 0 && a[0] < 14)); sow(w, 'torso', g, T); solid(w, z, T, 2.2, 2, 2);
-  trees(w, g, some(30, (i, a, b) => { const t = i / 30 * PI * 2; return [2 + Math.cos(t) * (58 + a * 16), -.6, Math.sin(t) * (54 + b * 16), a * 6, 1 + b * .8]; })); sow(w, 'cat_lie', g, [[-9.4, 0, 15.4, 2]]); sow(w, 'pots1', g, [[4.4, 0, -36, 0]]);
-}
 export function breakfast(w, g, z, tb) {
    sow(w, 'curtain', g, [-6, -3, 0, 3, 6].map(x => [x, .92, -4.92, 0, .98])); sow(w, 'carvedpanel', g, [[-7.28, 1.2, -3.5, HALF, .8]]); sow(w, 'pots0', g, [[-6.6, 0, 1.6, HALF, .9]]); sow(w, 'pots1', g, [[3.2, 0, 4.4, PI, .9]]); sow(w, 'lotusjar', g, [[6.4, 0, -.6, 0, .8]]); solid(w, z, [[6.4, 0, -.6]], 1.1, 1.1, .7);
 }
 export function garden(w, g, z, tb) {
-  sow(w, 'trellis', g, [-9, -5.6, 1.4, 5.2, 9].map(x => [x, 0, 8.16, PI]).concat([[-10.76, 0, 5.4, HALF], [-10.76, 0, .6, HALF], [10.76, 0, -3, -HALF], [10.76, 0, 6.2, -HALF]])); sow(w, 'kitchen', g, [[-5.6, 0, -7.93, 0, .85], [2.8, 0, -7.93, 0, .85]]); sow(w, 'tableset', g, tb.map(a => [a[0] + .1, .785, a[1], 0, .8])); sow(w, 'pendant', g, [-8, -5, -2, 1, 4].map(x => [x, 3.5, -5.9, 0, 1])); sow(w, 'lotusjar', g, [[9.6, 0, 4.6], [-9.7, 0, 6.6]]); solid(w, z, [[9.6, 0, 4.6]], 1.3, 1.3, .8); sow(w, 'pots0', g, [[-9.9, 0, -5.4, 1], [.8, 0, 7.4, PI]]); sow(w, 'pots1', g, [[6.4, 0, 7.4, PI], [9.8, 0, -1.6, -HALF]]); sow(w, 'parasol2', g, [[-9, 0, 2.2, 1]]); sow(w, 'cat_grey', g, [[4.6, 0, 6.6, 2.8]]); trees(w, g, some(16, (i, a, b) => { const t = i / 16 * PI * 2; return [Math.cos(t) * (17 + a * 5), 0, Math.sin(t) * (14 + b * 5), a * 6, .6 + b * .4]; }));
+  sow(w, 'trellis', g, [-9, -5.6, 1.4, 5.2, 9].map(x => [x, 0, 8.16, PI]).concat([[10.76, 0, -3, -HALF], [10.76, 0, 6.2, -HALF]])); sow(w, 'kitchen', g, [[-5.6, 0, -7.93, 0, .85], [2.8, 0, -7.93, 0, .85]]); sow(w, 'tableset', g, tb.map(a => [a[0] + .1, .785, a[1], 0, .8])); sow(w, 'pendant', g, [-8, -5, -2, 1, 4].map(x => [x, 3.5, -5.9, 0, 1])); sow(w, 'lotusjar', g, [[9.6, 0, 4.6], [-9.7, 0, 6.6]]); solid(w, z, [[9.6, 0, 4.6]], 1.3, 1.3, .8); sow(w, 'pots0', g, [[-9.9, 0, -5.4, 1], [.8, 0, 7.4, PI]]); sow(w, 'pots1', g, [[6.4, 0, 7.4, PI], [9.8, 0, -1.6, -HALF]]); sow(w, 'parasol2', g, [[-9, 0, 2.2, 1]]); sow(w, 'cat_grey', g, [[4.6, 0, 6.6, 2.8]]);
 }

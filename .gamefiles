@@ -4,6 +4,8 @@ arun_spots.js
 arunriver.js
 arunriver.json
 audio.js
+ayut.js
+ayut.json
 bar4.json
 bears.json
 bites.js
@@ -49,6 +51,8 @@ dive.js
 duo.js
 fauna2.json
 fig3.json
+float.js
+float.json
 flow.js
 front3.json
 fronts.js
@@ -92,6 +96,8 @@ reef4.json
 ringflip.js
 rooms.js
 rooms.json
+safari.js
+safari.json
 sea2.json
 shore2.json
 shots.js
@@ -99,6 +105,7 @@ signs.js
 similan.js
 similan.json
 skybar.js
+spoons.js
 streets.js
 streets2.json
 sw.js
@@ -111,3 +118,5 @@ town2.json
 wild2.json
 world.js
 wreck2.json
+yao.js
+yao.json

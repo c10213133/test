@@ -54,7 +54,7 @@ export class Block {
 }
 
 // rising steam: eight soft puffs for each pot, drawn as points
-function steam(L) {
+export function steam(L) {
   const N = 8, p = new Float32Array(L.length * N * 3), a = new Float32Array(L.length * N * 2); L.forEach(([x, y, z, s], i) => { for (let k = 0; k < N; k++) { p.set([x, y, z], (i * N + k) * 3); a.set([k / N + i * .37 % 1, s], (i * N + k) * 2); } });
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); q.setAttribute('aS', new THREE.BufferAttribute(a, 2)); q.computeBoundingSphere(); q.boundingSphere.radius += 2;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: 500 }, c: { value: new THREE.Color('#e9dfd2') } },
@@ -63,30 +63,7 @@ function steam(L) {
   const o = new THREE.Points(q, m); o.renderOrder = 5; o.layers.set(1); o.userData.live = true; o.name = 'steam'; o.onBeforeRender = r => { m.uniforms.t.value = performance.now() / 1000 % 1000; m.uniforms.h.value = r.domElement.height; }; return o;
 }
 
-const sides = [1, -1], _c = new THREE.Color(), WARM = new THREE.Color('#a5744a');
-// ================= Yaowarat: shophouses, carts under lanterns, a painted gate at the far end =================
-export function yaowarat(w, g, z, box) {
-  const B = new Block(w, g, z, { warm: .03, cast: false }), SH = ['shHerb', 'shShut', 'shGold', 'shTea', 'shCafe', 'shGear'], by = {}; const row = [[2, 0, 3, 4, 2, 1, 0, 3, 2, 4, 1, 1, 3, 0, 2], [3, 1, 2, 0, 4, 3, 2, 1, 0, 2, 3, 1, 1, 4, 3]];
-  sides.forEach((s, k) => row[k].forEach((n, i) => (by[SH[n]] ||= []).push([s * 7.7, 0, 28 - i * 4.86, -s * PI / 2]))); [['shTea', -9.72], ['shGold', -4.86], ['shHerb', 0], ['shCafe', 4.86], ['shShut', 9.72]].forEach(([n, x]) => by[n].push([x, 0, -46, 0])); for (const n in by) B.many(n, by[n], false, false); // at night the lamps leave no room for the moon's shadows
-  B.put('neCarp', 0, 17.5, -49.6, 0, 5, false); B.put('gateway', 0, 0, -28.2, 0, 1, false); for (const x of [-6.2, -4.75, 4.75, 6.2]) B.col(x, -28.2, 1.1, 1.1); B.sign('Lantern Street', 0, 7.7, -27.72, .8, { bg: '#1f4a6a', fg: '#ffd76a' });
-  const CT = [[-4.9, 8, 1, 'ctWok', 'Pepper noodle cart', '#8e2a20', 1.05], [4.9, 0, -1, 'ctGrill', 'Crispy oyster pan', '#1f5f5a', .8], [-4.9, -10, 1, 'ctNut', 'Charcoal toast', '#6a3a1c', .4], [4.9, -18, -1, 'ctFruit', 'Fresh lime juice', '#2f5f2a', 0], [4.9, 12, -1, 'ctNut', 'Roast chestnuts', '#6a3a1c', .8], [-4.9, -22, 1, 'ctSoup', 'Fish ball soup', '#2a4a78', 1.1]];
-  const C = {}; for (const [x, q, s, n, t, c, st] of CT) { (C[n] ||= []).push([x, 0, q, s * PI / 2]); B.col(x + s * .12, q, 1.75, 2.7); B.sign(t, x + s * .72, n === 'ctNut' ? 3.05 : 2.84, q, .36, { bg: c, r: s * PI / 2, hang: 0 }); if (st) { B.steam(x, 1.05, q + .55, st); B.steam(x, 1.05, q - .1, st * .8); } } for (const n in C) B.many(n, C[n]);
-  const TS = [[-5.2, 3.4], [-5.2, .2], [5.2, 6], [5.2, -6], [5.2, -9.6], [-5.2, -15.6], [5.2, -24]]; B.many('tableset', TS.map(([x, q]) => [x, 0, q, q])); TS.forEach(a => { B.col(a[0], a[1], 1.75, 1.75, .75); }); B.steam(-5.2, .8, 3.4, .5); B.steam(5.2, .8, -6, .5); B.steam(-5.2, .8, -15.6, .5);
-  B.put('tukB', 4.7, 0, 18.4, .12); B.col(4.7, 18.4, 1.6, 2.8, 2); B.put('tukB', -3.6, 0, -31.6, PI / 2 + .1); B.col(-3.6, -31.6, 2.8, 1.6, 2); const MP = [[-5.6, 12.6, 1.35], [-5.6, 11.8, 1.5], [5.7, -13.4, -1.4], [5.7, -12.6, -1.25], [-5.7, -5.4, 1.5], [5.7, 3.4, -1.5]]; B.many('moped', MP.map(([x, q, r]) => [x, 0, q, r])); MP.forEach(([x, q]) => B.col(x, q, 1.7, .7, 1));
-  B.put('boxes_', -5.9, 0, 15.6, PI / 2); B.col(-5.9, 15.6, .8, 1.6, .9); B.put('boxes_', 5.9, 0, -21.4, -PI / 2); B.col(5.9, -21.4, .8, 1.9, .9); B.put('shrine', 6.05, 0, 9.0, -PI / 2); B.col(6.05, 9.0, .9, 1, 2); B.put('shrine', -6.05, 0, -12.6, PI / 2); B.col(-6.05, -12.6, .9, 1, 2);
-  const PO = [[6.15, 15.85, PI], [-6.15, 6.1, 0], [6.15, -3.6, PI], [-6.15, -18.2, 0]]; B.many('pole', PO.map(([x, q, r]) => [x, 0, q, r]), false, false); PO.forEach(([x, q]) => B.col(x, q, .42, .42));
-  { const W = []; for (const s of sides) for (let i = 0; i < 5; i++) W.push([s * 6.2, 6.9 - (i % 2) * .5, 20 - i * 12, PI / 2]); W.push([0, 7.1, 15.85, 0], [0, 6.8, -13.3, .25]); B.many('wires', W, true, false); }
-  { const R = [], G = [], ln = []; for (let i = 0; i < 8; i++) { const q = 19 - i * 5.6; ln.push([0, 8.45, q, 13, .025, .025]); for (let k = 0; k < 6; k++) (i % 3 === 1 ? G : R).push([-5 + k * 2, 8.15 - .55 * Math.sin((k + .5) / 6 * PI), q, k, .95 + (k * 7 + i) % 3 * .1]); } box(g, w.std({ color: '#2b2630', roughness: .7 }), ln, null, false); B.many('lantR', R, true, false); B.many('lantG', G, true, false); }
-  { const NE = ['neCarp', 'neBowl', 'neMoon', 'neLotus', 'neTea'], N = {}; for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, n = NE[(i * 3) % 5]; (N[n] ||= []).push([s * 5.75, 4.55 + (i % 3) * .5 + (i % 4 === 0 ? 1.7 : 0), 14.4 - i * 3.4, s > 0 ? 0 : PI, i % 4 === 0 ? 1.25 : .95]); } for (const n in N) B.many(n, N[n], true, false); }
-  { const L = []; for (let i = 0; i < 46; i++) for (const s of sides) L.push([s * 3.78, .045, 25 - i * 1.3, .16, .09, 1.28]); box(g, paint(w.std({ color: '#fff', roughness: .8 }), 'stone', { scale: 1.2 }), L, ['#e8e0cc', '#e8e0cc', '#b8483a', '#b8483a'], false); } // the painted kerb
-  // the ground is half of the picture: patched asphalt, patterned pavements, a crossing, lids and wet spots
-  const tint = (c, x, q) => { const a = ((19 - q) / 5.6 % 1 + 1) % 1, d = Math.min(a, 1 - a) * 5.6; c.lerp(WARM, (.05 + .20 * Math.exp(-d * d / 3)) * (1 - Math.min(1, Math.abs(x) / 9) * .4) * (q > -30 && q < 24 ? 1 : .4)); }; // the rows of lanterns leave warm light on the ground
-  tiles(w, g, -3.68, 3.68, -36, 26, .92, (i, j) => ['#404149', '#45464e', '#3e3f48', '#43444c', '#484a52', '#404149', '#4a494f'][((i >> 2) * 7 + (j >> 2) * 13) % 7], .03, .8, 'concrete', { tint, joint: 0 });
-  for (const s of sides) tiles(w, g, s > 0 ? 3.9 : -7.5, s > 0 ? 7.5 : -3.9, -36, 27, .6, (i, j) => { const a = (i + j) % 4, b = ((i - j) % 4 + 4) % 4; return a === 0 && b === 0 ? '#b98a4a' : a === 0 || b === 0 ? '#7d4a42' : (i + j) % 2 ? '#978a78' : '#877b6e'; }, .03, .8, 'concrete', { tint });
-  box(g, w.std({ color: '#cfc8b4', roughness: .7 }), Array.from({ length: 9 }, (_, i) => [-3 + i * .75, .04, 13.4, .42, .012, 2.6]), null, false); box(g, w.std({ color: '#c8a23c', roughness: .7 }), Array.from({ length: 13 }, (_, i) => [0, .04, 9 - i * 3.1, .12, .012, 1.5]), null, false);
-  B.many('manhole', [[1.7, .03, 17], [-2.1, .03, 6], [2.2, .03, -7.5], [-1.4, .03, -20]]);
-  B.done(); return B;
-}
+const sides = [1, -1], _c = new THREE.Color();
 
 // a floor of separate tiles in one mesh; colour(i, j) gives the tile's colour, the darker floor below shows as joints
 export function tiles(w, g, x0, x1, z0, z1, size, colour, y = .006, rough = .55, kind = 'plain', { tint = null, joint = .018 } = {}) {
@@ -95,26 +72,7 @@ export function tiles(w, g, x0, x1, z0, z1, size, colour, y = .006, rough = .55,
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); const m = new THREE.Mesh(q, paint(w.std({ vertexColors: true, roughness: rough }), kind, { bump: .008 })); m.receiveShadow = true; g.add(m); return m;
 }
 
-// ================= Tor Kor: a tiled hall under green trusses, every counter with its own trade =================
-export function torkor(w, g, z) {
-  const B = new Block(w, g, z, { cast: false }), X = [-12.4, -9.2, -6, 6, 9.2, 12.4], K = {}, add = (n, x, q, r) => (K[n] ||= []).push([x, 0, q, r]), rows = [[4.7, 0, 'tkDurian tkCitrus tkDurian tkCitrus tkTropic tkCitrus'], [1.7, PI, 'tkCurry tkCurry tkDry tkFlower tkFlower tkVeg'], [-3.2, 0, 'tkVeg tkVeg tkFlower tkCitrus tkTropic tkTropic'], [-6.2, PI, 'tkFish tkGrill tkFish tkDry tkDry tkFish']];
-  for (const [q, r, n] of rows) n.split(' ').forEach((k, i) => add(k, X[i], q, r)); add('tkCitrus', 0, 4.3, 0); add('tkCitrus', 0, 1.7, PI); for (const n in K) B.many(n, K[n]); B.steam(-8.6, 1.05, -6.2, 1); B.steam(-9.4, 1.05, -6.2, .8); B.steam(-12.4, 1.15, 1.6, .7); B.steam(-9.2, 1.15, 1.6, .7);
-  B.many('hallrib', [-18, -12, -6, 0, 6, 12, 18].map(x => [x, .28, 0]), false); B.many('hlamp', [-15, -9, -3, 3, 9, 15].flatMap(x => [[x, 5.7, 7.6], [x, 5.7, -.7], [x, 5.7, -8.6]])); B.many('tkCol', [[-3, 9.2], [3, 9.2], [-15.4, 6.9], [15.4, 6.9], [-15.4, -7.8], [15.4, -7.8]].map(a => [a[0], 0, a[1]]), false);
-  [['Durian house', -9.2, 3.29, 0, '#5f5a18'], ['Orchard fruit', 9.2, 3.29, 0, '#2f6a34'], ['Sweet mango', 9.2, -4.61, 0, '#a8620c'], ['Herbs and greens', -9.2, -4.61, 0, '#1f6a5f'], ['Grilled river prawns', -9.2, -4.79, PI, '#9a3420'], ['Tropical sweets', 9.2, -4.79, PI, '#7a305a'], ['Rice and curry', -9.2, 3.11, PI, '#6a3f22'], ['Fresh juice', 0, 3.09, 0, '#b04420'], ['Fresh juice', 0, 2.91, PI, '#b04420'], ['Daily flowers', 9.2, 3.11, PI, '#a03a5a']].forEach(a => B.sign(a[0], a[1], 3.35, a[2], .62, { bg: a[4], r: a[3], hang: 1.9 })); B.sign('Good food hall', -5.2, 4.75, -10.85, .95, { bg: '#1f5f40' }).sign('To the weekend market', 18.6, 4.2, 3.6, .66, { bg: '#2b2a33', r: -PI / 2 });
-  tiles(w, g, -19, 19, -11, 11, 1, (i, j, x, q) => { const aisle = Math.abs(q - 7.6) < 1 || Math.abs(q + .75) < 1 || Math.abs(q + 9) < 1; return aisle ? ((i + j) % 4 === 0 ? '#4a7a6c' : (i + j) % 2 ? '#b3a27c' : '#a38f68') : (i + j) % 2 ? '#857c6a' : '#766d5c'; }, .012);
-  B.many('tableset', [[-1.6, 0, -7.8, .3], [1.8, 0, -8.6, 1.1], [12.5, 0, 8.4, .5]]); B.many('boxes_', [[-16.7, 0, 9.3, PI / 2], [17, 0, -4.6, -PI / 2], [3.6, 0, 10, PI]]); B.col(17, -4.6, .8, 1.9, .9).col(3.6, 10, 1.9, .8, .9); B.done();
-}
 
-// ================= Talat Noi: the machine lane =================
-export function talat(w, g, z) {
-  const B = new Block(w, g, z), names = ['shGear', 'shHerb', 'shShut', 'shCafe', 'shGear', 'shTea', 'shShut'], by = {}, add = (n, a) => (by[n] ||= []).push(a);
-  for (let i = 0; i < 10; i++) { const q = 19.4 - i * 4.86; add(names[i % 7], [-4.7, 0, q, PI / 2]); if (!(q < -1.6 && q > -13)) add(names[(i * 3 + 3) % 7], [4.7, 0, q, -PI / 2]); } add('shCafe', [10.9, 0, -13.2, 0]); add('shHerb', [-4.86, 0, 26.6, PI]); add('shTea', [0, 0, 26.6, PI]); add('shGear', [4.86, 0, 26.6, PI]); add('shShut', [6.1, 0, -13.2, 0]); add('shHerb', [10.9, 0, -1.2, PI]); for (const n in by) B.many(n, by[n], false);
-  const LA = [], WL = [], WI = []; for (let i = 0; i < 6; i++) { const q = 15 - i * 7; if (i % 2) WL.push([0, 6.1, q, .06 * i]); else for (let k = 0; k < 4; k++) LA.push([-2.7 + k * 1.8, 6.2 - .3 * Math.sin((k + .5) / 4 * PI), q, k, .8]); } for (const s of sides) for (let i = 0; i < 4; i++) WI.push([s * 4.1, 7.2 - (i % 2) * .5, 14 - i * 12, PI / 2]); B.many('lantR', LA).many('washline', WL, true, false).many('wires', WI, true, false);
-  B.many('bougain', [[-4.55, 6.6, 12.2, PI / 2, 1.3], [4.55, 6.6, 7.1, -PI / 2, 1.2], [-4.55, 6.5, -7.4, PI / 2, 1.4], [-3.4, 7.6, -25.05, 0, 1.5], [3.6, 7.6, -25.05, 0, 1.3], [13.55, 5.8, -11, -PI / 2, 1.5], [13.55, 5.8, -3.6, -PI / 2, 1.3], [4.55, 6.4, -12.6, -PI / 2, 1.3], [4.55, 6.4, -1.8, -PI / 2, 1.3], [-4.55, 6.6, 12.9, PI / 2, 1], [4.55, 6.6, 6.5, -PI / 2, .9]], true, false);
-  [['Gears and springs', -3.0, 14, '#3a3d44'], ['Anchor Tea Room', 3.0, 11.5, '#1f6a64'], ['Old engines', -3.0, -4.6, '#7a4428'], ['River Lane 9', 3.0, 1.6, '#6a1c26'], ['Uncle Fix-It', -3.0, 4.4, '#2f4f85']].forEach(a => B.sign(a[0], a[1], 3.35, a[2], .40, { bg: a[3], r: a[1] < 0 ? PI / 2 - .5 : .5 - PI / 2, both: true, hang: .5 }));
-  tiles(w, g, -3.8, 3.8, -25, 24, .76, (i, j) => (i === 0 || i === 9) ? '#8f8678' : ['#b8a78c', '#a89880', '#c2b196', '#9c8d78'][(i * 5 + j * 3 + (i * j) % 4) % 4], .012, .75); tiles(w, g, 3.8, 13.6, -12.2, -2.2, .76, (i, j) => ['#b8a78c', '#a89880', '#c2b196', '#9c8d78'][(i * 3 + j * 5 + (i * j) % 3) % 4], .012, .75);
-  return B;
-}
 
 // ================= the first day =================
 const H_ = PI / 2;
