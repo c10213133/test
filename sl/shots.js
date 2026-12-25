@@ -10,14 +10,21 @@ import * as THREE from 'three';
 // grow: a pull-back that starts slowly and gets faster, so that things seem to shrink at one steady rate.
 // still: which moment stands for the whole shot when motion is reduced.
 export const SHOTS = {
-  kushiro: { t: 6, p: [[-1.5, .7, 49], [.6, 1.0, 43], [1.5, 1.6, 30], [1.3, 2.0, 12]], l: [[-4, 1.7, 40], [-4, 1.7, 36], [-2.6, 1.6, 48], [0, 1.4, 40], [0, 1.4, 34]], lens: [44, 40, 48] }, // low past the face of the engine, then back along the platform
-  ride: { first: { t: 8, p: [[-10, -.5, -66], [-7.5, .2, -52], [-7, 1.2, -38], [-5.4, 1.7, -29], [-2.9, 1.5, -22]], l: [[0, 1.2, -44], [0, 1.0, -39], [0, 1.2, -32], [0, 1.4, -22], [1, 1.2, -16]], lens: [44, 46, 50], wide: 12 }, t: 4.6, p: [[.3, 1.1, 7.5], [-.25, 1.75, 2.5]], l: [[0, 1.3, 30], [0, 1.4, 24]], lens: [56, 52] }, // beside the running engine, along the red car, then a cut to the inside
-  shibecha: { first: { t: 4.6, p: [[-1.6, 1.0, -30], [.4, 1.5, -27.5], [2.0, 2.3, -22]], l: [[-5, 1.7, -20], [-4.6, 1.6, -18], [-3, 1.6, -9]], lens: [46, 48], wide: 12 }, t: 3.8, p: [[1.6, 3.4, -9], [.6, 2.7, -6]], l: [[-6, 2.4, 14], [-2.5, 1.7, 12]], lens: [50, 52] },
+  kushiro: { first: { t: 5.2, p: [[-2.7, .35, -26.0], [-2.3, .55, -27.2], [-1.7, 1.0, -28.6]], l: [[-4.9, 1.2, -19], [-4.8, 1.9, -20], [-4.6, 2.3, -21]], lens: [40, 44], wide: 12 }, t: 4.8, p: [[1.7, 2.3, 22], [1.4, 2.1, 9]], l: [[-2.6, 1.7, 40], [-1.2, 1.5, 34]], lens: [38, 48] }, // from below into the face of the engine under its steam, then back along the platform
+  ride: { first: { t: 6, p: [[-4.3, .1, -61], [-4.7, .4, -53], [-5.0, 1.0, -40], [-4.8, 1.6, -29], [-3.3, 1.5, -21]], l: [[-.4, 1.5, -41], [-.2, 1.5, -39], [0, 1.4, -34], [0, 1.4, -22], [1, 1.3, -14]], lens: [36, 46, 50], wide: 12 }, t: 4.6, p: [[.3, 1.1, 7.5], [-.25, 1.75, 2.5]], l: [[0, 1.3, 30], [0, 1.4, 24]], lens: [56, 52] }, // beside the running engine, along the red car, then a cut to the inside
+  shibecha: { first: { t: 5, p: [[-8.8, -.3, -30.5], [-8.0, .7, -31.2], [-6.9, 2.0, -32]], l: [[-5.0, 1.7, -20], [-4.9, 2.2, -20], [-4.4, 2.0, -18]], lens: [38, 42], wide: 12 }, t: 3.8, p: [[1.6, 3.4, -9], [.6, 2.7, -6]], l: [[-6, 2.4, 14], [-2.5, 1.7, 12]], lens: [50, 52] },
 };
 
 // Highlights inside a place: the first time the subject of this step is within `near` metres. lens: height of view, push: metres closer.
 export const MOMENTS = {
 };
+// ---- the line under the wheels: what the ride does to a camera. rock() is told once a frame how far the train has come; quake() shakes a lens that rides along
+export const RAIL = { on: 0, x: 0, y: 0, r: 0, p: 0 };
+export function rock(dist, v) { const s = Math.min(1, v / 11), j = dist % 25, i = (dist + 11.2) % 25, hit = Math.exp(-j * .9) * Math.sin(j * 2.6) + .6 * Math.exp(-i * .9) * Math.sin(i * 2.6), R = RAIL; R.on = 2; R.r = s * (.0040 * Math.sin(dist * .17) + .0024 * Math.sin(dist * .41 + 1)); R.x = s * (.011 * Math.sin(dist * .13 + .6) + .005 * Math.sin(dist * .37)); R.y = s * (.0035 * Math.sin(dist * .83) + .011 * hit); R.p = s * .0022 * hit; }
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+export function quake(c, a = 1) { if (still.matches || !a) return; c.position.x += RAIL.x * a; c.position.y += RAIL.y * a; c.rotateZ(RAIL.r * a); c.rotateX(RAIL.p * a); c.updateMatrixWorld(); }
+// ---- a film of several shots: cuts = [{ t: seconds, on(): at the cut, f(e, k, dt, run): e 0..1 eased, k seconds, run: metres the land has gone by since the cut }]
+export function reel(api, cuts, tick) { let i = -1, t0 = 0; return api.cutscene(cuts.reduce((a, c) => a + c.t, 0), (k, dt) => { while (i < 0 || i < cuts.length - 1 && k >= t0 + cuts[i].t) { if (i >= 0) t0 += cuts[i].t; i++; cuts[i].on?.(); if (k < t0 + cuts[i].t) cuts[i].f(0, 0, 0); } const c = cuts[i], q = clamp((k - t0) / c.t, 0, 1); tick(dt, c); c.f(c.even ? q : q * q * (3 - 2 * q), k - t0, dt); }); }
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = k => k * k * (3 - 2 * k), $ = i => document.getElementById(i);
 // slow in, steady, slow out: the speed rises along a cosine for the first part and falls the same way at the end
 const A_ = .34, NORM = 1 - A_, ease = s => { const r = x => x / 2 - Math.sin(Math.PI * x / A_) * A_ / (2 * Math.PI); return s <= 0 ? 0 : s >= 1 ? 1 : (s < A_ ? r(s) : s > 1 - A_ ? NORM - r(1 - s) : A_ / 2 + s - A_) / NORM; };
@@ -76,6 +83,6 @@ export function installShots({ camera, calm, save, store, bears, inp, onLook }) 
   function cut() { const near = P.distanceTo(pos) < 5; if (!on?.p) return stop(); T.copy(P); stop(); if (!near) { put(pos, quat, fov); laid = false; return; } glide.p.copy(T); glide.k = .22; }
   const glide = { p: new V3(), k: 0 };
   return { open, moment, fresh: id => !!SHOTS[id] && !save.shots?.[id], before, stop, get on() { return !!on; }, get film() { return !!on?.p; }, get far() { return !!on?.then; }, get u() { return k / len; }, get k() { return k; },
-    after(dt, mode, aimed) { after(dt, mode); if (mode === 'photo') hold(dt, aimed); if (glide.k > 0) { glide.k -= dt; if (!on && glide.k > 0 && mode === 'play') { pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const w = smooth(glide.k / .22); P.copy(pos).lerp(glide.p, w); put(P, quat, fov); } } },
+    after(dt, mode, aimed) { after(dt, mode); if (mode === 'photo') hold(dt, aimed); else if (RAIL.on > 0 && !on && glide.k <= 0 && !calm.matches && (mode === 'play' || mode === 'talk')) { pos.copy(camera.position); quat.copy(camera.quaternion); fov = 0; laid = true; quake(camera, .8); } if (RAIL.on > 0) RAIL.on--; /* on board the picture sways a little with the rails */ if (glide.k > 0) { glide.k -= dt; if (!on && glide.k > 0 && mode === 'play') { pos.copy(camera.position); quat.copy(camera.quaternion); fov = camera.fov; laid = true; const w = smooth(glide.k / .22); P.copy(pos).lerp(glide.p, w); put(P, quat, fov); } } },
     skip() { if (!on) return false; if (on.p) { if (laid) cut(); else stop(); return true; } if (!out) out = .001; return false; } };
 }

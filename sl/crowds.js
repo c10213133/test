@@ -35,20 +35,28 @@ export class Scene {
   // two or more at a table: [x, z, r, job, act]
   table(L) { return this.talk(L.map(([x, zz, r, job, act]) => this.one(x, zz, r, job, { sit: 1, act, ...(act === 'eat' ? { hands: ['relax', 'rod'], props: ['spoon'] } : act === 'drink' ? { hands: ['relax', 'cup'], props: ['cup'] } : FREE) })), { gay: .3 }); }
 }
-const DRINK = { act: 'drink', hands: ['relax', 'cup'], props: ['cup'] }, EAT = { act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] }, PHONE = { act: 'phone', hands: ['relax', 'phone'], props: ['phone'] }, LOOSE = { act: 'idle' };
+export const RAIL_ = { hairdo: 'peak', shirt: '#eef0f0', pants: '#1c2233', accent: '#222c46', trim: '#d9b04c', force: 1 }; // the winter uniform of the railway: dark coat, cap with a gold band
+const DRINK = { act: 'drink', hands: ['relax', 'cup'], props: ['cup'] }, EAT = { act: 'eat', hands: ['relax', 'rod'], props: ['spoon'] }, PHONE = { act: 'phone', hands: ['relax', 'phone'], props: ['phone'] }, LOOSE = { act: 'idle' }; const KID = (face, act) => ({ ...FREE, act, face, hairdo: face === 'mimi' ? 'puffs' : 'short', size: .62 }); // a child in a winter jacket
 const PLAN = {
   // one entry for every place. Coordinates as in the zone; keep doors, ways and stamps free (t_check.py)
   kushiro(s) {
-    s.one(.9, -22.6, -2.2, 'coatman', { ...FREE, act: 'photo' }); s.one(-1.5, -24.4, .9, 'coatlady', { ...FREE, act: 'pose' }); s.ring([[.4, 5, 'coatman'], [1.1, 5.9, 'coatlady', FREE], [.2, 6.6, 'hoodie', FREE]], { gay: .3 });
-    s.walk([[2.3, 30], [2.3, -4], [.3, -4], [.3, 30]], .7, [['coatlady', 0, 0, FREE], ['coatman', .4, .6, FREE]], { s: 4 }); s.one(-.2, -14, -E, 'hoodie', { ...FREE, act: 'photo' });
+    const near = { act: 'photo', hands: ['cam', 'cam'], props: ['camera'] }; s.one(.75, -22.6, -2.3, 'coatman', near); s.one(-1.5, -24.6, .9, 'coatlady', { ...FREE, act: 'pose' }); s.one(-.35, -14, -E, 'hoodie', { ...FREE, act: 'selfie', hands: ['relax', 'phone'], props: ['phone'] }); // round the engine
+    s.ring([[.4, 5, 'coatman', DRINK], [1.1, 5.9, 'coatlady', FREE], [.2, 6.6, 'hoodie', FREE]], { gay: .3 }); s.one(1.25, 2.4, -E, 'coatlady', { sit: 1, ...DRINK, face: 'yai', hairdo: 'grey' }); s.one(1.25, 3.3, -E, 'coatman', { sit: 1, ...FREE, act: 'sit', face: 'ta' }); // waiting on the bench with something hot
+    s.walk([[2.3, 30], [2.3, -4], [.3, -4], [.3, 30]], .7, [['coatlady', 0, 0, FREE], ['coatman', .4, .6, FREE]], { s: 4 }); s.one(-1.7, 17.2, -E, 'hoodie', KID('mimi', 'wave2')); s.one(-1.5, 18.1, -E - .3, 'coatlady', { ...FREE, act: 'point' }); // a child waves at the train
   },
   ride(s) {
-    const sit = (x, z, r, job, o) => s.one(x, z, r, job, { sit: 1, ...FREE, act: 'sit', ...o }), L = [];
-    for (const [z, a, b] of [[-23, 'coatlady', 'coatman'], [-17, 'coatman', 'coatlady'], [-13, 'hoodie', 0]]) { if (a) L.push(sit(-.92, z - .25, -E, a)); if (b) L.push(sit(-.92, z + .25, -E, b)); }
-    for (const [x, z, a, b] of [[1.18, -21, 'hoodie', 'coatlady'], [1.18, -15, 'hoodie', 'coatman'], [-1.18, 3, 'coatlady', 'coatman'], [1.18, 5, 'coatman', 0], [-1.18, 27, 'hoodie', 'coatlady'], [1.18, 23, 'coatlady', 'coatman'], [1.18, 15, 'coatman', 'hoodie'], [-1.18, 13, 0, 'coatlady']]) { const p = [a && sit(x, z - .62, 0, a), b && sit(x, z + .62, PI, b)].filter(Boolean); if (p.length > 1) s.talk(p, { gay: .35 }); }
-    s.one(-1.05, -4.6, 0, 'hoodie', { ...FREE, act: 'idle', free: 1 });
+    const sit = (x, z, r, job, o) => s.one(x, z, r, job, { sit: 1, ...FREE, act: 'sit', ...o }), CAM = { act: 'photo', hands: ['cam', 'cam'], props: ['camera'] }, NAP = { act: 'sit', nap: 1 };
+    const nap = p => { if (!p) return; const up = p.update; p.grp = null; p.update = function (dt, t, near) { up.call(this, dt, t, null); this.blink = 1; this.mouth = 0; const h = this.J[2].rotation, b = this.J[1].rotation, k = Math.sin(t * 1.1 + this.off); h._x = .34 + .035 * k; h._y = .10; h._z = .20; b._x = .10 + .02 * k; }; return p; }; // asleep: eyes shut, the head sinks and rises with the breath
+    // car 1: benches that face the window
+    sit(-.92, -23.25, -E, 'coatlady', CAM); sit(-.92, -22.75, -E, 'coatman', { ...FREE, act: 'point' }); nap(sit(-.92, -17.25, -E, 'coatman', { face: 'ta', hairdo: 'cap' })); sit(-.92, -16.75, -E, 'coatlady', { ...DRINK, face: 'yai', hairdo: 'grey' }); s.one(-1.28, -13.25, -E, 'hoodie', { ...KID('mimi', 'point'), free: 1 }); sit(-.92, -12.72, -E, 'coatlady');
+    // the booths: they talk, eat, sleep, look at pictures
+    const L = [[1.18, -21, ['hoodie', EAT], ['coatlady', EAT]], [1.18, -15, ['hoodie', PHONE], ['coatman', NAP]], [-1.18, 3, ['coatlady', { act: 'sit' }], ['coatman', DRINK]], [1.18, 5, ['coatman', EAT]], [-1.18, 27, ['hoodie', CAM], ['coatlady', { act: 'sit' }]], [1.18, 23, ['coatlady', DRINK], ['coatman', { act: 'sit' }]], [1.18, 15, ['coatman', { act: 'sit', face: 'anan' }], ['hoodie', PHONE]], [-1.18, 13, null, ['coatlady', NAP]]];
+    for (const [x, z, a, b] of L) { const P = [[a, -.62, 0], [b, .62, PI]].map(([q, d, r]) => { if (!q) return null; const o = q[1] || {}, p = sit(x, z + d, r, q[0], o); if (o.nap) nap(p); return o.nap ? null : p; }).filter(Boolean); if (P.length > 1) s.talk(P, { gay: .35 }); }
+    s.one(-1.05, -3.2, .5, 'hoodie', { ...DRINK, free: 1 }); // at the high table
+    s.z.npc = { ...s.z.npc, guide: s.one(1.12, -27.55, -.55, 'coatman', { act: 'talk', free: 1, face: 'niran', hairdo: 'ranger', shirt: '#3f6b4a', pants: '#3a3a34', accent: '#d9a441', force: 1 }) }; // the nature guide by the big window
+    s.walk([[-.30, -24.6], [-.30, -11.6]], .55, [['blazer', 0, 0, { ...FREE, ...RAIL_, act: 'idle', face: 'sak' }]], { back: true, stops: [[2.2, 3.5, { x: -1, z: -22, y: 1.1 }], [7.5, 4, { x: 1.2, z: -15, y: 1.1 }]] }); // the conductor looks after everybody in car 1
   },
-  shibecha(s) { s.ring([[2.6, 6, 'coatman'], [3.4, 6.8, 'coatlady', FREE], [2.5, 7.6, 'hoodie', FREE]], { gay: .3 }); s.one(.9, -25.4, -2.0, 'coatman', { ...FREE, act: 'photo' }); },
+  shibecha(s) { s.ring([[2.6, 6, 'coatman', DRINK], [3.4, 6.8, 'coatlady', FREE], [2.5, 7.6, 'hoodie', FREE]], { gay: .3 }); s.one(.9, -25.4, -2.0, 'coatman', { act: 'photo', hands: ['cam', 'cam'], props: ['camera'] }); s.one(-1.7, -9.5, -E, 'hoodie', KID('leo', 'wave2')); s.one(-1.4, -8.6, -E - .2, 'coatlady', { ...FREE, act: 'wave' }); s.one(1.1, -15.2, -1.9, 'coatlady', { ...PHONE }); },
 };
 export function crowds(w) { if (!DATA) return; for (const id in PLAN) { const z = w.zones[id]; if (!z || z.lively) continue; z.lively = true; PLAN[id](new Scene(w, z, z.group, z.floor || 0)); } for (const id in w.zones) link(w, w.zones[id]); }
 // everybody who stands in the way of a bear learns where there is room to step aside; the small obstacle that stands for them moves along

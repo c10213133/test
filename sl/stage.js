@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { river } from './look.js';
-import { paint } from './paint.js';
-import { ridges } from './nature.js';
+import { Grow, horizon } from './land.js';
 import { Train } from './train.js';
 import { rnd } from './world.js';
 const PI = Math.PI;
@@ -14,10 +13,13 @@ export const MENU = { x: 0, z: 0, hour: 15.6, lights: [] };
 export function* stage(w) {
   const g = new THREE.Group(); g.userData.cell = 320; w.scene.add(g); w.nightMats ||= [];
   // a field of snow, the train waits behind the two, mountains far away
-  const snow = paint(w.std({ color: '#eef3f9', roughness: .9 }), 'plaster', { scale: .3 }), G = new THREE.PlaneGeometry(420, 260, 84, 52).rotateX(-PI / 2), p = G.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z - 2); p.setY(i, (Math.sin(x * .31 + z * .2) * .16 + Math.sin(z * .47 - x * .13) * .14) * Math.min(1, Math.max(0, d - 3) / 6) * (Math.abs(z + 9.5) < 3 ? 0 : 1) + (z < -16 ? Math.min(9, (-16 - z) * .10) : 0)); } G.computeVertexNormals(); const f = new THREE.Mesh(G, snow); f.receiveShadow = true; g.add(f); yield;
-  for (const s of [-1, 1]) w.box(g, 0, .10, -9.5 + s * .565, 300, .12, .07, w.std({ color: '#6a5348', roughness: .6, metalness: .3 }), false); ridges(g, { z: 0, r: 430, rows: [[1, 40, '#b4c6da'], [1.4, 84, '#c8d6e6']], seed: 9, y: -6 });
+  // grown with the tools of land.js: dunes, a line with its banks (x along the rails), a wood behind
+  const b = new Grow(5), rail = -9.5, wave = (x, z) => Math.sin(x * .31 + z * .2) * .13 + Math.sin(z * .47 - x * .13) * .11 + Math.sin(x * .9 + Math.sin(z * .7) * 1.4) * .05; b.ground((x, z) => { const d = Math.hypot(x, z - 2), a = Math.abs(z - rail), k = Math.min(1, Math.max(0, d - 2.5) / 5); return a < 1.3 ? .03 : a < 3.6 ? .05 + .42 * Math.sin((a - 1.3) / 2.3 * PI) * (.8 + .4 * Math.sin(x * 1.3) * Math.sin(x * .37)) + wave(x, z) * k * .4 : wave(x, z) * k + (z < -15 ? Math.min(14, (-15 - z) * .14) : 0); }, [-210, -150, -110, -80, -60, -46, -36, -28, -22, -17.5, -14, -11, -8.6, -6.6, -5, -3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6, 5, 6.6, 8.6, 11, 14, 17.5, 22, 28, 36, 46, 60, 80, 110, 150, 210], 110, -125, 40); yield;
+  const f = b.f, r = b.r; for (const [x, z, h] of [[-7, -16.5, 8.5], [-11.5, -18.5, 10.5], [-17, -16, 7.5], [-24, -20, 11], [9, -17.5, 8.5], [14.5, -20, 11], [21, -17, 8], [30, -20, 11]]) b.spruce(x, z, h); for (const [x, z, h] of [[-3.2, -18.5, 9.5], [3.4, -17, 8], [-14.5, -21, 10], [18, -22, 10], [6.4, -21, 10.5]]) b.bare(x, z, h, x < 4); yield;
+  for (let i = 0; i < 210; i++) { const x = r.u(-75, 75), z = -21 - r() * 42; b.tree(['fir0', 'alder', 'fir1', 'birch', 'alder'][r.i(5)], x, z, r.u(6.5, 12)); } for (let i = 0; i < 16; i++) b.wall(i % 2 ? 'wood0' : 'wood1', (i % 8 - 3.5) * 26, f(0, -70 - (i >> 3) * 24) - .5, -70 - (i >> 3) * 24, 30, 13, 0, .96); for (let i = 0; i < 34; i++) { const x = r.u(3.5, 30) * (r() < .5 ? -1 : 1), z = r.u(-6, 0); b.reeds(x, z, r.u(.6, 1.3)); } for (let i = 0; i < 12; i++) b.shrub(r.u(5, 26) * (r() < .5 ? -1 : 1), r.u(-6.2, -2), r.u(.8, 1.7)); b.prints('paw', [[-12, 1], [-6, -3], [-3, -5.6], [4, -5.8], [12, -3], [20, -4]]); b.mesh(g, 'snowfield'); yield;
+  const q = new Grow(2), Q = new THREE.Group(); q.rails(0, 0, -150, 150); Q.position.set(0, 1.28, rail); Q.rotation.y = PI / 2; g.add(Q); q.mesh(Q, 'rails'); horizon(g);
   const R = new THREE.Group(); R.position.set(6.2, 1.28, -9.5); R.rotation.y = PI / 2; g.add(R); const T = w.menuTrain = new Train(w, R, { z: 35.95, cars: 3 }); w.menuTick = dt => T.roll(dt, 0, false); yield;
-  const fir = (x, z, h) => { const q = Math.max(0, -16 - z) * .1; for (let i = 0; i < 5; i++) { const t = i / 5, r = h * .23 * (1 - t) ** .85 + .1; for (const [m, k, u] of [[green, 1, 0], [snow, .82, h * .07]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(r * k, h * .27, 8), m); c.position.set(x, q + h * (.2 + .8 * t) + u, z); c.rotation.y = i * 1.3 + x; c.castShadow = true; g.add(c); } } }, green = w.std({ color: '#35503f', roughness: .85 }); for (const [x, z, h] of [[-8, -19, 9], [-13, -23, 11], [-19, -20, 8], [-26, -26, 12], [4, -26, 10], [12, -22, 9], [20, -27, 12], [28, -21, 9], [-4, -30, 12], [36, -30, 12], [-36, -24, 10]]) fir(x, z, h); yield;
+  yield;
   // the place itself. boat: a group that a zone with rel: true rides on (thailand/icon.js); traffic: things that sail past, { o, v }
   w.zone('menu', { group: g, spawn: [0, 0, 0, 0], rects: [[-60, 60, -3.1, 14]], label: '' }); w.boat = new THREE.Group(); w.boat.position.set(0, -50, -60); g.add(w.boat); w.traffic = [];
   yield;

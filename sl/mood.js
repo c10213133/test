@@ -10,18 +10,31 @@ const DAY = { far: '#c3e0ee', near: '#92bccc', k: .75, d: .0046, s: 12, max: .50
 const EVE = { ...DAY, far: '#ffae6c', near: '#c07f86', k: .8, d: .0052, max: .52, mist: .9, top: '#465a9e', kt: .6, water: '#3a3440', disk: 1, float: .8, sun: ['#ffb870', 1.15], sky: ['#a8b2ea', 1.4], env: .7, exp: 1.1, gnd: ['#b9764c', 1.25], glow: 1, dust: '#ffc070' };
 const NIGHT = { ...DAY, far: '#2f3a6a', near: '#182040', k: .9, d: .009, s: 7, max: .5, mist: 1.2, top: '#0a1534', kt: .85, water: '#0b1424', disk: 0, moon: 1, float: .5, sun: ['#93a9e6', 1.15], sky: ['#8c9fcc', 1.25], gnd: ['#7a4c34', 1.5], glow: .12, cover: .8, dust: '#ffbe6a' };
 const ROOM = { ...DAY, far: '#f0dcb4', near: '#c6a884', k: .8, d: .011, s: 7, max: .28, mist: .2, float: .55, sun: ['#ffe9c4', 1.12], sky: ['#f0dfc6', .9], gnd: ['#b98452', 1.3], glow: .25, moss: .1 };
+const SNOW = { ...DAY, low: [.52, .40, -.70], mist: 1.3, far: '#e4e4e6', near: '#a9bed6', k: .85, d: .0044, s: 9, max: .48, top: '#4a84cc', kt: .75, sun: ['#ffdcae', 1.5], sky: ['#8bb0ec', .84], gnd: ['#a8b4cc', 1.0], env: .62, exp: .98, glow: .7, cover: .4, disk: .3, float: .35, dust: '#ffe8c0', moss: 0 };
 const M = (b, o) => ({ ...b, ...o });
 export const MOODS = {
   // one line for every place: a base (DAY, EVE, NIGHT, ROOM) and what is different here
   menu: M(DAY, { low: [-.60, .30, -.70], mist: 1.4, far: '#f3dcc8', near: '#b9c6d8', d: .0040, max: .46, top: '#6a9ad0', kt: .6, sun: ['#ffd9a8', 1.3], sky: ['#c4d4f0', 1.2], gnd: ['#d4dcea', 1.5], glow: .8, cover: .6, float: 0, moss: 0, water: '#24455a' }),
-  kushiro: M(DAY, { low: [-.62, .42, -.55], mist: 1.0, far: '#dbe7f0', near: '#b3c8d8', d: .0042, max: .46, top: '#5f97cf', kt: .6, sun: ['#ffe6c4', 1.25], sky: ['#bcd3f0', 1.15], gnd: ['#cfdcea', 1.5], glow: .5, cover: .55, float: 0, moss: 0 }),
-  ride: M(DAY, { low: [-.80, .46, -.34], mist: 1.1, far: '#dfe9f2', near: '#b9cbda', d: .0040, max: .5, top: '#5a94d0', kt: .6, sun: ['#ffe2b8', 1.3], sky: ['#cddcf2', 1.05], gnd: ['#d9c4a8', 1.5], glow: .5, cover: .5, float: .25, dust: '#ffe8c0', moss: 0 }),
-  shibecha: M(DAY, { low: [-.55, .50, -.60], mist: .9, far: '#dfeaf3', near: '#b6cbdc', d: .0036, max: .44, top: '#4f8fd2', kt: .65, sun: ['#ffe9cc', 1.3], sky: ['#bcd3f0', 1.15], gnd: ['#cfdcea', 1.5], glow: .5, cover: .4, float: 0, moss: 0 }),
+  // winter: a low sun, long blue shade, warm light. The ride has one mood for every stretch of the way; drift() glides from one to the next
+  kushiro: M(DAY, { low: [-.66, .31, -.60], mist: 1.0, far: '#f1e6d8', near: '#a3bcd8', k: .85, d: .0038, s: 14, max: .40, top: '#437fca', kt: .75, sun: ['#ffd49a', 1.75], sky: ['#86adec', .84], gnd: ['#9fb6da', 1.0], env: .62, exp: 1.02, glow: .8, cover: .38, disk: .4, float: .3, dust: '#fff0d8', moss: 0 }),
+  ride: M(SNOW, {}), close: M(SNOW, { low: [-.86, .26, -.34], sun: ['#ffcf94', 2.6], sky: ['#9dbcf0', 1.25], env: 1.0, d: .0030, max: .35 }), ride_close: M(SNOW, { low: [-.86, .26, -.30], sun: ['#ffcf94', 2.6], sky: ['#9dbcf0', 1.25], env: 1.0, d: .0030, max: .35 }), ride_town: M(SNOW, { low: [-.62, .34, -.66], mist: 1.4, far: '#f1e2cf', near: '#a6bcd6', d: .0046, s: 12, max: .46, top: '#4f88cc', sun: ['#ffd59c', 1.65], glow: 1, cover: .45, disk: .7 }),
+  ride_wood: M(SNOW, { low: [.52, .42, -.70], top: '#2f6cc0', kt: .8, far: '#cfdeee', near: '#9db9d8', d: .0036, max: .42, sun: ['#ffe4be', 1.6], sky: ['#7fa8ec', .80], glow: .6, cover: .25 }),
+  ride_lake: M(SNOW, { low: [.62, .34, .44], mist: 2.2, far: '#f0e8e0', near: '#c2cfde', d: .0082, s: 10, max: .66, top: '#8fb0d4', kt: .6, sun: ['#ffe6c8', 1.15], sky: ['#a9c0e6', 1.0], glow: 1, cover: .75, disk: 1 }),
+  ride_marsh: M(SNOW, { low: [.34, .33, -.82], top: '#3a76c6', far: '#e2dccf', near: '#a6bcd6', d: .0034, max: .40, sun: ['#ffd9a2', 1.65], glow: .8, cover: .22 }),
+  ride_gold: M(SNOW, { low: [.74, .25, -.42], mist: 1.8, top: '#4a7cc0', far: '#ffd9a4', near: '#a9acc8', k: .9, d: .0056, max: .46, sun: ['#ffc27a', 1.62], sky: ['#8aa6e4', .85], gnd: ['#b8a8b8', 1.1], glow: 1.2, cover: .4, disk: .8, dust: '#ffd890' }),
+  ride_farm: M(SNOW, { low: [-.70, .30, -.50], mist: 1.4, top: '#3f78c4', far: '#f6dcb8', near: '#a4b7d2', d: .0038, max: .42, sun: ['#ffd090', 1.65], glow: .9, cover: .26 }),
+  shibecha: M(DAY, { low: [-.60, .36, -.62], mist: 1.2, far: '#efe0cc', near: '#a8bdd6', k: .85, d: .0046, max: .48, top: '#3f7ac6', kt: .75, sun: ['#ffd8a0', 1.55], sky: ['#8bb0ec', .82], gnd: ['#a2b6d6', 1.0], env: .62, exp: .98, glow: .8, cover: .35, disk: .4, float: 0, moss: 0 }),
 };
-const HOURS = z => z.indoor ? ROOM : DAY, cols = new Map(), rgb = h => { let c = cols.get(h); if (!c) cols.set(h, c = new THREE.Color(h)); return c; }, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3();
-export const moodOf = z => MOODS[z.id] || HOURS(z);
+const HOURS = z => z.indoor ? ROOM : DAY, cols = new Map(), rgb = h => { if (h.isColor) return h; let c = cols.get(h); if (!c) cols.set(h, c = new THREE.Color(h)); return c; }, _c = new THREE.Color(), _d = new THREE.Color(), _v = new THREE.Vector3();
+export const moodOf = z => z.mood_ || MOODS[z.id] || HOURS(z);
+// the air of a place glides towards another mood; k: how much of the way in this frame (1: at once). Nothing new is made once it runs
+const COL = ['far', 'near', 'top', 'water', 'dust'], PAIRS = ['sun', 'sky', 'gnd'], NUM = ['k', 'd', 's', 'max', 'mist', 'kt', 'disk', 'float', 'env', 'exp', 'glow', 'moss', 'wet', 'cover'];
+export function drift(z, to, k) {
+  const B = MOODS[to]; let m = z.mood_; if (!m) { m = z.mood_ = { ...B, low: [...B.low] }; for (const n of COL) m[n] = rgb(B[n]).clone(); for (const n of PAIRS) m[n] = [rgb(B[n][0]).clone(), B[n][1]]; return; }
+  for (let i = 0; i < 5; i++) m[COL[i]].lerp(rgb(B[COL[i]]), k); for (let i = 0; i < 3; i++) { const a = m[PAIRS[i]], b = B[PAIRS[i]]; a[0].lerp(rgb(b[0]), k); a[1] += (b[1] - a[1]) * k; } for (let i = 0; i < 14; i++) m[NUM[i]] += (B[NUM[i]] - m[NUM[i]]) * k; for (let i = 0; i < 3; i++) m.low[i] += (B.low[i] - m.low[i]) * k;
+}
 // called by setTime with the plain colours of the hour; changes the world's lights and sky and writes the haze
-export function low(w, day, D) { const z = w.zone_, m = z && moodOf(z); if (m?.low && day === !m.moon) D.set(m.low[0], m.low[1] - (z.sink || 0), m.low[2]); }
+export function low(w, day, D) { const z = w.zone_, m = z && moodOf(z); if (m?.low && day === !m.moon) { D.set(m.low[0], m.low[1] - (z.sink || 0), m.low[2]); if (z.side) D.z *= 1 - z.side; if (z.bend) { const c = Math.cos(z.bend), s = Math.sin(z.bend), x = D.x; D.x = x * c + D.z * s; D.z = D.z * c - x * s; } } } // bend: the line curves, so the sun wanders round the train
 export function lay(w, top, hor, sun, night) {
   const z = w.zone_, m = z && !z.sea ? moodOf(z) : DAY, u = w.skyU, dayK = 1 - night;
   // a mood made for the day is dimmed when the clock runs on into the night

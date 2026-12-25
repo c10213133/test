@@ -1,6 +1,8 @@
 actors.js
 audio.js
 bears.json
+beasts.js
+beasts.json
 bites.js
 bites.json
 bites_data.js
@@ -19,7 +21,10 @@ game.js
 gpu.js
 hud.js
 index.html
+inside.js
+inside.json
 kit.json
+land.js
 levels.js
 life.js
 look.js

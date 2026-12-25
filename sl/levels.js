@@ -10,10 +10,12 @@ export function addDay(id, reg, { level, talk = {}, food = {} }) {
   REG[id] = reg; LEVELS[id] = level; level.food = food; Object.assign(TALK, talk); Object.assign(FOOD, food); const d = DAYS.find(q => q.id === id); if (d) d.open = true;
 }
 // models that several days share: REG.name = { json, size, build }, then needs: ['name'] in the day
-REG.snow = { json: 'snow.json', size: 415717, build: () => import('./day1.js').then(m => m.kitSnow) };
+REG.inside = { json: 'inside.json', size: 204978, build: () => import('./day1.js').then(m => m.kitMore) };
+REG.snow = { json: 'snow.json', size: 130840, build: () => import('./day1.js').then(m => m.kitMore) };
+REG.beasts = { json: 'beasts.json', size: 61284, build: () => import('./day1.js').then(m => m.kitMore) };
 // one line for every day. The id is the name of its files: day2 -> day2_data.js, day2.js (zones.py and the tests rely on it)
 import { LEVEL as L1, TALK as T1, FOOD as F1 } from './day1_data.js';
-addDay('day1', { needs: ['snow'], build: () => import('./day1.js').then(m => m.buildDay1) }, { level: L1, talk: T1, food: F1 });
+addDay('day1', { needs: ['inside', 'snow', 'beasts'], build: () => import('./day1.js').then(m => m.buildDay1) }, { level: L1, talk: T1, food: F1 });
 
 // hints name the right button: phones have a Photo button, keyboards have F
 const shot = matchMedia('(pointer:coarse)').matches ? 'Tap Photo' : 'Press F'; for (const id in LEVELS) for (const s of LEVELS[id].steps) s.hint = s.hint.replace('{photo}', shot);
