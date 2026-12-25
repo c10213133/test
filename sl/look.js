@@ -193,7 +193,7 @@ export function edges(g, o) { const p = o.attributes.position, E = new Uint16Arr
 // 4 up as the eye sees it + height of the eye, 5 mist near the ground: strength, how fast it thins upward,
 // 8 wet ground, how bright the lamps lie on it, -, moss, 9 -, -, -, height of the ground
 const S = THREE.ShaderChunk, AIRDEF = '\n#ifndef AIR_\n#define AIR_\nuniform vec4 uAir[10];\n#endif\n';
-S.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogV;\n#endif'; S.fog_vertex = '#ifdef USE_FOG\nvFogV=mvPosition.xyz;\n#endif';
+S.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogV;\n' + AIRDEF + '#endif'; /* AIR 9: x, y: the line bends in a film (x += k * z * z from the place y on); the shade is worked out before the bend, so it stays right */ S.project_vertex += '\n#ifdef USE_FOG\n{float bz=clamp(cameraPosition.z+dot(viewMatrix[2].xyz,mvPosition.xyz)-uAir[9].y,-170.,170.);mvPosition.xyz+=viewMatrix[0].xyz*(uAir[9].x*bz*bz);gl_Position=projectionMatrix*mvPosition;}\n#endif'; S.fog_vertex = '#ifdef USE_FOG\nvFogV=mvPosition.xyz;\n#endif';
 S.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor;varying vec3 vFogV;\n#define vFogDepth (-vFogV.z)\nuniform float fogNear;uniform float fogFar;\n' + AIRDEF + '#endif';
 // light from behind draws a bright line round people and bears: n and v as the shader has them
 export const RIM = `float rim_(vec3 n,vec3 p){float b=dot(normalize(p),uAir[2].xyz);return pow(1.-abs(dot(n,normalize(p))),3.)*smoothstep(-.1,.9,b)*uAir[2].w;}`;
@@ -202,29 +202,33 @@ export const HAZE = `if(uAir[0].w>0.){float fd=length(vFogV),fy=uAir[4].w+dot(vF
 S.fog_fragment = '#ifdef USE_FOG\n' + HAZE + '{float fogFactor=smoothstep(fogNear,fogFar,vFogDepth);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);}\n#endif';
 THREE.UniformsLib.fog.uAir = { value: AIR }; for (const k in THREE.ShaderLib) if (THREE.ShaderLib[k].uniforms?.fogColor) THREE.ShaderLib[k].uniforms.uAir = { value: AIR };
 
-// Clouds: painted once into a picture that goes three times round the sky. r how thick, g lit from above, b broken edge, a thin high veils
+// Clouds: painted once into a picture that comes round again on all sides. r low stratus (how thick), g lit from above, b fibres of high cirrus, a its thin veil
 const CLOUDS = PAINTER.slice(0, PAINTER.indexOf('void main()')) + `
-// round heaps that melt into each other; w: how firmly the nearest one wins
-float puffs(vec2 p,vec2 n,float s,float r0,out vec2 nr){vec2 g=p*n,i=floor(g),f=g-i;float W=.02,H=0.;nr=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=vec2(float(x),float(y));vec4 r=h4(mod(i+c,n),s);float bank=vn((i+c+.5)/n,vec2(4.,5.),211.)*.75+vn((i+c+.5)/n,vec2(9.,9.),212.)*.25;float R=r0*(.55+.6*r.z)*smoothstep(.44,.66,bank-abs((i.y+c.y+.5)/n.y-.34)*.35);vec2 d=(f-c-.2-r.xy*.6)*vec2(1.,1.25);float q=max(R*R-dot(d,d),0.),w=q*q*q*60.;nr+=d/max(R,.05)*w;H+=q*w;W+=w;}nr/=W;return H/W;}
-void main(){vec2 w=(vec2(fb(u,vec2(16.,8.),213.),fb(u,vec2(16.,8.),214.))-.5)*.05;vec2 p=u+w*.6;vec2 n1,n2,n3;float a=puffs(p,vec2(12.,9.),221.,.95,n1),b=puffs(p,vec2(26.,20.),222.,.95,n2),c=puffs(p+w,vec2(54.,40.),223.,.95,n3);
- float H=a+b*.42+c*.16,fl=fb(u,vec2(48.,24.),224.)-.5;float th=smoothstep(.015,.15,H+fl*.09);float up=clamp(.50+n1.y*.42+n2.y*.30+n3.y*.16-n1.x*.10+fl*.34,0.,1.);
- float edge=1.-smoothstep(.02,.30,H);float v=smoothstep(.50,.86,fb(vec2(u.x+u.y,u.y),vec2(3.,16.),225.)*.75+fb(vec2(u.x+u.y,u.y),vec2(9.,60.),226.)*.25);
- gl_FragColor=vec4(th*smoothstep(.0,.05,u.y)*smoothstep(1.,.86,u.y),up,edge,v*smoothstep(.15,.4,u.y)*smoothstep(1.,.8,u.y));}`;
+float bank(vec2 p){return fb(p,vec2(4.,13.),221.)*.62+fb(p+.17,vec2(9.,34.),223.)*.38;}
+void main(){vec2 w=vec2(fb(u,vec2(5.,7.),213.),fb(u,vec2(5.,7.),214.))-.5,p=u+w*.07;float D=bank(p),up=D-bank(p+vec2(.0,.022));
+ // fibres of ice, combed by the wind and bent where it turns; they lie in patches
+ vec2 q=u+(vec2(fb(u,vec2(3.),231.),fb(u,vec2(3.),232.))-.5)*vec2(.08,.13);float f=fb(q,vec2(2.,26.),233.)*.42+fb(q,vec2(6.,90.),234.)*.58,pa=smoothstep(.42,.66,fb(u+w*.1,vec2(3.,4.),235.));
+ gl_FragColor=vec4(clamp((D-.28)/.44,0.,1.),clamp(.5+up*4.,0.,1.),smoothstep(.38,.70,f)*pa,smoothstep(.36,.70,fb(q,vec2(3.,8.),236.)));}`;
 let CT = null;
 export function clouds(renderer) {
-  if (CT) return CT.texture; const rt = CT = new THREE.WebGLRenderTarget(2048, 1024, { depthBuffer: false, wrapS: THREE.RepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter }), m = new THREE.ShaderMaterial({ uniforms: { K: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: CLOUDS, depthTest: false, depthWrite: false, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), old = renderer.getRenderTarget(); q.frustumCulled = false; renderer.setRenderTarget(rt); renderer.render(q, new THREE.Camera()); renderer.setRenderTarget(old); m.dispose(); q.geometry.dispose(); return rt.texture;
+  if (CT) return CT.texture; const rt = CT = new THREE.WebGLRenderTarget(2048, 1024, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, minFilter: THREE.LinearFilter }), m = new THREE.ShaderMaterial({ uniforms: { K: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: CLOUDS, depthTest: false, depthWrite: false, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), old = renderer.getRenderTarget(); q.frustumCulled = false; renderer.setRenderTarget(rt); renderer.render(q, new THREE.Camera()); renderer.setRenderTarget(old); m.dispose(); q.geometry.dispose(); return rt.texture;
 }
 export const SKY = `uniform vec3 top,hor,sunC,sunD,opp;uniform float night,t,cover,disk;uniform sampler2D cl;varying vec3 d;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sunD),0.),s2=s*s,s8=s2*s2*s2*s2;
- float az=dot(normalize(v.xz+1e-5),normalize(sunD.xz))*.5+.5;vec3 hc=mix(opp,hor,smoothstep(.05,.75,az));vec3 c=mix(hc,top,pow(smoothstep(-.02,.72,y),.62));c=mix(c,mix(hc,vec3(1.),.10*(1.-night)),exp(-y*13.)*.7);
- c+=sunC*(s8*.20+s8*s8*s8*.30+pow(s,90.)*.5*disk)*(1.-night*.8);float disc=smoothstep(cos(.034+.075*disk),cos(.026+.062*disk),s);
- if(night<.86)c=mix(c,c+mix(vec3(9.),vec3(2.6,2.2,1.5),disk)*sunC,disc);else{float m=smoothstep(.9987,.9990,s);vec3 q=v-sunD;c=mix(c,vec3(.95,.93,.84)*(1.12-.42*smoothstep(.40,.66,textureLod(cl,q.xy*4.6+vec2(.37,.61),1.).g))*(.72+.28*smoothstep(.9987,.9997,s)),m);}
- float el=asin(clamp(v.y,0.,1.)),a=atan(v.z,v.x);vec4 k=textureLod(cl,vec2(a*.47746+t*.0009,el*.98),0.);float cv=k.r*cover*smoothstep(.0,.05,y),ve=k.a*.42*cover;
+void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=clamp(dot(v,sunD),0.,1.),s2=s*s,s8=s2*s2*s2*s2,an=sqrt(max(2.-2.*s,0.));
+ // winter air: a pale blue that whitens slowly down to the horizon, whiter still on the side of the sun
+ float az=dot(normalize(v.xz+1e-5),normalize(sunD.xz))*.5+.5;vec3 hc=mix(opp,hor,smoothstep(.0,.9,az));vec3 c=mix(hc,top,pow(smoothstep(-.02,.72,y),.78));c=mix(c,mix(hc,vec3(1.),.16*(1.-night)),exp(-y*9.)*.75);
+ // the sun: a point too bright to have a rim, its glow in three steps, no disc
+ c+=sunC*(exp(-an*3.2)*(.07+.13*disk)+exp(-an*11.)*(.26+.22*disk)+exp(-an*42.)*1.1)*(1.-night*.8);
+ if(night<.86){c+=mix(vec3(1.),sunC,.5)*(26.*exp(-an*an*7200.)+2.2*exp(-an*an*900.))*(1.-night);
+  if(disk>.02){vec3 h=vec3(an)-vec3(.380,.387,.394);vec3 ring=smoothstep(-.014,.006,h)*exp(-max(h,0.)*13.);float dog=exp(-pow((v.y-sunD.y)*34.,2.));c+=sunC*ring*(.055+dog*.26*exp(-max(h.y,0.)*22.))*disk*smoothstep(.0,.10,y);c+=sunC*exp(-pow((1.-dot(normalize(v.xz+1e-5),normalize(sunD.xz)))*2600.,1.))*exp(-abs(v.y-sunD.y)*9.)*.16*disk;}} // ice crystals: ring at 22 degrees, sun dogs, a pillar
+ else{float m=smoothstep(.9987,.9990,s);vec3 q=v-sunD;c=mix(c,vec3(.95,.93,.84)*(1.12-.42*smoothstep(.40,.66,textureLod(cl,q.xy*4.6+vec2(.37,.61),1.).g))*(.72+.28*smoothstep(.9987,.9997,s)),m);}
+ float el=asin(clamp(v.y,0.,1.)),a=atan(v.z,v.x);vec4 k=textureLod(cl,vec2(a*.31831+t*.0005,el*.80+.03),0.),k2=textureLod(cl,v.zx/(y+.17)*.15+vec2(t*.0004,.0),0.);
+ float cv=smoothstep(.86-cover*.62,1.22-cover*.45,k.r+(k.g-.5)*.10)*smoothstep(.0,.05,y)*smoothstep(.86,.30,y),ve=clamp(k2.b*1.05+k2.a*.12,0.,1.)*smoothstep(.04,.24,y)*(.22+.60*cover);
  if(night>.02&&v.y>.03){vec2 g=vec2(a*46.,el*46.),i=floor(g);float r=h(i),sz=h(i+7.);vec2 f=fract(g)-.5-(vec2(h(i+3.),h(i+5.))-.5)*.6;f.x*=cos(el);c+=mix(vec3(1.,.86,.7),vec3(.75,.86,1.),sz)*step(.80,r)*smoothstep(.05+.09*sz*sz,.0,length(f))*(.7+.3*sin(t*1.7+r*90.))*night*(1.-cv)*smoothstep(.03,.35,v.y)*1.5;float mx=dot(v,normalize(vec3(.62,-.42,-.55)))+(k.g-.5)*.05,mb=exp(-mx*mx*26.),ml=textureLod(cl,vec2(mx*.9+a*.3,a*.42),2.).g;c+=(vec3(.055,.050,.085)*mb+vec3(.075,.055,.060)*mb*mb*ml)*night*smoothstep(.02,.4,y)*(1.-cv);
  vec2 g2=vec2(a*92.,el*92.),i2=floor(g2);float r2=h(i2+11.);c+=vec3(.8,.86,1.)*step(.86-mb*.12,r2)*smoothstep(.16,.0,length(fract(g2)-.5))*(.25+.45*mb)*night*(1.-cv)*smoothstep(.06,.4,v.y);}
- vec3 lit=mix(mix(hc,vec3(1.),.80)*mix(vec3(1.),sunC,.35),hc*1.15+.02,night),sha=mix(mix(mix(top,hc,.55),vec3(1.),.22),mix(top,hc,.4)*.8,night);vec3 cc=mix(sha,lit,smoothstep(.12,.66,k.g));cc+=sunC*(k.b*(s8*1.1+s2*.12)+s8*.12)*(1.-night*.7);
- c=mix(c,mix(lit,hc,.35),ve*(1.-cv));c=mix(c,mix(cc,hc,exp(-y*7.)*.55),cv*.94);
+ vec3 lit=mix(mix(hc,vec3(1.),.62)*mix(vec3(1.),sunC,.25),hc*1.15+.02,night),sha=mix(mix(mix(top,hc,.70),vec3(.80),.35),mix(top,hc,.4)*.8,night);vec3 cc=mix(sha,lit,smoothstep(.20,.80,k.g+s8*.25));cc+=sunC*(s8*.16+exp(-an*9.)*.35)*(1.-night*.7);
+ c=mix(c,lit+sunC*(s8*.10+exp(-an*14.)*.5)*(1.-night),ve*(1.-cv)*.72);c=mix(c,mix(cc,hc,exp(-y*9.)*.6),cv*.80);
  gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
