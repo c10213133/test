@@ -4,7 +4,7 @@ const STEP = .89, N = 60;
 export function firstGuess(gl, touch) { // millions of pixels this device should draw comfortably, and the starting level
   let name = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { }
   const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 4, big = Math.min(screen.width, screen.height) > 700;
-  if (touch) { let mp = .62; if (/Mali-(T|4|G3|G5)|Adreno.*\b[2-5]\d\d\b|Adreno.*\b6[01]\d\b|PowerVR/i.test(name) || mem <= 3 || cores <= 4 && !/Apple/i.test(name)) mp = .40; else if (/Adreno.*\b(7[3-9]\d|8\d\d)\b|Mali-G7[1-9]\d|Immortalis|Xclipse/i.test(name)) mp = .8; if (big) mp *= 1.6; return { mp, lvl: 1 }; }
+  if (touch) { let mp = 1.5; /* a phone screen has 2.5 to 3 million pixels: far fewer look like coarse grain. Pace steps down where the phone cannot keep up */ if (/Mali-(T|4|G3|G5)|Adreno.*\b[2-5]\d\d\b|Adreno.*\b6[01]\d\b|PowerVR/i.test(name) || mem <= 3 || cores <= 4 && !/Apple/i.test(name)) mp = .62; else if (/Adreno.*\b(7[3-9]\d|8\d\d)\b|Mali-G7[1-9]\d|Immortalis|Xclipse/i.test(name)) mp = 1.7; if (big) mp *= 1.6; return { mp, lvl: 1 }; }
   if (/SwiftShader|llvmpipe|Basic Render/i.test(name)) return { mp: .5, lvl: 0 };
   if (/Intel/i.test(name) && !/Arc|Xe/i.test(name) || mem <= 4 || cores <= 2) return { mp: 1.3, lvl: 1 };
   return { mp: /Intel|Radeon\(TM\) Graphics|Vega/i.test(name) ? 2.2 : 6, lvl: 2 };

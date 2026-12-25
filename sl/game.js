@@ -39,12 +39,12 @@ renderer.debug.checkShaderErrors = !window.FILES && !window.FAST; // asking ever
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, .08, 3200); camera.layers.enable(1);
 let post = null, Q = {}, qKey = '', world, big, cub, act, fol; const dark = corners(); scene.add(dark);
 // detail per level; pr: the most pixels per point. Between that and the least the pixel ratio follows the frame rate (pace.js)
-const LEVELS_Q = touch ? [{ pr: 1.35, fur: 7, sh: 1024 }, { pr: 2, fur: 10, sh: 1024 }, { pr: 2, fur: 16, sh: 2048, water: true, bloom: true }] : [{ pr: 1, fur: 7, sh: 1024 }, { pr: 1.35, fur: 12, sh: 1024, water: true, bloom: true }, { pr: 2, fur: 26, sh: 2048, water: true, bloom: true }];
-const guess = firstGuess(renderer.getContext(), touch); let autoLvl = save.pace?.lvl ?? guess.lvl;
-const pace = new Pace({ touch, apply: pr => { renderer.setPixelRatio(pr); resize(); }, level: d => { const l = clamp(autoLvl + d, 0, touch ? 1 : 2); if (l !== autoLvl) { autoLvl = l; save.pace = { lvl: l }; store(); applyQuality(); } }, keep: pr => { save.pace = { lvl: autoLvl, pr: +pr.toFixed(3) }; } });
+const LEVELS_Q = touch ? [{ pr: 1.6, fur: 9, sh: 1024 }, { pr: 2.6, fur: 14, sh: 2048 }, { pr: 3, fur: 18, sh: 2048, water: true, bloom: true }] : [{ pr: 1, fur: 7, sh: 1024 }, { pr: 1.35, fur: 12, sh: 1024, water: true, bloom: true }, { pr: 2, fur: 26, sh: 2048, water: true, bloom: true }];
+const guess = firstGuess(renderer.getContext(), touch); let autoLvl = save.pace2?.lvl ?? guess.lvl;
+const pace = new Pace({ touch, apply: pr => { renderer.setPixelRatio(pr); resize(); }, level: d => { const l = clamp(autoLvl + d, 0, touch ? 1 : 2); if (l !== autoLvl) { autoLvl = l; save.pace2 = { lvl: l }; store(); applyQuality(); } }, keep: pr => { save.pace2 = { lvl: autoLvl, pr: +pr.toFixed(3) }; } });
 function applyQuality() {
   const auto = save.set.q === 'auto', l = auto ? autoLvl : { low: 0, mid: 1, high: 2 }[save.set.q], css = innerWidth * innerHeight / 1e6; Q = LEVELS_Q[l]; const top = Math.min(devicePixelRatio, Q.pr);
-  pace.on = auto; pace.set(auto ? save.pace?.pr ?? Math.sqrt(guess.mp / css) : touch && l < 2 ? Math.min(top, 1.35) : top, touch ? .8 : Math.min(.75, top), top); renderer.setPixelRatio(pace.pr);
+  pace.on = auto; pace.set(auto ? save.pace2?.pr ?? Math.sqrt(guess.mp / css) : touch && l < 2 ? Math.min(top, 1.35) : top, touch ? .8 : Math.min(.75, top), top); renderer.setPixelRatio(pace.pr);
   const sh = world.sun.shadow; world.reflect(!!Q.water); if (sh.mapSize.x !== Q.sh) { sh.mapSize.set(Q.sh, Q.sh); sh.map?.dispose(); sh.map = null; } big.setLayers(Q.fur); cub.setLayers(Q.fur); paintU.hi.value = l > 0 ? 1 : 0;
   const want = !LITE || Q.bloom ? (Q.bloom ? 2 : 1) : 0; if (want !== (post ? post.bloom ? 2 : 1 : 0)) { post?.dispose(); post = want ? new Post(renderer, want === 2, paintU.night) : null; } dark.visible = !post; halosOn(want !== 2); qKey = `${l}${want}`;
   resize();
