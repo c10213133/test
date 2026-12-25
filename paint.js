@@ -121,8 +121,8 @@ export const paintByName = m => REAL[m.name] ? paint(m, ...REAL[m.name]) : KINDS
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 export function normalFrom(c, k) {
-  const w = c.width, h = c.height, s = c.getContext('2d').getImageData(0, 0, w, h).data, [o, g] = cv(w, h), im = g.createImageData(w, h), H = (x, y) => s[(((y + h) % h) * w + (x + w) % w) * 4] / 255;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * k, dy = (H(x, y + 1) - H(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; im.data[i] = 128 - dx / l * 127; im.data[i + 1] = 128 + dy / l * 127; im.data[i + 2] = 128 + 127 / l; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); return tex(o);
+  const w = c.width, h = c.height, s = c.getContext('2d').getImageData(0, 0, w, h).data, [o, g] = cv(w, h), im = g.createImageData(w, h), D = im.data;
+  for (let y = 0; y < h; y++) { const r = y * w, u = (y + 1) % h * w, o_ = (y + h - 1) % h * w; for (let x = 0; x < w; x++) { const dx = (s[(r + (x + 1) % w) * 4] / 255 - s[(r + (x + w - 1) % w) * 4] / 255) * k, dy = (s[(u + x) * 4] / 255 - s[(o_ + x) * 4] / 255) * k, l = Math.sqrt(dx * dx + dy * dy + 1), i = (r + x) * 4; D[i] = 128 - dx / l * 127; D[i + 1] = 128 + dy / l * 127; D[i + 2] = 128 + 127 / l; D[i + 3] = 255; } } g.putImageData(im, 0, 0); return tex(o);
 }
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
 export function slabs(rnd, W = 1024) {

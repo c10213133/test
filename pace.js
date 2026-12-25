@@ -22,12 +22,13 @@ export class Pace {
     this.t[this.n++] = raw; if (this.want && quiet) { const w = this.want; this.want = 0; this.up = this.now; this.go(w); return; } if (this.n < N) return; this.n = 0;
     this.s.set(this.t); this.s.sort(); const mid = this.s[N >> 1]; let bad = 0; for (let i = 0; i < N; i++) if (this.t[i] > this.goal * 1.5) bad++;
     if (this.goal > .03 && mid < .025) { this.goal = 1 / 60; this.tries = 0; } // full speed is back (low power mode was turned off)
-    if (mid > this.goal * 1.25 || bad > N * .2) { // too slow
+    const slow = mid > this.goal * 1.25; if (!slow && bad > N * .2 && !this.twice) { this.twice = 1; this.good = 0; return; } /* a few long frames, but the usual one is in time: wait for a second look before the picture changes */ if (bad <= N * .2) this.twice = 0;
+    if (slow || bad > N * .2) { // too slow
       this.good = 0; this.want = 0; if (this.now - this.up < 12) { this.need = Math.min(900, this.need * 5); this.up = -99; }
       if (!this.tries) { this.from = this.pr; this.was = mid; } this.tries++;
       if (this.tries > 3 && mid > this.was * .9) { // fewer pixels change nothing: the browser is holding the rate (low power mode) or the processor is the limit
         if (mid > .029 && mid < .038) { this.goal = 1 / 30; this.go(this.from); } else { this.drop = 1; this.go(Math.max(this.min, this.from * STEP)); } this.tries = 0; this.wait = 240; return; }
-      if (this.pr > this.min + .01) this.go(this.pr * STEP); else this.drop = 1;
+      if (this.pr > this.min + .01) this.go(this.pr * (slow ? Math.max(STEP * STEP, Math.min(STEP, Math.sqrt(this.goal * 1.08 / mid))) : STEP)); /* far too slow: one step of the right size instead of two that are seen */ else this.drop = 1;
     } else { // in low power mode (goal 1/30) the picture stays as it is: spare room cannot be seen from here
       this.tries = 0; if (bad <= 2) this.good += N * this.goal; if (this.goal < .03 && this.good > this.need) { this.good = 0; if (this.pr < this.max - .01) this.want = this.pr / STEP; else this.lift = 1; } }
   }

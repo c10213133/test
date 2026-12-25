@@ -92,10 +92,11 @@ export class Bear {
     this.root = new THREE.Group(); this.rig = new THREE.Group(); this.root.add(this.rig); this.scale = scale; this.pre = pre;
     const body = src.getObjectByName(pre + '_body').clone(true); body.position.x = 0; body.position.z = 0; this.rig.add(body); this.rig.scale.setScalar(scale);
     this.p = {}; this.furs = []; this.furN = { value: layers }; this.uWet = { value: 0 }; this.uSee = { value: 1 }; this.furMax = layers; this.furLen = .07 * (pre === 'B' ? 1.15 : 1) * scale;
-    body.traverse(o => {
+    const glass = []; body.traverse(o => {
       const n = o.name.replace(pre + '_', ''); if (['body', 'head', 'earL', 'earR', 'legL', 'legR', 'armL', 'armR', 'backpack'].includes(n) && !this.p[n]) this.p[n] = o;
-      if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.transparent) paintByName(o.material); }
+      if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.transparent) { paintByName(o.material); if (o.material.side === 2 && !Object.hasOwn(o.material, 'onBeforeCompile')) glass.push(o); } }
     });
+    for (const o of glass) { const [a, b] = o.material.userData.pair ||= [1, 0].map(side => { const m = o.material.clone(); m.side = side; return m; }), f = new THREE.Mesh(o.geometry, b); o.material = a; f.castShadow = f.receiveShadow = true; f.layers.mask = o.layers.mask; o.add(f); } // back and front of the glass as two meshes: three.js does the same with one, but sets up its program twice in every frame
     this.bag = body.getObjectByName(pre + '_bag'); this.mask = body.getObjectByName(pre + '_mask'); this.strap = body.getObjectByName(pre + '_strap'); this.hat = body.getObjectByName(pre + '_hat'); this.maskUp = this.mask.position.clone(); this.gear({});
     this.maskModel = this.mask.clone(); this.weld(body, shared);
     this.rest = {}; for (const k in this.p) this.rest[k] = { r: this.p[k].rotation.clone(), y: this.p[k].position.y };

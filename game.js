@@ -8,7 +8,7 @@ import { World, rnd } from './world.js';
 import { adopt as adoptNature, installNature } from './nature.js';
 import { openPeople } from './people.js';
 import { handOver } from './crowds.js';
-import { fetchModel, openModel, prefetch, breathe as slice } from './models.js';
+import { fetchModel, openModel, openFolk, ready, prefetch, breathe as slice } from './models.js';
 import * as D from './days.js';
 import { Bear } from './actors.js';
 import { canalZ } from './day2.js';
@@ -35,6 +35,7 @@ const touch = matchMedia('(pointer:coarse)').matches; if (touch) document.body.c
 const canvas = $('c'); let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, stencil: false, powerPreference: 'high-performance' }); } catch { window.BOOT?.stop('This browser has WebGL turned off. Try another browser, or turn on hardware acceleration.'); throw new Error('no webgl'); }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.debug.checkShaderErrors = !window.FILES && !window.FAST; // asking every program for its log makes the phone wait; the released game does not
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, .08, 3200); camera.layers.enable(1);
 let post = null, Q = {}, qKey = '', world, big, cub, act, fol; const dark = corners(); scene.add(dark);
 // detail per level; pr: the most pixels per point. Between that and the least the pixel ratio follows the frame rate (pace.js)
@@ -48,12 +49,12 @@ function applyQuality() {
   const want = !LITE || Q.bloom ? (Q.bloom ? 2 : 1) : 0; if (want !== (post ? post.bloom ? 2 : 1 : 0)) { post?.dispose(); post = want ? new Post(renderer, want === 2, paintU.night) : null; } dark.visible = !post; halosOn(want !== 2); qKey = `${l}${want}`;
   resize();
 }
-function resize() { const w = innerWidth, h = innerHeight; FR = null; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post?.setSize(canvas.width, canvas.height); if (world) world.fire.u.px.value = renderer.getPixelRatio() * h / 760; }
+function resize() { const w = innerWidth, h = innerHeight; FR = null; dirty = true; /* a new canvas is empty: draw at once, also while paused */ renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post?.setSize(canvas.width, canvas.height); if (world) world.fire.u.px.value = renderer.getPixelRatio() * h / 760; }
 addEventListener('resize', resize); addEventListener('orientationchange', () => { for (const t of [120, 500]) setTimeout(() => dispatchEvent(new Event('resize')), t); });
 const busy = b => b.root.visible && (b.vel.x * b.vel.x + b.vel.y * b.vel.y + b.vel.z * b.vel.z > 1e-4 || b.wave > 0 || b.eat > 0 || b.land > 0);
 function render() { if (mode === 'photo' && S) { fitLens(lensNew ? -1 : lensT); lensNew = false; lensT = 0; } if (busy(big) || busy(cub) || mode === 'cut' || mode === 'spa' || mode === 'bite') world.stir = .5; world.pre(); { const px = canvas.height / 2 / Math.tan(camera.fov * Math.PI / 360); big.lod(camera, px); cub.lod(camera, px); } renderer.toneMappingExposure = packExposure(world.exposure * (world.zone_.indoor ? 1.1 : 1), world.night); post ? post.render(scene, camera) : renderer.render(scene, camera); }
 // behind the dark screen: programs, textures and buffers of the place that comes next, so that nothing is left to prepare while playing
-let hold = 0, lost = false; const prepare = () => window.__hold ? null : warm(renderer, scene, camera, world.zone_.group, [big.root, cub.root, world.fire.pts, world.fire.low, ...duo.parts, ...world.parts().groups.slice(1)], post?.rt || null, qKey, render);
+let hold = 0, lost = false, dirty = false, building = false; /* a day is being built behind the dark screen: nothing else may take the processor's time */ const prepare = () => window.__hold ? null : warm(renderer, scene, camera, world.zone_.group, [big.root, cub.root, world.fire.pts, world.fire.low, ...duo.parts, ...world.parts().groups.slice(1)], post?.rt || null, qKey, render);
 
 // ---------- state ----------
 let FR = null; const frR = () => FR ||= $('fr').getBoundingClientRect(); // photo frame, measured once
@@ -371,9 +372,11 @@ function marker() {
   if (wayAt === step.id && lead) { wv.lerp(pv, .14); pv.copy(wv); } else wv.copy(pv); wayAt = lead ? step.id : 0; /* round a corner it glides, it does not jump */
   camera.updateMatrixWorld(); mark(camera, pv, (t.n ? t.n + '\n' : '') + Math.round(t.d) + ' m');
 }
+// how long a picture may stay: the menu moves gently and is content with 30 a second, behind a full page of text nearly nothing is needed, and a paused game is a still
+const lazy = () => dirty ? 0 : mode === 'pause' ? 700 : mode === 'menu' ? !$('days').hidden || !$('setup').hidden ? 160 : 32 : 0;
 function frame(ms) {
-  requestAnimationFrame(frame); pace.beat((ms - beat) / 1000 || 0); beat = ms; if (pace.skip(ms)) return;
-  const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold || lost) return; tick(dt); if (hold) return; render(); if (capture) { const f = capture; capture = null; f(grab()); }
+  requestAnimationFrame(frame); pace.beat((ms - beat) / 1000 || 0); beat = ms; if (ms - last < lazy() - 4) return; if (pace.skip(ms)) return;
+  const raw = (ms - last) / 1000 || 0, dt = Math.min(raw, .05); last = ms; if (window.__hold || lost || building) return; tick(dt); if (hold) return; dirty = false; render(); if (capture) { const f = capture; capture = null; f(grab()); }
   if (mode === 'play' || mode === 'bite') pace.frame(raw, act.idle > .3 || mode === 'bite');
 }
 
@@ -432,16 +435,18 @@ function setup(id, from) { // choose where in the day to begin, and how strict t
 const goodLine = () => { const c = navigator.connection; return !c || !(c.saveData || /2g|3g/.test(c.effectiveType || '')); }; // Safari does not say, so it counts as good
 const nextDay = id => DAYS.filter(d => d.open)[DAYS.filter(d => d.open).findIndex(d => d.id === String(id)) + 1]?.id;
 const fetchAhead = id => { if (id && goodLine()) D.ahead(String(id)); };
+// while the bears are playing: on wifi (or where the browser does not say) tomorrow's files come one by one into the browser's store
+const wifi = () => { const c = navigator.connection; return goodLine() && (!c?.type || c.type === 'wifi' || c.type === 'ethernet'); }; let storedFor = ''; setInterval(() => { if (!S || mode !== 'play' || storedFor === S.lv || document.hidden || !wifi()) return; const lv = storedFor = S.lv, n = nextDay(lv); if (n) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => D.store(String(n), () => S?.lv === lv && wifi())), 20000); }, 9000);
 const TIPS = ['Tip: Middle Bear jumps higher, Big Bear runs faster.', 'Tip: every day hides a few travel stamps.', 'Tip: wave at people. Some wave back.', 'Tip: photos fill the album at the end of the day.', 'Tip: you can start from any scene in Choose a day.'];
 function park() { S = null; step = null; fwOn = false; zone = world.zones.pier; world.show('pier'); off.set(0, 0, 0); } // nothing of the old day may be on show while it is taken down
 async function ensure(id) { // the scenes of day id, built when it starts; the day before it makes room
-  id = String(id); const t = $('f2').textContent; let shown = -1; const slow = performance.now() + 700, pct = p => { const n = Math.min(99, Math.round(p * 100)); if (n !== shown && performance.now() > slow) { $('f2').textContent = `Loading this day  ${n}%`; shown = n; } if ($('f3').textContent === '' && performance.now() > slow) $('f3').textContent = TIPS[Math.random() * TIPS.length | 0]; };
-  for (;;) try { await D.open(id, pct, park); break; } catch (e) { console.warn(e); if (await outdated()) return new Promise(() => { }); if (e.broken || !await askRetry()) throw new Error('back to the menu'); }
-  $('f2').textContent = t; $('f3').textContent = ''; world.reflect(Q.water);
+  id = String(id); const t = $('f2').textContent; let shown = -1; const slow = performance.now() + 700, pct = p => { const n = Math.min(99, Math.round(p * 100)); if (n !== shown && performance.now() > slow) { $('f2').textContent = `Loading this day  ${n}%`; $('fp').hidden = false; $('fp').style.setProperty('--p', n); shown = n; } if ($('f3').textContent === '' && performance.now() > slow) $('f3').textContent = TIPS[Math.random() * TIPS.length | 0]; };
+  building = true; try { for (;;) try { if (!folkHere) { D.ahead(id); await folk(); } await D.open(id, pct, park); break; } catch (e) { console.warn(e); if (await outdated()) return new Promise(() => { }); if (e.broken || !await askRetry()) throw new Error('back to the menu'); } } finally { building = false; }
+  $('f2').textContent = t; $('f3').textContent = ''; $('fp').hidden = true; world.reflect(Q.water);
 }
 // a page left open over a release asks for files that have changed since: start afresh with the new version
 const outdated = async () => { if (!window.FILES) return false; try { const v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (v.build === BUILD) return false; location.replace(location.pathname + '?v=' + v.build); return true; } catch { return false; } };
-const askRetry = () => new Promise(done => { const box = $('f4'), t = $('f2').textContent; $('f3').textContent = ''; $('f2').textContent = navigator.onLine === false ? 'You are offline. This day is not on your phone yet.' : 'The download stopped. Nothing is lost.'; box.hidden = false; const go = v => () => { box.hidden = true; $('f2').textContent = t; removeEventListener('online', yes); done(v); }, yes = go(true); $('f4y').onclick = yes; $('f4n').onclick = go(false); addEventListener('online', yes); });
+const askRetry = () => new Promise(done => { const box = $('f4'), t = $('f2').textContent; $('f3').textContent = ''; $('fp').hidden = true; $('f2').textContent = navigator.onLine === false ? 'You are offline. This day is not on your phone yet.' : 'The download stopped. Nothing is lost.'; box.hidden = false; const go = v => () => { box.hidden = true; $('f2').textContent = t; removeEventListener('online', yes); done(v); }, yes = go(true); $('f4y').onclick = yes; $('f4n').onclick = go(false); addEventListener('online', yes); });
 async function start(cont, id = 1231, at = 0) {
   bites.abort();
   if (mode === 'spa') { spaS = null; big.lie(false); cub.lie(false); } $('keys').hidden = $('pad').hidden = false;
@@ -460,19 +465,21 @@ let bites = null;
 let table = false; const bitesHost = () => ({ world, scene, camera, big, cub, touch, play: (k, a) => A.play(k, a), show, fade, T: () => T, clock: () => S.clock, setMode: v => { mode = v; near = null; if (v === 'bite') $('pr').hidden = $('way').hidden = true; }, pixels: () => canvas.height, warm: () => { try { renderer.compile(scene, camera); } catch { } }, load: f => fetchModel(f).then(openModel).then(g => { table = true; return g; }) });
 
 // ---------- boot ----------
-const nearPeople = async () => { for (let i = 0; i < 4; i++) try { await wait(600 + i * 9000); return openPeople(await fetchModel('people_near.json')); } catch { /* until then the usual versions are shown */ } };
+// nobody but the bears is in the menu, so it does not wait for the people: they come beside it, and the first day waits for them if it must
+let crowd_ = null, folkHere = false; const folk = () => crowd_ ||= fetchModel('people.json').then(openFolk).then(s => { openPeople(s); folkHere = true; }).catch(e => { crowd_ = null; throw e; });
+const nearPeople = async () => { for (let i = 0; i < 4; i++) try { await wait(600 + i * 9000); await folk(); const s = await fetchModel('people_near.json', null, true); while (mode === 'cut') await wait(700); return openPeople(await openFolk(s)); } catch { /* until then the usual versions are shown */ } };
 async function boot() {
-  const got = {}, FIRST = { 'kit.json': 772239, 'bears.json': 801747, 'nature2.json': 215839, 'arunriver.json': 362639, 'people.json': 1377363 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => { $('bar').style.width = p + '%'; };
-  const load = f => fetchModel(f, n => { got[f] = Math.min(n, FIRST[f]); bar(Object.values(got).reduce((a, b) => a + b, 0) / all * 80); });
+  const got = {}, FIRST = { 'kit.json': 103494, 'bears.json': 294474, 'nature2.json': 89803, 'arunriver.json': 91580 }, all = Object.values(FIRST).reduce((a, b) => a + b, 0), bar = p => $('bar').style.setProperty('--p', p);
+  const load = f => fetchModel(f, n => { got[f] = Math.min(n, FIRST[f]); bar(Object.values(got).reduce((a, b) => a + b, 0) / all * 80); }).then(ready); /* unpacked beside the next download */
   const fonts = Promise.race([(window.FONT || Promise.resolve()).then(() => document.fonts.load('800 84px "Noto Sans"', 'ABCabc0123')).catch(() => { }), wait(Math.max(300, 3000 - performance.now()))]);
-  let kit, bears, green, folk, tower; for (;;) try { [kit, bears, green, folk, tower] = await Promise.all([load('kit.json'), load('bears.json'), load('nature2.json'), load('people.json'), load('arunriver.json'), fonts]); break; } catch (e) { console.warn(e); await window.BOOT.again(navigator.onLine === false ? 'You are offline. Come back online and try again.' : 'The download stopped. Try again?'); }
-  $('ltxt').textContent = 'Packing the bags'; bar(84); await wait(0); kit = await openModel(kit); await slice(); adoptNature(kit, await openModel(green)); green = null; await slice(); for (const o of [...(await openModel(tower)).children]) kit.add(o); tower = null; await slice(); bears = await openModel(bears); await slice(); openPeople(folk); folk = null; bar(88); await wait(0);
+  folk().catch(() => { }); let kit, bears, green, tower; for (;;) try { [kit, bears, green, tower] = await Promise.all([load('kit.json'), load('bears.json'), load('nature2.json'), load('arunriver.json'), fonts]); break; } catch (e) { console.warn(e); await window.BOOT.again(navigator.onLine === false ? 'You are offline. Come back online and try again.' : 'The download stopped. Try again?'); }
+  $('ltxt').textContent = 'Packing the bags'; bar(84); await wait(0); kit = await openModel(kit); await slice(); adoptNature(kit, await openModel(green)); green = null; await slice(); for (const o of [...(await openModel(tower)).children]) kit.add(o); tower = null; await slice(); bears = await openModel(bears); await slice(); bar(88); await wait(0);
   world = new World(scene, renderer, kit, camera); installNature(world); for (const f of world.make()) { f(); await slice(); } bar(94); await wait(0);
   const sh = { wind: world.wind }; big = new Bear(bears, 'A', .95, sh, 26); await slice(); cub = new Bear(bears, 'B', .40, sh, 26); world.bears = [big, cub]; for (const b of [big, cub]) { b.l = new V3(); scene.add(b.root); world.skins.push(b.skin.material); }
   act = big; fol = cub; bites = installBites(bitesHost()); installLife(world, big, cub); duo = installDuo({ scene, big, cub, play: (k, a) => A.play(k, a), free: (x, z, y) => freeAt(x, z, y) }); film = installShots({ camera, calm, save, store, bears: () => { PAIR[0] = act; PAIR[1] = fol; return PAIR; }, inp, onLook: p => { world.eye = p; } }); bonus = installBonus({ scene, camera, renderer, api, save, store, big, cub, play: (k, a) => A.play(k, a), button: bonusButton, free: freeAt }); D.installDays(world, big, cub); applyQuality(); menuScene(); tick(.016); bar(97); await wait(0); if (!window.__hold) { scene.updateMatrixWorld(); await glimpse(renderer, scene, camera, post?.rt || null); world.fresh = true; } render(); bar(100); $('load').hidden = true; go('menu'); window.BOOT.done(); nearPeople(); setTimeout(() => bonus.ready(post?.rt || null), 400); requestAnimationFrame(t => { last = t; frame(t); });
   window.claude?.hot?.snapshot?.(() => ({})); window.__game = { world, camera, film, duo, ashore, get shore() { return shore; }, get gaze() { return gaze; }, photoOn: v => photo(v), roll, save, salvo, grand, midnight, shotT: id => SHOTS[id] && SHOTS[id].t + (SHOTS[id].first?.t || 0), get bonus() { return bonus; }, freeAt, api, get S() { return S; }, get zone() { return zone; }, get mode() { return mode; }, set mode(v) { mode = v; }, get act() { return act; }, big, cub, get STEPS() { return LV.steps; }, spa: () => spaS, breathe, ensure, LEVELS, tick, render, enter, begin, start, interact, bites, biteSkip: () => bites.jump(), eat, set: save.set, photo, shoot, finish, near: () => near, inp, keys, view: (y, p, d) => { camYaw = y; camPit = p; if (d) camD = d; }, snapCam, cam, hud, ending, targetPos, setClock: v => { S.clock = v; }, fw: v => { fwOn = v; }, talkNext: () => say?.(), endCut: () => $('skip').onclick?.(), low: () => { save.set.q = 'low'; applyQuality(); }, high: () => { save.set.q = 'high'; applyQuality(); } };
   if (sessionStorage.getItem('carry-on')) { sessionStorage.removeItem('carry-on'); if (save.run) start(true); addEventListener('pointerdown', () => A.initAudio(), { once: true }); } // back from a lost picture
-  setTimeout(() => { if (mode !== 'menu') return; const id = save.run?.lv || DAYS.find(d => d.open && !save.done[d.id])?.id; fetchAhead(id === '1231' ? '0101' : id); }, 2500);
+  setTimeout(() => { if (mode !== 'menu') return; const id = save.run?.lv || DAYS.find(d => d.open && !save.done[d.id])?.id; fetchAhead(id); }, 1200);
 }
 // The phone took the graphics memory away: three.js cannot rebuild everything, a fresh page can.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (lost) return; lost = true; if (S && !S.over) { save.run = { ...S, v: 2 }; store(); } const go = () => { try { sessionStorage.setItem('carry-on', '1'); } catch { } location.reload(); }; $('lostB').onclick = go; $('lost').hidden = false; $('lostB').focus({ preventScroll: true }); });

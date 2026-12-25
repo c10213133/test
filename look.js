@@ -155,28 +155,38 @@ bool top=abs(vWq.w)>.72;bool po=l==20.;float di=length(vViewPosition);vec2 u=sur
  return t.r-t.b*.4;}
 `;
 // distance to each edge of a flat four-sided face, so that corners can be chipped and light: [quads] of a geometry, worked out once
-const QU = new WeakMap(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3();
+const QU = new WeakMap(), NQ = 13; // each: four corners, soft sides (bits), does u run along the first side, then up to three more corners [corner, the one of the four it lies on]
 function quads(g) {
-  let Q = QU.get(g); if (Q) return Q; QU.set(g, Q = []); const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; if (n > 9000 || n < 6) return Q;
-  const I = i => ix ? ix.getX(i) : i, ids = new Map(), id = new Int32Array(p.count); for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 2e3) * 7.31e7 + Math.round(p.getY(i) * 2e3) * 8.7e3 + Math.round(p.getZ(i) * 2e3); let v = ids.get(k); if (v === undefined) ids.set(k, v = ids.size); id[i] = v; }
-  const T = n / 3, N = new Float32Array(T * 3), E = new Map(), M = ids.size; for (let t = 0; t < T; t++) { _a.fromBufferAttribute(p, I(t * 3)); _b.fromBufferAttribute(p, I(t * 3 + 1)); _c.fromBufferAttribute(p, I(t * 3 + 2)); _n.crossVectors(_b.sub(_a), _c.sub(_a)).normalize().toArray(N, t * 3); for (let k = 0; k < 3; k++) E.set(id[I(t * 3 + k)] * M + id[I(t * 3 + (k + 1) % 3)], t); }
-  const dot = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
-  for (let t = 0; t + 1 < T; t++) { if (dot(t, t + 1) < .999) continue; const A = [I(t * 3), I(t * 3 + 1), I(t * 3 + 2)], B = [I(t * 3 + 3), I(t * 3 + 4), I(t * 3 + 5)]; let k = -1, z = -1;
-    for (let i = 0; i < 3 && k < 0; i++) for (let j = 0; j < 3; j++) if (id[A[i]] === id[B[(j + 1) % 3]] && id[A[(i + 1) % 3]] === id[B[j]]) { k = i; z = B[(j + 2) % 3]; break; } if (k < 0) continue;
-    const q = [A[k], z, A[(k + 1) % 3], A[(k + 2) % 3]], far = q.map((v, i) => { const w = q[(i + 1) % 4], o = E.get(id[w] * M + id[v]); return o !== undefined && dot(o, t) > .85 ? 1 : 0; }); // a soft neighbour: that side is no edge
-    const own = [B[0], B[1], B[2]].filter(v => !q.includes(v)); Q.push([q, far, own]); t++; }
-  return Q;
-}
-// o: one BufferGeometry already in its place; g: the original it was made from. Writes o's distances (metres).
-export function edges(g, o) {
-  const p = o.attributes.position, n = g.attributes.normal, E = new Uint16Array(p.count * 4), h = THREE.DataUtils.toHalfFloat, at = new THREE.Float16BufferAttribute(E, 4);
-  for (const [q, far, own] of quads(g)) { _a.fromBufferAttribute(p, q[0]); _b.fromBufferAttribute(p, q[1]); _c.fromBufferAttribute(p, q[2]); _d.fromBufferAttribute(p, q[3]); const u = (_a.distanceTo(_b) + _c.distanceTo(_d)) / 2, v = (_b.distanceTo(_c) + _d.distanceTo(_a)) / 2; if (u < .004 || v < .004) continue;
+  let Q = QU.get(g); if (Q) return Q; Q = []; const done = () => { const r = Int32Array.from(Q); QU.set(g, r); return r; }, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, c = p.count; if (n > 9000 || n < 6) return done();
+  const V = new Float64Array(c * 3), I = new Int32Array(n), id = new Int32Array(c), nr = g.attributes.normal; for (let i = 0; i < c; i++) { V[i * 3] = p.getX(i); V[i * 3 + 1] = p.getY(i); V[i * 3 + 2] = p.getZ(i); } if (ix) I.set(ix.array.subarray(0, n)); else for (let i = 0; i < n; i++) I[i] = i;
+  let mask = 31; while (mask < n * 2) mask = mask * 2 + 1; const H = new Int32Array(mask + 1), KEY = new Float64Array(c); let M = 0; // corners at the same place
+  for (let i = 0; i < c; i++) { const x = Math.round(V[i * 3] * 2e3), y = Math.round(V[i * 3 + 1] * 2e3), z = Math.round(V[i * 3 + 2] * 2e3), k = x * 7.31e7 + y * 8.7e3 + z; let h = Math.imul(k / 65536 | 0, 0x9E3779B1) ^ Math.imul(k | 0, 0x85EBCA6B); h = (h ^ h >>> 15) & mask; for (; ; h = h + 1 & mask) { const v = H[h] - 1; if (v < 0) { KEY[M] = k; H[h] = ++M; id[i] = M - 1; break; } if (KEY[v] === k) { id[i] = v; break; } } }
+  const T = n / 3 | 0, N = new Float32Array(T * 3), E = H.fill(0), A_ = new Int32Array(T * 3 + 1), B_ = new Int32Array(T * 3 + 1), W_ = new Int32Array(T * 3 + 1); let ne = 0; // which triangle has the edge a -> b (the last one)
+  const at = (a, b) => { let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA6B); h = (h ^ h >>> 15) & mask; for (; ; h = h + 1 & mask) { const v = E[h]; if (!v || A_[v] === a && B_[v] === b) return h; } };
+  for (let t = 0; t < T; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, d = I[t * 3 + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[d] - V[a], vy = V[d + 1] - V[a + 1], vz = V[d + 2] - V[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[t * 3] = x * l; N[t * 3 + 1] = y * l; N[t * 3 + 2] = z * l;
+    for (let k = 0; k < 3; k++) { const e = id[I[t * 3 + k]], f = id[I[t * 3 + (k + 1) % 3]], h = at(e, f); let v = E[h]; if (!v) { v = E[h] = ++ne; A_[v] = e; B_[v] = f; } W_[v] = t; } }
+  const dot = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2], q = [0, 0, 0, 0];
+  for (let t = 0; t + 1 < T; t++) { if (dot(t, t + 1) < .999) continue; const o = t * 3; let k = -1, z = -1;
+    for (let i = 0; i < 3 && k < 0; i++) for (let j = 0; j < 3; j++) if (id[I[o + i]] === id[I[o + 3 + (j + 1) % 3]] && id[I[o + (i + 1) % 3]] === id[I[o + 3 + j]]) { k = i; z = I[o + 3 + (j + 2) % 3]; break; } if (k < 0) continue;
+    q[0] = I[o + k]; q[1] = z; q[2] = I[o + (k + 1) % 3]; q[3] = I[o + (k + 2) % 3]; let far = 0; for (let i = 0; i < 4; i++) { const w = E[at(id[q[(i + 1) % 4]], id[q[i]])]; if (w && dot(W_[w], t) > .85) far |= 1 << i; } // a soft neighbour: that side is no edge
     // which side runs along the picture's u: side faces u = the level direction, tops u = x (in the object's own space)
-    const P = g.attributes.position, ex = P.getX(q[1]) - P.getX(q[0]), ey = P.getY(q[1]) - P.getY(q[0]), ez = P.getZ(q[1]) - P.getZ(q[0]), top = Math.abs(n.getY(q[0])) > .72, flat = top ? Math.abs(ex) >= Math.abs(ez) : Math.hypot(ex, ez) >= Math.abs(ey), f = far.map(k => k * 64), D = [[0, u, 0, v], [u, 0, 0, v], [u, 0, v, 0], [0, u, v, 0]];
-    q.forEach((i, k) => { const d = D[k], x0 = d[0] + f[3], x1 = d[1] + f[1], y0 = d[2] + f[0], y1 = d[3] + f[2], r = flat ? [x0, x1, y0, y1] : [y0, y1, x0, x1]; for (let j = 0; j < 4; j++) E[i * 4 + j] = h(Math.min(r[j], 6e4)); });
-    for (const i of own) { let k = 0, bd = 1e9; q.forEach((v, j) => { const d = (P.getX(v) - P.getX(i)) ** 2 + (P.getY(v) - P.getY(i)) ** 2 + (P.getZ(v) - P.getZ(i)) ** 2; if (d < bd) { bd = d; k = v; } }); E.copyWithin(i * 4, k * 4, k * 4 + 4); } }
-  return at;
+    const a = q[0] * 3, b = q[1] * 3, ex = V[b] - V[a], ey = V[b + 1] - V[a + 1], ez = V[b + 2] - V[a + 2], flat = Math.abs(nr.getY(q[0])) > .72 ? Math.abs(ex) >= Math.abs(ez) : Math.hypot(ex, ez) >= Math.abs(ey); Q.push(q[0], q[1], q[2], q[3], far, flat ? 1 : 0); let m = 0;
+    for (let i = 3; i < 6; i++) { const v = I[o + i]; if (q.includes(v)) continue; let k2 = 0, bd = 1e9; for (let j = 0; j < 4; j++) { const e = q[j] * 3, f = v * 3, d = (V[e] - V[f]) ** 2 + (V[e + 1] - V[f + 1]) ** 2 + (V[e + 2] - V[f + 2]) ** 2; if (d < bd) { bd = d; k2 = q[j]; } } Q.push(v, k2); m++; } for (; m < 3; m++) Q.push(-1, 0); t++; }
+  return done();
 }
+// A: places of the corners of g where it stands now, its first corner at number `from`; writes the distances (metres, half floats) into E
+export function rim(g, A, from, E) {
+  const Q = quads(g), h = THREE.DataUtils.toHalfFloat, len = (a, b) => { const x = A[a] - A[b], y = A[a + 1] - A[b + 1], z = A[a + 2] - A[b + 2]; return Math.sqrt(x * x + y * y + z * z); }, H = v => h(v < 6e4 ? v : 6e4);
+  for (let o = 0; o < Q.length; o += NQ) { const i0 = Q[o] + from, i1 = Q[o + 1] + from, i2 = Q[o + 2] + from, i3 = Q[o + 3] + from, a = i0 * 3, b = i1 * 3, c = i2 * 3, d = i3 * 3, u = (len(a, b) + len(c, d)) / 2, v = (len(b, c) + len(d, a)) / 2; if (u < .004 || v < .004) continue;
+    const far = Q[o + 4], f0 = far & 1 ? 64 : 0, f1 = far & 2 ? 64 : 0, f2 = far & 4 ? 64 : 0, f3 = far & 8 ? 64 : 0, x = Q[o + 5] ? 0 : 2, y = 2 - x, x0 = H(f3), x0u = H(u + f3), x1 = H(f1), x1u = H(u + f1), y0 = H(f0), y0v = H(v + f0), y1 = H(f2), y1v = H(v + f2);
+    let e = i0 * 4; E[e + x] = x0; E[e + x + 1] = x1u; E[e + y] = y0; E[e + y + 1] = y1v; e = i1 * 4; E[e + x] = x0u; E[e + x + 1] = x1; E[e + y] = y0; E[e + y + 1] = y1v; e = i2 * 4; E[e + x] = x0u; E[e + x + 1] = x1; E[e + y] = y0v; E[e + y + 1] = y1; e = i3 * 4; E[e + x] = x0; E[e + x + 1] = x1u; E[e + y] = y0v; E[e + y + 1] = y1;
+    for (let k = 6; k < NQ && Q[o + k] >= 0; k += 2) { const t = (Q[o + k] + from) * 4, s = (Q[o + k + 1] + from) * 4; E.copyWithin(t, s, s + 4); } }
+}
+// The light, chipped edges have in truth been off since the day they were written: three.js copies the array it is given, and it was filled only after that, so all
+// distances reached the chip as zero (= no edge). Everybody knows the game without them, so they stay off and cost nothing now: no work while a day is built,
+// 8 bytes less for every corner. true turns them on everywhere.
+export const CHIPPED = false;
+export function edges(g, o) { const p = o.attributes.position, E = new Uint16Array(p.count * 4); if (CHIPPED) rim(g, p.array, 0, E); return new THREE.Float16BufferAttribute(E, 4); } // chatu.js pours its own meshes with these
 
 // ---- light and air of a place ----
 // AIR, ten times four numbers: 0 far haze + how fast it closes in, 1 near haze + where it starts, 2 sun as the eye sees it + glow, 3 colour of the glow + most haze,

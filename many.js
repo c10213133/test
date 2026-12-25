@@ -1,16 +1,26 @@
 import * as THREE from 'three';
 import { LITE } from './gpu.js';
-import { edges } from './look.js';
+import { rim, CHIPPED } from './look.js';
 import { paintMix, paintTable, tableKind, TABLE, KINDS, paintU } from './paint.js';
 // Many of the same thing for little: models with fewer triangles for the distance, copies that are drawn only where they can be seen
 // or throw a shadow into view, and all people of a place in two draw calls.
 const _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _v = new THREE.Vector3();
 
+// an attribute's first three numbers of every corner, as getX, getY, getZ would give them, but read in one go
+// Working space that is used again and again while a day is built; tidy() gives it back
+const desk = {}; const space = (k, T, n, clean) => { let a = desk[k]; if (!a || a.length < n) a = desk[k] = new T(Math.ceil(n * 1.3)); else if (clean) a.fill(0, 0, n); return a; }; export const tidy = () => { for (const k in desk) delete desk[k]; };
+export const plainly = (a, k) => { const n = a.count, s = a.itemSize, r = a.array, o = space(k, Float64Array, n * 3); if (a.isInterleavedBufferAttribute || a.isFloat16BufferAttribute || a.normalized && !(r instanceof Int8Array || r instanceof Uint16Array)) { for (let i = 0; i < n; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; }
+  if (!a.normalized) { if (s === 3) { for (let i = 0, e = n * 3; i < e; i++) o[i] = r[i]; } else for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += s) { o[i] = r[j]; o[i + 1] = r[j + 1]; o[i + 2] = r[j + 2]; } }
+  else if (r instanceof Int8Array) for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += s) { o[i] = Math.max(r[j] / 127, -1); o[i + 1] = Math.max(r[j + 1] / 127, -1); o[i + 2] = Math.max(r[j + 2] / 127, -1); }
+  else for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += s) { o[i] = r[j] / 65535; o[i + 1] = r[j + 1] / 65535; o[i + 2] = r[j + 2] / 65535; }
+  return o; };
 // Fewer triangles for things a few steps away: corners that share a small cell and face the same way become one.
 export function thin(g, cell) {
-  const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, map = new Map(), to = new Uint32Array(p.count), A = []; const nx = n.array;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = [x / cell, y / cell, z / cell].map(Math.round).join() + (n.getX(i) > .5 ? 'r' : n.getX(i) < -.5 ? 'l' : '') + (n.getY(i) > .6 ? 'u' : n.getY(i) < -.6 ? 'd' : '') + (n.getZ(i) > .5 ? 'f' : n.getZ(i) < -.5 ? 'b' : ''); let q = map.get(k); if (q === undefined) { map.set(k, q = A.length); A.push(new Float64Array(10)); } const a = A[q]; to[i] = q; a[0] += x; a[1] += y; a[2] += z; a[3] += n.getX(i); a[4] += n.getY(i); a[5] += n.getZ(i); if (c) { a[6] += c.getX(i); a[7] += c.getY(i); a[8] += c.getZ(i); } a[9]++; }
-  const P = new Float32Array(A.length * 3), N = new Float32Array(A.length * 3), C = new Float32Array(A.length * 3), I = [], ix = g.index, m = ix ? ix.count : p.count; A.forEach((a, i) => { const l = Math.hypot(a[3], a[4], a[5]) || 1; for (let j = 0; j < 3; j++) { P[i * 3 + j] = a[j] / a[9]; N[i * 3 + j] = a[3 + j] / l; C[i * 3 + j] = a[6 + j] / a[9]; } });
+  const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, N_ = p.count, to = new Uint32Array(N_), PV = plainly(p, 'p'), NV = plainly(n, 'n'), CV = c && plainly(c, 'c'); let mask = 63; while (mask < N_ * 2) mask = mask * 2 + 1; const T = space('T', Int32Array, mask + 1, true), KX = space('x', Int32Array, N_), KY = space('y', Int32Array, N_), KZ = space('z', Int32Array, N_), S = space('S', Float64Array, N_ * 10, true); let m_ = 0;
+  for (let i = 0; i < N_; i++) { const x = PV[i * 3], y = PV[i * 3 + 1], z = PV[i * 3 + 2], u = NV[i * 3], v = NV[i * 3 + 1], w = NV[i * 3 + 2], kx = Math.round(x / cell) * 3 + (u > .5 ? 1 : u < -.5 ? 2 : 0), ky = Math.round(y / cell) * 3 + (v > .6 ? 1 : v < -.6 ? 2 : 0), kz = Math.round(z / cell) * 3 + (w > .5 ? 1 : w < -.5 ? 2 : 0);
+    let h = Math.imul(kx, 0x9E3779B1) ^ Math.imul(ky, 0x85EBCA6B) ^ Math.imul(kz, 0xC2B2AE35); h = (h ^ h >>> 15) & mask; let q; for (; ; h = h + 1 & mask) { q = T[h] - 1; if (q < 0) { q = m_++; T[h] = m_; KX[q] = kx; KY[q] = ky; KZ[q] = kz; break; } if (KX[q] === kx && KY[q] === ky && KZ[q] === kz) break; }
+    const a = q * 10; to[i] = q; S[a] += x; S[a + 1] += y; S[a + 2] += z; S[a + 3] += u; S[a + 4] += v; S[a + 5] += w; if (c) { S[a + 6] += CV[i * 3]; S[a + 7] += CV[i * 3 + 1]; S[a + 8] += CV[i * 3 + 2]; } S[a + 9]++; }
+  const P = new Float32Array(m_ * 3), N = new Float32Array(m_ * 3), C = new Float32Array(c ? m_ * 3 : 0), I = [], ix = g.index, m = ix ? ix.count : p.count; for (let i = 0; i < m_; i++) { const a = i * 10, l = Math.hypot(S[a + 3], S[a + 4], S[a + 5]) || 1; for (let j = 0; j < 3; j++) { P[i * 3 + j] = S[a + j] / S[a + 9]; N[i * 3 + j] = S[a + 3 + j] / l; if (c) C[i * 3 + j] = S[a + 6 + j] / S[a + 9]; } }
   for (let i = 0; i < m; i += 3) { const a = to[ix ? ix.getX(i) : i], b = to[ix ? ix.getX(i + 1) : i + 1], d = to[ix ? ix.getX(i + 2) : i + 2]; if (a !== b && b !== d && a !== d) I.push(a, b, d); }
   const o = new THREE.BufferGeometry(); o.userData.to = to; o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (c) o.setAttribute('color', new THREE.BufferAttribute(C, 3)); o.setIndex(I); return o;
 }
@@ -18,10 +28,14 @@ export function thin(g, cell) {
 export function join(list, names, bare) { // list: [{ g, m (matrix or null), j, set(i, out) }]
   let n = 0, ni = 0; for (const q of list) { n += q.g.attributes.position.count; ni += (q.g.index || q.g.attributes.position).count; }
   const A = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), aJ: new Uint8Array(n) }, S = { position: 3, normal: 3, color: 3, aJ: 1 }; for (const k in names) { A[k] = new Float32Array(n * names[k]); S[k] = names[k]; }
-  const ED = names.aI ? new Uint16Array(n * 4) : null, I = new (n > 65535 ? Uint32Array : Uint16Array)(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let o = 0, oi = 0;
-  for (const q of list) { const p = q.g.attributes.position, r = q.g.attributes.normal, c = q.c, vc = q.vc && q.g.attributes.color, ix = q.g.index; nm.getNormalMatrix(q.m);
-    for (let i = 0; i < p.count; i++) { const j = o + i; v.fromBufferAttribute(p, i).applyMatrix4(q.m).toArray(A.position, j * 3); v.fromBufferAttribute(r, i).applyMatrix3(nm).normalize().toArray(A.normal, j * 3); A.color[j * 3] = (c ? c.r : 1) * (vc ? vc.getX(i) : 1); A.color[j * 3 + 1] = (c ? c.g : 1) * (vc ? vc.getY(i) : 1); A.color[j * 3 + 2] = (c ? c.b : 1) * (vc ? vc.getZ(i) : 1); A.aJ[j] = q.j; for (const k in names) A[k].set(q[k], j * names[k]); } if (names.aI) { const G = { attributes: { position: new THREE.BufferAttribute(A.position.subarray(o * 3, (o + p.count) * 3), 3) } }; ED.set(edges(q.g, G).array, o * 4); }
-    if (ix) for (let i = 0; i < ix.count; i++) I[oi++] = ix.getX(i) + o; else for (let i = 0; i < p.count; i++) I[oi++] = i + o; o += p.count; }
+  const ED = names.aI && CHIPPED ? new Uint16Array(n * 4) : null, I = new (n > 65535 ? Uint32Array : Uint16Array)(ni), nm = new THREE.Matrix3(); let o = 0, oi = 0;
+  for (const q of list) { const p = q.g.attributes.position, c = q.c, vc = q.vc && q.g.attributes.color, ix = q.g.index, P = plainly(p, 'p'), R = plainly(q.g.attributes.normal, 'n'), V = vc && plainly(vc, 'c'), e = q.m.elements, f = nm.getNormalMatrix(q.m).elements, cr = c ? c.r : 1, cg = c ? c.g : 1, cb = c ? c.b : 1, more = Object.keys(names);
+    for (let i = 0, j = o * 3, all = p.count * 3; i < all; i += 3, j += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); A.position[j] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; A.position[j + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; A.position[j + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      const a = R[i], b = R[i + 1], d = R[i + 2], u = f[0] * a + f[3] * b + f[6] * d, v_ = f[1] * a + f[4] * b + f[7] * d, t = f[2] * a + f[5] * b + f[8] * d, l = 1 / (Math.sqrt(u * u + v_ * v_ + t * t) || 1); A.normal[j] = u * l; A.normal[j + 1] = v_ * l; A.normal[j + 2] = t * l;
+      A.color[j] = V ? cr * V[i] : cr; A.color[j + 1] = V ? cg * V[i + 1] : cg; A.color[j + 2] = V ? cb * V[i + 2] : cb; }
+    A.aJ.fill(q.j, o, o + p.count); for (const k of more) { const s = names[k], T = A[k], v = q[k]; for (let i = o * s, e = (o + p.count) * s; i < e; i += s) for (let j = 0; j < s; j++) T[i + j] = v[j]; }
+    if (ED) rim(q.g, A.position, o, ED);
+    if (ix) for (let i = 0, a = ix.array; i < a.length; i++) I[oi++] = a[i] + o; else for (let i = 0; i < p.count; i++) I[oi++] = i + o; o += p.count; }
   const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.BufferAttribute(A[k], S[k])); if (ED) g.setAttribute('aEd', new THREE.Float16BufferAttribute(ED, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); if (bare) { g.deleteAttribute('aJ'); if (!list.some(q => q.vc)) g.deleteAttribute('color'); } return g;
 }
 
@@ -29,7 +43,7 @@ export function join(list, names, bare) { // list: [{ g, m (matrix or null), j, 
 export class Mix {
   constructor() { this.src = []; this.kind = []; this.u = { a: { value: Array.from({ length: TABLE }, () => new THREE.Vector4()) }, b: { value: Array.from({ length: TABLE }, () => new THREE.Vector4()) }, c: { value: Array.from({ length: TABLE }, () => new THREE.Vector4()) } }; this.mats = {}; }
   slot(m, k) { let i = this.src.indexOf(m); if (i < 0) { if (this.src.length >= TABLE) return -1; i = this.src.push(m) - 1; this.kind[i] = k; this.refresh(i); } return i; }
-  material(color, side) { return this.mats[(color ? 'c' : '') + side] ||= paintTable(new THREE.MeshStandardMaterial({ name: 'mix', vertexColors: !!color, side, emissive: 0 }), this.u); }
+  material(color, side, many) { return this.mats[(color ? 'c' : '') + side + (many ? 'm' : '')] ||= /* copies (many) have one of their own: three.js looks up the program anew, with 10 kB of garbage, each time a material changes between plain and copied meshes */ paintTable(new THREE.MeshStandardMaterial({ name: 'mix', vertexColors: !!color, side, emissive: 0 }), this.u); }
   refresh(i) { const m = this.src[i], k = this.kind[i], u = this.u, c = m.color, e = m.emissive, q = m.emissiveIntensity; u.a.value[i].set(k[0], k[1], k[2], m.roughness); u.b.value[i].set(c.r, c.g, c.b, m.metalness); u.c.value[i].set(e.r * q, e.g * q, e.b * q, 0); return m.transparent || !m.visible || m.map; }
   update(lost) { for (let i = 0; i < this.src.length; i++) if (this.src[i] && this.refresh(i)) { const m = this.src[i]; this.src[i] = null; lost(m); } }
 }

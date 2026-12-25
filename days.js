@@ -2,7 +2,8 @@
 // What a day added is found by comparing the world before and after its build, so the day files need no clean-up code of their own.
 import { REG } from './levels.js';
 import { reseed } from './world.js';
-import { fetchModel, openModel, prefetch, forget, breathe } from './models.js';
+import { tidy } from './many.js';
+import { fetchModel, openModel, ready, prefetch, only, quiet, forget, breathe } from './models.js';
 
 const SEED = 1883850628; // every build starts from the same number, so a day looks the same each time
 const up = []; // what stands now, oldest first; taken down from the top
@@ -11,6 +12,7 @@ const chain = (id, L = []) => { for (const n of REG[id]?.needs || []) chain(n, L
 const files = id => chain(id).map(n => REG[n]?.json).filter(Boolean);
 export const loaded = () => up.map(d => d.id);
 export const ahead = id => { for (const n of chain(id)) if (REG[n]?.json && !up.some(d => d.id === n)) prefetch(REG[n].json).catch(() => { }); };
+export const store = (id, go) => quiet(files(id).filter(f => !up.some(d => REG[d.id]?.json === f)), go);
 
 // ---- everything a tree holds on the graphics chip ----
 const maps = (m, f) => { for (const k in m) { const t = m[k]; if (t?.isTexture) f(t); } for (const k in m.uniforms || {}) { const t = m.uniforms[k].value; if (t?.isTexture) f(t); } };
@@ -41,6 +43,7 @@ function takeDown() {
   bears.forEach((b, i) => { for (const k of Object.keys(b)) if (!was.bears[i].has(k) && k !== 'skirt') delete b[k]; });
   for (const id of add.zones) { holds(W.zones[id].group, f); delete W.zones[id]; }
   for (const k of LISTS) if (W[k]) { for (const q of add.lists[k]) if (q.m?.isMaterial) f(q.m); W[k] = W[k].filter(q => !add.lists[k].has(q)); }
+  const top = o => { while (o.parent) o = o.parent; return o; }; W.people = W.people.filter(p => top(p.root) === W.scene); W.crowd?.forget(); // people who came while the day was played go with it, else each of them keeps its whole place in memory
   for (const k of add.keys) { for (const q of [W[k]].flat()) if (q?.isObject3D) holds(q, f); if (was.keys.has(k)) W[k] = was.keys.get(k); else delete W[k]; }
   junk.forEach(free); base.forEach(lighten); W.mir = W.own = null; W.pend = []; W.thick?.again(); W.renderer.renderLists.dispose();
 }
@@ -52,11 +55,11 @@ async function put(id, scene) {
 export function open(id, on, leave) {
   const run = async () => {
     const need = chain(id), got = {}, size = f => Object.values(REG).find(r => r.json === f)?.size || 1e6, gone = up.findIndex(d => !need.includes(d.id)), stay = new Set((gone < 0 ? up : up.slice(0, gone)).map(d => d.id)), todo = need.filter(n => !stay.has(n)); if (!todo.length && gone < 0) return;
-    const F = todo.map(n => REG[n].json).filter(Boolean), sum = F.reduce((a, f) => a + size(f), 0) || 1, tell = () => on?.(Math.min(1, F.reduce((a, f) => a + Math.min(got[f] || 0, size(f)), 0) / sum));
-    tell(); const T = Object.fromEntries(await Promise.all(F.map(async f => { const t = await fetchModel(f, n => { got[f] = n; tell(); }); got[f] = size(f); tell(); return [f, t]; }))); // first everything arrives, then the old day goes: a lost connection leaves the game as it was
+    const F = todo.map(n => REG[n].json).filter(Boolean), sum = F.reduce((a, f) => a + size(f), 0) || 1, tell = () => on?.(Math.min(1, F.reduce((a, f) => a + Math.min(got[f] || 0, size(f)), 0) / sum) * .6); // the last part of the way is the building
+    only(F); tell(); const T = Object.fromEntries(await Promise.all(F.map(async f => { const t = ready(await fetchModel(f, n => { got[f] = n; tell(); })); got[f] = size(f); tell(); return [f, [t]]; }))); // first everything arrives (each file is unpacked by the worker meanwhile), then the old day goes: a lost connection leaves the game as it was
     leave?.(); if (gone >= 0) while (up.length > gone) { takeDown(); await breathe(); }
-    for (const n of todo) { const f = REG[n].json, g = f ? await openModel(T[f]) : null; delete T[f]; await breathe(); await put(n, g); await breathe(); }
-    forget(); // what was fetched for some other day has served its purpose: it is in the browser's cache
+    for (const n of todo) { const f = REG[n].json, g = f ? await openModel(T[f][0]) : null; delete T[f]; await breathe(); await put(n, g); on?.(.6 + .4 * (todo.indexOf(n) + 1) / todo.length); await breathe(); }
+    tidy(); forget(); // what was fetched for some other day has served its purpose: it is in the browser's cache
   };
   return busy = busy.catch(() => { }).then(run);
 }
