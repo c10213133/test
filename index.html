@@ -86,8 +86,6 @@ const DATA=[
  ['3424004100','SUQQU','The Loose Powder 蜜粉 20g',10000,6,'suqqu-the-loose-powder-3424004100.html'],
  ['3401012014','CHANEL','LE ROUGE DUO ULTRA TENUE 雙頭唇彩 148 FEEL',5700,3,'%E8%B6%85%E6%8C%81%E4%B9%85%E6%B6%B2%E6%85%8B%E5%94%87%E5%BD%A9-3401012014.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3401011708','Dior','Addict Lip Glow Oil 唇油 104 Black Cherry',4400,3,'dior-addict-lip-glow-oil-104-black-cherry-3401011708.html']]],
-['清潔',[
- ['3427000364','BAUM','芳香手部清潔ｎ 森之隱・日本扁柏 300mL',4000,0,'%E8%8A%B3%E9%A6%99%E6%89%8B%E9%83%A8%E6%B8%85%E6%BD%94%EF%BD%8E-%E6%A3%AE%E4%B9%8B%E9%9A%B1%E3%83%BB%E6%97%A5%E6%9C%AC%E6%89%81%E6%9F%8F-300ml-3427000364.html']]],
 ['點心',[
  ['2123600173','New York Perfect Cheese','起司奶油脆餅 15 個裝',2250,0,'new-york-perfect-cheese%28%E8%B5%B7%E5%8F%B8%E5%A5%B6%E6%B2%B9%E8%84%86%E9%A4%85%29-15%E5%80%8B%E8%A3%9D-2123600173.html'],
  ['2123600348','SNOW WHITE CHEESE','白雪起司 16 個裝',2400,0,'snow-white-cheese%28%E7%99%BD%E9%9B%AA%E8%B5%B7%E5%8F%B8%29-16%E5%80%8B%E8%A3%9D-2123600348.html'],
@@ -102,7 +100,7 @@ const DATA=[
  '關西免稅店線上查不到，要到 Dior 店面或官網買。價格為日本官網含稅價。']];
 const I='https://edge.dis.commercecloud.salesforce.com/dw/image/v2/BKBN_PRD/on/demandware.static/-/Sites-catalog_master_sfcc_krs/default/';
 const NOTE={'E000000580':'官網有貨','4973167598078':'官網預告停售，庫存各店不同','4973167068397':'2026 聖誕限定，售完為止（免稅店 ¥3,500，線上缺貨）','3401012014':'線上暫時缺貨，店內或有售'};
-const IMG={'E000000580':'https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw732e2fbc/Y0000104/Y0000104_E000000580_E01_RHC.jpg?sw=400','3424004701':'dwf12bf09a','3424004100':'dw4e7adf85','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3401011708':'dw01fcfc6e','3422003433':'dw73b69b75','3401012014':'dw8818e6a7','3404006260':'dw3111a72c','3402005030':'dwa39c2ac0','3427000364':'dw169da469','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
+const IMG={'E000000580':'https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw732e2fbc/Y0000104/Y0000104_E000000580_E01_RHC.jpg?sw=400','3424004701':'dwf12bf09a','3424004100':'dw4e7adf85','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3401011708':'dw01fcfc6e','3422003433':'dw73b69b75','3401012014':'dw8818e6a7','3404006260':'dw3111a72c','3402005030':'dwa39c2ac0','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
 const FILE={'3402004528':'3402004528_1.jpg'};
 const pic=id=>IMG[id].startsWith('http')?IMG[id]:`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
