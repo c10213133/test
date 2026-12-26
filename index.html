@@ -65,7 +65,7 @@ li.done .name{text-decoration:line-through}
 <div id="list"></div>
 <section class="tips"><h3>下單前注意</h3><ul>
 <li>第 2 航廈出發的旅客不能使用線上預購服務。</li>
-<li>CHANEL 雙頭唇彩 148 線上暫時缺貨，合計已包含這件；其他彩妝多半標示「限量供應」，庫存以官網為準。</li>
+<li>免稅店的彩妝多半標示「限量供應」，庫存以官網為準。</li>
 <li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
 <li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
 <li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、SUQQU、Dior、Sephora。實際顯色會因膚色和光線不同，點圖可放大。</li>
@@ -79,12 +79,10 @@ const DATA=[
 ['彩妝',[
  ['3402004528','Dior','經典五色眼影 743 芭蕾舞裙',8400,1,'%E8%BF%AA%E5%A5%A7%E7%B6%93%E5%85%B8%E4%BA%94%E8%89%B2%E7%9C%BC%E5%BD%B1-743-%E8%8A%AD%E8%95%BE%E8%88%9E%E8%A3%99-3402004528.html'],
  ['3424004798','SUQQU','Eye & Face Compact 103',10000,6,'suqqu-eye-and-face-compact-103-3424004798.html'],
- ['3422003433','SUQQU','Signature Color Eyes 四色眼影 15 凛覗',7500,1,'suqqu-signature-color-eyes-15-3422003433.html'],
  ['3402005030','TOM FORD','璀璨流光四色眼影 烘培粉質 粉霧迷情盤',11400,6,'tom-ford-%E7%92%80%E7%92%A8%E6%B5%81%E5%85%89%C2%A0%E5%9B%9B%E8%89%B2%E7%9C%BC%E5%BD%B1%C2%A0%E7%83%98%E5%9F%B9%E7%B2%89%E8%B3%AA-%E7%B2%89%E9%9C%A7%E8%BF%B7%E6%83%85%E7%9B%A4-3402005030.html'],
  ['3404006260','CHANEL','時尚裸光微滴泡泡腮紅 LIGHT PEACH',7500,3,'%E9%A6%99%E5%A5%88%E5%85%92%E6%99%82%E5%B0%9A%E8%A3%B8%E5%85%89%E5%BE%AE%E6%BB%B4%E6%B3%A1%E6%B3%A1%E8%85%AE%E7%B4%85-3404006260.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3424004701','SUQQU','Blurring Color Blush 腮紅 10 澄飾',6000,6,'suqqu-blurring-color-blush-10-3424004701.html'],
  ['3424004100','SUQQU','The Loose Powder 蜜粉 20g',10000,6,'suqqu-the-loose-powder-3424004100.html'],
- ['3401012014','CHANEL','LE ROUGE DUO ULTRA TENUE 雙頭唇彩 148 FEEL',5700,3,'%E8%B6%85%E6%8C%81%E4%B9%85%E6%B6%B2%E6%85%8B%E5%94%87%E5%BD%A9-3401012014.html?brand=chanel&amp;template=brand%2Fchanel%2FproductDetails'],
  ['3401011708','Dior','Addict Lip Glow Oil 唇油 104 Black Cherry',4400,3,'dior-addict-lip-glow-oil-104-black-cherry-3401011708.html']]],
 ['點心',[
  ['2123600173','New York Perfect Cheese','起司奶油脆餅 15 個裝',2250,0,'new-york-perfect-cheese%28%E8%B5%B7%E5%8F%B8%E5%A5%B6%E6%B2%B9%E8%84%86%E9%A4%85%29-15%E5%80%8B%E8%A3%9D-2123600173.html'],
@@ -94,30 +92,24 @@ const DATA=[
 ['SUQQU 店面購入',[
  ['4973167598078','SUQQU','Signature Color Eyes 四色眼影 14 夕琥箔',8250,0,'https://www.suqqu.com/ja/categories/colorMakeup/eyes/p/4973167598078'],
  ['4973167068397','SUQQU','Nuance Mascara 睫毛膏 101 紫水晶紫',3850,0,'https://www.suqqu.com/ja/categories/colorMakeup/eyes/p/4973167068397']],
- '關西免稅店線上買不到，要到 SUQQU 店面或官網買。價格為日本官網含稅價。'],
-['Dior 店面購買',[
- ['E000000580','Dior','Backstage 打亮盤 002 Frosted Opal Glow',6930,0,'https://www.dior.com/ja_jp/beauty/products/%E3%83%90%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%83%BC%E3%82%B8-%E3%82%B0%E3%83%AD%E3%82%A6-%E3%83%9E%E3%82%AD%E3%82%B7%E3%83%9E%E3%82%A4%E3%82%B6%E3%83%BC-%E3%83%91%E3%83%AC%E3%83%83%E3%83%88-E000000580.html']],
- '關西免稅店線上查不到，要到 Dior 店面或官網買。價格為日本官網含稅價。']];
+ '關西免稅店線上買不到，要到 SUQQU 店面或官網買。價格為日本官網含稅價。']];
 const I='https://edge.dis.commercecloud.salesforce.com/dw/image/v2/BKBN_PRD/on/demandware.static/-/Sites-catalog_master_sfcc_krs/default/';
-const NOTE={'E000000580':'官網有貨','4973167598078':'官網預告停售，庫存各店不同','4973167068397':'2026 聖誕限定，售完為止（免稅店 ¥3,500，線上缺貨）','3401012014':'線上暫時缺貨，店內或有售'};
-const IMG={'E000000580':'https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw732e2fbc/Y0000104/Y0000104_E000000580_E01_RHC.jpg?sw=400','3424004701':'dwf12bf09a','3424004100':'dw4e7adf85','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3401011708':'dw01fcfc6e','3422003433':'dw73b69b75','3401012014':'dw8818e6a7','3404006260':'dw3111a72c','3402005030':'dwa39c2ac0','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
+const NOTE={'4973167598078':'官網預告停售，庫存各店不同','4973167068397':'2026 聖誕限定，售完為止（免稅店 ¥3,500，線上缺貨）',};
+const IMG={'3424004701':'dwf12bf09a','3424004100':'dw4e7adf85','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3401011708':'dw01fcfc6e','3404006260':'dw3111a72c','3402005030':'dwa39c2ac0','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
 const FILE={'3402004528':'3402004528_1.jpg'};
 const pic=id=>IMG[id].startsWith('http')?IMG[id]:`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
 // 上妝圖：網址, 裁切 class
 const LOOK={
-'E000000580':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw01af59e5/Y0000104/Y0000104_E000000580_E02_RHC.jpg?sw=800'],
 '4973167598078':['https://www.suqqu.com/medias/25503851-SCE14-03.jpg?context=bWFzdGVyfGltYWdlc3wxNzM3OTU4fGltYWdlL2pwZWd8YURkbUwyZzNaQzh4TURFeE5qUXpOakF3TURjNU9DOHlOVFV3TXpnMU1TMVRRMFV4TkMwd015NXFjR2N8YjMxYmY3ZmNlZDJhYjVlZGI0ZGQ5YzE2NjA3NWU5ZTJmMjMyYzBhN2EyMmMxOTk4ZjkzNmQ1MWQxZWUyYjE0Zg'],
 '4973167068397':['https://www.suqqu.com/medias/25337135-NM101-03.jpg?context=bWFzdGVyfGltYWdlc3wzNzA2NTB8aW1hZ2UvanBlZ3xhRFV5TDJnMFppOHhNRFUxTWpNMU1qZzJOak16TkM4eU5UTXpOekV6TlMxT1RURXdNUzB3TXk1cWNHY3xlODljZWU1M2MwMDM5ZmFhZGU0NzZkNDliOWY3Nzc1MzBlYTgxYzRiMDQ2N2QxZWVlZDc5ODFlNDc2MzdjNWE1'],
 '3424004701':[K('dw92625219','3424004701_2_b.jpg')],
-'3422003433':[K('dwdd4fa53a','3422003433_2_b.jpg')],
 '3401011708':['https://www.sephora.com/productimages/sku/s2920718-av-2202510171439537640700-zoom.jpg?imwidth=800'],
-'3401012014':[K('dw1e2ad80f','3401012014_4_b.jpg'),'lip'],
 '3404006260':[K('dw9489fb99','3404006260_4_b.jpg'),'face'],
 '3402004528':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwa1aa35d6/Y0364006/Y0364006_C036400743_E04_RHC.jpg?sw=800'],
 '3402005030':[K('dw0d50d852','3402005030_2_b.jpg')]};
 const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
-const EN={'E000000580':'Dior Backstage Glow Maximizer Palette 002 Frosted Opal Glow on face','3424004701':'SUQQU ブラーリング カラー ブラッシュ 10 澄飾','4973167598078':'SUQQU シグニチャー カラー アイズ 14 夕琥箔 アイメイク','4973167068397':'SUQQU ニュアンス マスカラ 101 アメジストパープル','3401011708':'Dior Addict Lip Glow Oil 104 Black Cherry on lips','3422003433':'SUQQU シグニチャー カラー アイズ 15 凛覗 アイメイク','3401012014':'Chanel Le Rouge Duo Ultra Tenue 148 Feel on lips','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005030':'Tom Ford Hazy Sensuality eye quad eye look'};
+const EN={'3424004701':'SUQQU ブラーリング カラー ブラッシュ 10 澄飾','4973167598078':'SUQQU シグニチャー カラー アイズ 14 夕琥箔 アイメイク','4973167068397':'SUQQU ニュアンス マスカラ 101 アメジストパープル','3401011708':'Dior Addict Lip Glow Oil 104 Black Cherry on lips','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005030':'Tom Ford Hazy Sensuality eye quad eye look'};
 const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
 const isLip=id=>id.startsWith('3401');
 const alt=id=>`<a class="look none" href="${REVIEW[id]||more(id)}" target="_blank" rel="noopener">${REVIEW[id]?'看評測上妝照':'搜尋上妝照'}</a>`;
@@ -135,7 +127,7 @@ function draw(){
  all.forEach(([id,,,pr,max])=>{const s=state[id],li=document.querySelector(`[data-id="${id}"]`),[m,p]=li.querySelectorAll('button');
   sum+=pr*s.q;if(id.startsWith('4973'))shop+=pr*s.q;if(id[0]==='E')dior+=pr*s.q;cnt+=s.q;if(s.done)done+=s.q;
   li.classList.toggle('done',s.done);li.querySelector('input').checked=s.done;li.querySelector('output').textContent=s.q;m.disabled=s.q<=0;p.disabled=s.q>=(max||99)});
- $('count').textContent=`共 ${cnt} 件`;$('bought').textContent=`已買 ${done} 件`;$('total').textContent=yen(sum);$('split').textContent=`免稅店 ${yen(sum-shop-dior)}・SUQQU 店 ${yen(shop)}・Dior 店 ${yen(dior)}`;
+ $('count').textContent=`共 ${cnt} 件`;$('bought').textContent=`已買 ${done} 件`;$('total').textContent=yen(sum);$('split').textContent=`免稅店 ${yen(sum-shop-dior)}・SUQQU 店 ${yen(shop)}${dior?`・Dior 店 ${yen(dior)}`:''}`;
  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 }
 document.querySelectorAll('[data-look] img').forEach(i=>{const f=()=>{const p=i.closest('.look');if(p)p.outerHTML=alt(p.dataset.look)};i.onerror=f;if(i.complete&&!i.naturalWidth&&i.currentSrc)f()});
