@@ -23,7 +23,8 @@ function holds(root, f) {
 }
 // Shared models stay, but their copies on the graphics chip go; what is used again is sent again. Merged meshes cannot be (world.bake drops
 // their numbers after the upload), so those stay, and so do all shared shaders: the lights never change in number, so there is one of each.
-function lighten(q) { if ((q.isBufferGeometry && !Object.values(q.attributes).some(a => a.array && !a.array.length))) q.dispose(); }
+// The bears' own shapes (userData.stay) share their numbers with each other: thrown away and sent again, half of them would keep the old ones.
+function lighten(q) { if ((q.isBufferGeometry && !q.userData.stay && !Object.values(q.attributes).some(a => a.array && !a.array.length))) q.dispose(); }
 function free(q) { if (base.has(q)) return; if (q.isTexture && q.renderTarget) q.renderTarget.dispose(); q.dispose?.(); }
 
 export function installDays(world, a, b) { W = world; bears = [a, b]; const f = q => base.add(q); holds(W.scene, f); holds(W.kit, f); for (const t of Object.values(W.texs)) for (const m of Array.isArray(t) ? t : [t]) if (m.isMaterial) { f(m); maps(m, f); } else Object.values(m).forEach(q => q?.isTexture && f(q)); if (W.waterN) f(W.waterN); }

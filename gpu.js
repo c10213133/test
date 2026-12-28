@@ -18,7 +18,7 @@ export const packExposure = (e, n) => Math.floor(e * 1000) + Math.min(.99, Math.
 rep('tonemapping_pars_fragment', 'toneMappingExposure', 'tmE'); rep('tonemapping_pars_fragment', 'uniform float tmE;', 'uniform float toneMappingExposure;\n#define tmE (floor(toneMappingExposure)*.001)');
 export const GRADE = `vec3 grade(vec3 c,float n,float k){float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.13);c=mix(c,c*c*(3.-2.*c),.24);c*=1.+.42*(1.-smoothstep(0.,.24,l));return c+mix(vec3(-.002,.004,.020),vec3(.022,.009,-.018),smoothstep(.10,.70,l))*(1.-.35*n)*mix(smoothstep(0.,.05,l),1.,k);}`;
 S.tonemapping_pars_fragment += '\n' + GRADE;
-S.colorspace_fragment += '\n#ifdef TONE_MAPPING\n#ifdef OPAQUE\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),1.);\n#else\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),0.);\n#endif\n#endif\n'; // a glow that adds light must stay black where it is black
+S.colorspace_fragment += '\n#ifdef TONE_MAPPING\n#if defined(OPAQUE)||defined(ALPHA_TO_COVERAGE)||defined(SOLID_)\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),1.);\n#else\ngl_FragColor.rgb=grade(clamp(gl_FragColor.rgb,0.,1.),fract(toneMappingExposure),0.);\n#endif\n#endif\n'; // a glow that adds light must stay black where it is black
 
 // Lamps: the number of lights never changes (a new number means new programs for every material), so an unused one must be free.
 const L = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';

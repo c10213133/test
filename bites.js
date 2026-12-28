@@ -293,8 +293,9 @@ class Halve extends Game {
     for (const f of this.F) { if (f.gone > 0) { f.gone -= dt * 2.6; const g = Math.max(0, f.gone); for (const o of [f.l, f.r]) { o.scale.multiplyScalar(Math.max(.01, 1 - dt * 7)); o.visible = g > 0; } if (g <= 0) this.tt = 0; } if (f.in !== undefined && f.in < 1) { f.in = Math.min(1, f.in + dt * 4); f.w.scale.setScalar(f.w.userData.k * (.4 + .6 * smooth(f.in))); f.w.position.y = this.y + (1 - smooth(f.in)) * .25; } }
   }
 }
-import { more } from './bites_more.js';
-const GAMES = { ...more(Game), plates: plates(Game), grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, halve: Halve };
+// six more come with the first meal, or a while after the menu: they are not needed for the first picture
+let six = null; const others = () => six ||= import('./bites_more.js').then(m => { Object.assign(GAMES, m.more(Game)); }).catch(e => { six = null; throw e; });
+const GAMES = { plates: plates(Game), grill: Grill, pour: Pour, catch: Catch, belt: Belt, stack: Stack, wok: Wok, halve: Halve };
 
 // ---------- the stage and the visit ----------
 export function installBites(H) { // H: { world, scene, camera, big, cub, toast, play, show, fade, load(file) -> scene, touch, T(), clock(), swapMode(m) }
@@ -395,7 +396,7 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
   function begin(q) { B.g = new THREE.Group(); stage.add(B.g); B.dots(0); cur = new GAMES[q.g](B, q); if (cur.sea) { for (const o of stage.children) if (o !== B.g && o !== back && o !== B.fx.o && o.visible) { o.visible = false; hid.push(o); } T_sea ||= paintSea(); back.material.map = T_sea; back.material.color.setScalar(1.05); back.material.needsUpdate = true; } if (!cur.own) B.dots(cur.need); camK = 0; if (!cur.gentle) { ui.name.textContent = q.t; const [a, b] = cur.hint; ui.hint.innerHTML = H.touch ? b : a; } ui.res.hidden = true; ui.bar.style.transform = 'scaleX(1)'; ui.bar.parentNode.style.display = cur.gentle ? 'none' : ''; /* nothing runs out in a meal without mistakes */ phase = 'ready'; pt = 0; for (let i = 0; i < 2; i++) { cur.tick(0); B.big.tick(.016, H.T(), stage); B.cub.tick(.016, H.T(), stage); } cur.post?.(); cam(1, H.T()); if (cur.view) H.warm(); }
   async function open(lv, key, cb) {
     const q = BITES[lv][key]; done = cb; phase = 'open'; rest = 0; const first = !built; H.setMode('bite'); H.play('ui'); let want = true; busy = () => { want = false; };
-    await H.fade(first ? 'Setting the table' : '', '', async () => { if (first) { mats(); try { H.world.addKit(await H.load('bites.json')); } catch { console.info('bites.json is missing, using simple models'); } build(); } if (q.file && !B.kit(q.has)) try { kitBuffet(H.world, await H.load(q.file)); } catch { console.info(q.file + ' is missing, using simple models'); } if (q.mod) { const m = await q.mod(); GAMES[q.g] ||= m.make(Game); q.lamps = m.LAMPS; } if (!want) return; remember(); enterStage(q); begin(q); H.show('bite'); listen(); ui.skip.blur(); document.activeElement?.blur?.(); }); busy = null;
+    await H.fade(first ? 'Setting the table' : '', '', async () => { if (first) { mats(); try { H.world.addKit(await H.load('bites.json')); } catch { console.info('bites.json is missing, using simple models'); } build(); } if (q.file && !B.kit(q.has)) try { kitBuffet(H.world, await H.load(q.file)); } catch { console.info(q.file + ' is missing, using simple models'); } if (q.mod) { const m = await q.mod(); GAMES[q.g] ||= m.make(Game); q.lamps = m.LAMPS; } if (!GAMES[q.g]) await others().catch(() => { want = false; }); if (!want) return; remember(); enterStage(q); begin(q); H.show('bite'); listen(); ui.skip.blur(); document.activeElement?.blur?.(); }); busy = null;
     if (!want && phase === 'open') close(true);
   }
   function result() { if (cur.gentle) { api.stars = 3; phase = 'result'; pt = 9; return close(); } phase = 'result'; pt = 0; rest = cur.score; if (cur.dial) cur.dial.visible = false; const n = rest >= .8 ? 3 : rest >= .45 ? 2 : 1; api.stars = n; const g = Object.keys(GAMES).find(k => cur instanceof GAMES[k]); ui.res.innerHTML = `<div>${STAR(1)}${STAR(n > 1)}${STAR(n > 2)}</div><p></p><small>${H.touch ? 'Tap to go on' : '<kbd>Space</kbd>Go on'}</small>`; ui.res.querySelector('p').textContent = LINES[g][n - 1]; ui.res.hidden = false; ui.root.classList.add('done'); ui.say.style.opacity = 0; H.play(n > 1 ? 'task' : 'good'); if (n > 1) { B.big.do('cheer', 2.6); B.cub.do('cheer', 3); B.fx.star(.1, TOP + .5, .25, 16, 1.2); B.fx.star(-.2, TOP + .75, .15, 12, 1); } else B.cub.do('oh', 1.2); }
@@ -404,7 +405,7 @@ export function installBites(H) { // H: { world, scene, camera, big, cub, toast,
   function leave() { ac?.abort(); ac = null; phase = 'off'; ui.root.classList.remove('run', 'done'); clearGame(); restore(); }
   async function close(now) { if (phase === 'close' || phase === 'off') return; phase = 'close'; const f = done; done = null; const back = () => { leave(); H.show('hud'); H.setMode('cut'); }; if (now) back(); else await H.fade('', '', back); H.setMode('play'); f?.(); }
   const api = {
-    stars: 0, get phase() { return phase; }, get game() { return cur; }, get stage() { return stage; }, get saved() { return saved; }, B, table: BITES, games: GAMES,
+    others, stars: 0, get phase() { return phase; }, get game() { return cur; }, get stage() { return stage; }, get saved() { return saved; }, B, table: BITES, games: GAMES,
     has: (lv, k) => !!BITES[lv]?.[k], open, skip, abort() { if (phase === 'off') return; if (phase === 'open') busy?.(); done = null; leave(); },
     jump() { if (phase === 'ready' || phase === 'run' || phase === 'result') close(true); }, // for the test players: out at once, still eaten
     key(code, d, rep) {
