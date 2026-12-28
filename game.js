@@ -6,7 +6,7 @@ import { halosOn } from './many.js';
 import { DAYS, LEVELS, TALK, FOOD, REG, useFood } from './levels.js';
 import { World, rnd } from './world.js';
 import { adopt as adoptNature, installNature } from './nature.js';
-import { openPeople } from './people.js';
+import { openPeople, WEAK } from './people.js';
 import { handOver } from './crowds.js';
 import { fetchModel, openModel, openFolk, ready, prefetch, breathe as slice, elsewhere } from './models.js';
 import * as D from './days.js';
@@ -42,7 +42,7 @@ const LEVELS_Q = touch ? [{ pr: 1.35, fur: 8, sh: 1024 }, { pr: 2, fur: 12, sh: 
 const guess = firstGuess(renderer.getContext(), touch); let autoLvl = save.pace?.lvl ?? guess.lvl;
 const pace = new Pace({ touch, apply: pr => { renderer.setPixelRatio(pr); resize(); }, level: d => { const l = clamp(autoLvl + d, 0, touch ? 1 : 2); if (l !== autoLvl) { autoLvl = l; save.pace = { lvl: l }; store(); applyQuality(); } }, keep: pr => { save.pace = { lvl: autoLvl, pr: +pr.toFixed(3) }; } });
 function applyQuality() {
-const auto = save.set.q === 'auto', l = auto ? autoLvl : { low: 0, mid: 1, high: 2 }[save.set.q], css = innerWidth * innerHeight / 1e6; Q = LEVELS_Q[l]; const top = Math.min(devicePixelRatio, Q.pr);
+const auto = save.set.q === 'auto', l = auto ? autoLvl : { low: 0, mid: 1, high: 2 }[save.set.q], css = innerWidth * innerHeight / 1e6; Q = LEVELS_Q[l]; WEAK.value = l ? 0 : 1; const top = Math.min(devicePixelRatio, Q.pr);
 pace.on = auto; pace.set(auto ? save.pace?.pr ?? Math.sqrt(guess.mp / css) : touch && l < 2 ? Math.min(top, 1.35) : top, touch ? .8 : Math.min(.75, top), top); renderer.setPixelRatio(pace.pr);
 const sh = world.sun.shadow; world.reflect(!!Q.water); if (sh.mapSize.x !== Q.sh) { sh.mapSize.set(Q.sh, Q.sh); sh.map?.dispose(); sh.map = null; } big.setLayers(Q.fur); cub.setLayers(Q.fur); paintU.hi.value = l > 0 ? 1 : 0;
 const want = !LITE || Q.bloom ? (Q.bloom ? 2 : 1) : 0; if (want !== (post ? post.bloom ? 2 : 1 : 0)) { post?.dispose(); post = want ? new Post(renderer, want === 2, paintU.night) : null; } dark.visible = !post; halosOn(want !== 2); qKey = `${l}${want}`;
