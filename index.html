@@ -33,6 +33,11 @@ ul.items{list-style:none;margin:0;padding:0;background:var(--card);border-radius
 .look.zoom img{transform:scale(1.75);transform-origin:48% 92%}
 .look.lip img{transform:scale(1.55);transform-origin:50% 65%}
 .look.face img{transform:scale(1.27)}
+.look.r03 img,.look.r10 img{width:410%;height:410%;max-width:none;transform:translate(0,-25.4%)}
+.look.r10 img{transform:translate(-50.8%,0)}
+.why{font-size:14px}
+.jump{display:inline-block;margin-top:22px;padding:6px 0;color:var(--ink);font-weight:600;text-underline-offset:4px}
+#hot{scroll-margin-top:12px}
 .look.none{display:grid;place-items:center;text-align:center;padding:10px;font-size:14px;color:var(--ink);text-underline-offset:4px}
 .more{display:inline-block;padding:6px 0;font-size:14px;color:var(--ink);text-underline-offset:4px}
 li.done .pics{opacity:.5}
@@ -60,15 +65,16 @@ li.done .name{text-decoration:line-through}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="code">KIX</div><div><h1>關西機場免稅店購物清單</h1><p>價格與庫存，2026 年 12 月 29 日查詢</p></div></div></header>
+<header><div class="wrap"><div class="code">KIX</div><div><h1>關西機場免稅店購物清單</h1><p>價格與庫存，2026 年 12 月 30 日查詢</p></div></div></header>
 <main class="wrap">
+<a class="jump" href="#hot" id="jump">看人氣彩妝推薦（有貨）</a>
 <div id="list"></div>
 <section class="tips"><h3>下單前注意</h3><ul>
 <li>第 2 航廈出發的旅客不能使用線上預購服務。</li>
-<li>Dior 眼影 743、SNOW WHITE CHEESE 和砂糖奶油樹線上暫時缺貨，合計已包含這三件；其他免稅店彩妝多半標示「限量供應」，庫存以官網為準。</li>
+<li>Dior 眼影 743 和 SNOW WHITE CHEESE 線上暫時缺貨，合計已包含這兩件；其他免稅店彩妝多半標示「限量供應」，庫存以官網為準。</li>
 <li>折扣碼 <b>kdfnew3</b>：新會員線上預訂 3%，是否適用全部商品以結帳畫面為準。</li>
 <li>過敏原：四款點心都含小麥、乳。New York Perfect Cheese 和 SNOW WHITE CHEESE 另含蛋、大豆、杏仁；札幌農學校另含蛋；砂糖奶油樹另含大豆。</li>
-<li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、SUQQU、Dior。實際顯色會因膚色和光線不同，點圖可放大。</li>
+<li>商品圖來自 KIX DUTY FREE；上妝圖是品牌或零售商的模特兒示範，來自 KIX DUTY FREE、SUQQU、Dior、RMK。實際顯色會因膚色和光線不同，點圖可放大。</li>
 <li>勾選和數量只存在你自己的瀏覽器，其他人看不到。</li>
 </ul></section>
 </main>
@@ -94,15 +100,48 @@ const DATA=[
  '關西免稅店線上買不到，要到 SUQQU 店面或官網買。價格為日本官網含稅價。'],
 ['Dior 店面購買',[
  ['E000002123','Dior','Backstage 打亮盤 006 Icy Rosy Glow',6930,0,'https://www.dior.com/ja_jp/beauty/products/%E3%83%90%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%83%BC%E3%82%B8-%E3%82%B0%E3%83%AD%E3%82%A6-%E3%83%9E%E3%82%AD%E3%82%B7%E3%83%9E%E3%82%A4%E3%82%B6%E3%83%BC-%E3%83%91%E3%83%AC%E3%83%83%E3%83%88-E000002123.html']],
- '關西免稅店線上查不到，要到 Dior 店面或官網買。價格為日本官網含稅價。']];
+ '關西免稅店線上查不到，要到 Dior 店面或官網買。價格為日本官網含稅價。'],
+['人氣眼影',[
+ ['3422003588','RMK','Synchromatic 四色眼影盤 14',5800,0,'rmk-synchromatic-eyeshadow-palette-14-3422003588.html'],
+ ['3422003584','RMK','Synchromatic 四色眼影盤 10',5800,0,'rmk-synchromatic-eyeshadow-palette-10-3422003584.html'],
+ ['3422003417','SUQQU','Mono Look Eyes 單色眼影 S-03',3900,4,'suqqu-mono-look-eyes-s-03-3422003417.html']],
+ '2026 日本美妝大獎得獎款，12/30 查詢線上都有貨。數量預設 0，不算進合計，按 + 才會加入。'],
+['人氣腮紅',[
+ ['3424004420','SUQQU','Blurring Color Blush 腮紅 08 透眺',6000,6,'suqqu-blurring-color-blush-08-3424004420.html'],
+ ['3424004258','NARS','炫色腮紅 777 ORGASM',4580,0,'%E7%B6%93%E5%85%B8%E8%85%AE%E7%B4%85-777-orgasm-3424004258.html'],
+ ['3424004834','NARS','Insatiable 腮紅液 ITSY BITSY',4580,0,'insatiable%E6%83%91%E8%89%B2%E8%83%AD%E8%84%82%E6%B6%B2----itsy-bitsy-8.5ml-3424004834.html']],
+ ''],
+['人氣打亮',[
+ ['3424004702','SUQQU','Complexion Face Color 頰彩打亮 06 艶宿',4500,6,'suqqu-complexion-face-color-06-3424004702.html'],
+ ['3404003281','M·A·C','柔礦迷光炫彩餅 柔和與溫柔',5000,8,'%E6%9F%94%E7%A4%A6%E8%BF%B7%E5%85%89%E9%87%91%E5%B1%AC%E5%85%89%E7%82%AB%E5%BD%A9%E9%A4%85-%E6%9F%94%E5%92%8C%E8%88%87%E6%BA%AB%E6%9F%94-3404003281.html']],
+ ''],
+['人氣唇彩',[
+ ['3421003583','RMK','Dewy Melt 唇膏 10 Sakura Sheen（補充芯）',2800,0,'rmk-dewy-melt-lip-color-%28refill%29-10-3421003583.html'],
+ ['3421003576','RMK','Dewy Melt 唇膏 03 Shy Heart（補充芯）',2800,0,'rmk-dewy-melt-lip-color-%28refill%29-03-3421003576.html'],
+ ['3428000574','RMK','唇膏外殼（Dewy Melt 補充芯要另外買殼）',1000,0,'rmk-lip-color-case-3428000574.html'],
+ ['3401011717','Dior','Addict Lip Glow Oil 唇油 041 Peachy',4400,3,'dior-addict-lip-glow-oil-041-peachy-3401011717.html'],
+ ['3401012117','Dior','Rouge Dior On Stage Ink 巨星持色唇露 100',5600,3,'%E8%BF%AA%E5%A5%A7%E5%B7%A8%E6%98%9F%E6%8C%81%E8%89%B2%E5%94%87%E9%9C%B2-100-%E6%9D%8F%E4%BB%81%E7%83%A4%E5%A5%B6-3401012117.html'],
+ ['3421003944','SUQQU','Blur Liquid Lip 霧感唇釉 04',5300,6,'suqqu-blur-liquid-lip-04-3421003944.html']],
+ '']];
 const I='https://edge.dis.commercecloud.salesforce.com/dw/image/v2/BKBN_PRD/on/demandware.static/-/Sites-catalog_master_sfcc_krs/default/';
-const NOTE={'3402004528':'線上暫時缺貨，店內或有售','2123600348':'線上暫時缺貨，店內或有售','2123600412':'線上暫時缺貨，店內或有售','E000002123':'2026 聖誕限定色，數量有限','4973167598078':'官網預告停售，庫存各店不同','4973167068397':'2026 聖誕限定，售完為止（免稅店 ¥3,500，線上缺貨）',};
-const IMG={'E000002123':'https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw82271047/Y0000104/Y0000104_E000002123_E01_RHC.jpg?sw=400','3402005016':'dwaa22f2f5','3424004701':'dwf12bf09a','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3404006260':'dw3111a72c','3402005013':'dw00802c39','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
-const FILE={'3402004528':'3402004528_1.jpg'};
+const NOTE={'3422003584':'即將售完','3422003417':'即將售完，每人限購 4 件','3402004528':'線上暫時缺貨，店內或有售','2123600348':'線上暫時缺貨，店內或有售','E000002123':'2026 聖誕限定色，數量有限','4973167598078':'官網預告停售，庫存各店不同','4973167068397':'2026 聖誕限定，售完為止（免稅店 ¥3,500，線上缺貨）',};
+const IMG={'3422003588':'dwc4e0183e','3422003584':'dw4cba0098','3422003417':'dwa82091bb','3424004420':'dw57e31b7f','3424004258':'dwe9a464d6','3424004834':'dw5b2cbe07','3424004702':'dw050954ff','3404003281':'dw3ad0e3e5','3421003583':'dw0818d9ce','3421003576':'dw823d175c','3428000574':'dwf0f04b44','3401011717':'dwec66f739','3401012117':'dw483add60','3421003944':'dw3fcc3150','E000002123':'https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw82271047/Y0000104/Y0000104_E000002123_E01_RHC.jpg?sw=400','3402005016':'dwaa22f2f5','3424004701':'dwf12bf09a','4973167598078':'https://www.suqqu.com/medias/25503851-SCE14-01.jpg?context=bWFzdGVyfGltYWdlc3w1NzI3NTZ8aW1hZ2UvanBlZ3xhRGswTDJnMU5DOHhNRFEwT0RBME56WXpOalV4TUM4eU5UVXdNemcxTVMxVFEwVXhOQzB3TVM1cWNHY3w4MTQ1NjA4ZDFmMmYyMmNjZTg2MWQ5YjY4ZTMzYzk5MGYzNDc1YjAyNWQwZWFjMjc2MmRmNTFjNjg5MTA2MDU4','4973167068397':I+'dw991f46e0/images/large/3422003600_1_b.jpg?sw=300&sh=300&sm=fit','3404006260':'dw3111a72c','3402005013':'dw00802c39','3402004528':'dwf827c1a9','3424004798':'dw0c2769ef','2123600173':'dw131d82c2','2123600348':'dw78eb23b2','2124600093':'dwfcf5feac','2123600412':'dw6bc67e4b'};
+const FILE={'3422003417':'3422003417_1_b.jpeg','3404003281':'3404003281_1.jpg','3402004528':'3402004528_1.jpg'};
 const pic=id=>IMG[id].startsWith('http')?IMG[id]:`${I}${IMG[id]}/images/large/${FILE[id]||id+'_1_b.jpg'}?sw=300&sh=300&sm=fit`;
 const K=(h,f)=>`${I}${h}/images/large/${f}?sw=800&sh=800&sm=fit`;
 // 上妝圖：網址, 裁切 class
 const LOOK={
+'3422003588':[K('dwe7e9188f','3422003588_3_b.jpg')],
+'3422003584':[K('dwf5d202ce','3422003584_3_b.jpg')],
+'3422003417':[K('dw83b614ac','3422003417_2_b.jpg')],
+'3424004420':[K('dwe63e8156','3424004420_2_b.jpg')],
+'3424004258':[K('dw3cb56325','3424004258_2_b.jpg')],
+'3424004702':[K('dwe9c6bb1c','3424004702_3_b.jpg')],
+'3421003583':['https://www.rmkrmk.com/medias/2609-EC-carousel-DMLIP-09-10.jpg?context=bWFzdGVyfGltYWdlc3wzMzY2NDl8aW1hZ2UvanBlZ3xhR0ZpTDJnMU1TOHhNRFV3TnpjNU16WXlPVEl4TkM4eU5qQTVYMFZEWDJOaGNtOTFjMlZzWDBSTlRFbFFYekE1WHpFd0xtcHdad3w4MDczY2YxNzNlMzhlYTAwMmQzM2M2YzI5YjczMWQwYmZjMDM3ZWZmNmQ3ZTY0MGE4ZTU0OWYwOTRkZjI3NjIw','r10'],
+'3421003576':['https://www.rmkrmk.com/medias/2609-EC-carousel-DMLIP-01-08.jpg?context=bWFzdGVyfGltYWdlc3w1NTk5MzV8aW1hZ2UvanBlZ3xhREF3TDJnMU5TOHhNRFV3TnpjNU16VXpNRGt4TUM4eU5qQTVYMFZEWDJOaGNtOTFjMlZzWDBSTlRFbFFYekF4WHpBNExtcHdad3xjODFjYjc2ODllZGUyMzAyYzk3YWQxZDliOWU5OTQxNTYxOGRiMjYwYzQ5ZDcwYzlmOGY3ZDhiYzFlNWNhNDhh','r03'],
+'3401011717':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwd038b958/Y0000163/Y0000163_E000001345_E03_RHC.jpg?sw=800'],
+'3401012117':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw26d5c07e/Y0000242/Y0000242_E000001640_E02_RHC.jpg?sw=800'],
+'3421003944':[K('dwef7edc06','3421003944_2_b.jpg')],
 'E000002123':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw510eb968/Y0000104/Y0000104_E000002123_E02_RHC.jpg?sw=800'],
 '3402005016':[K('dw2674af36','3402005016_2_b.jpg')],
 '4973167598078':['https://www.suqqu.com/medias/25503851-SCE14-03.jpg?context=bWFzdGVyfGltYWdlc3wxNzM3OTU4fGltYWdlL2pwZWd8YURkbUwyZzNaQzh4TURFeE5qUXpOakF3TURjNU9DOHlOVFV3TXpnMU1TMVRRMFV4TkMwd015NXFjR2N8YjMxYmY3ZmNlZDJhYjVlZGI0ZGQ5YzE2NjA3NWU5ZTJmMjMyYzBhN2EyMmMxOTk4ZjkzNmQ1MWQxZWUyYjE0Zg'],
@@ -111,20 +150,22 @@ const LOOK={
 '3404006260':[K('dw9489fb99','3404006260_4_b.jpg'),'face'],
 '3402004528':['https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dwa1aa35d6/Y0364006/Y0364006_C036400743_E04_RHC.jpg?sw=800'],
 '3402005013':[K('dwcd9d1916','3402005013_2_b.jpg')]};
-const REVIEW={'3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
-const EN={'E000002123':'Dior Backstage Glow Maximizer Palette 006 Icy Rosy Glow on face','3402005016':'Tom Ford Eye Color Quad 30 Insolent Rose eye look','3424004701':'SUQQU ブラーリング カラー ブラッシュ 10 澄飾','4973167598078':'SUQQU シグニチャー カラー アイズ 14 夕琥箔 アイメイク','4973167068397':'SUQQU ニュアンス マスカラ 101 アメジストパープル','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005013':'Tom Ford Tiger Eye eye quad eye look'};
+const WHY={'3422003588':'VOCE 2026 下半期眼影第 3 名','3422003584':'MAQUIA 2026 下半期眼影盤第 3 名','3422003417':'@cosme 2026 單色眼影系列第 1 名','3424004420':'@cosme 2026 腮紅系列第 1 名','3424004258':'@cosme 2026 腮紅系列第 2 名，品牌招牌色','3424004834':'MAQUIA、VOCE 2026 下半期腮紅系列第 1 名','3424004702':'MAQUIA 2026 下半期打亮第 1 名，得獎色就是 06','3404003281':'@cosme 2026 打亮系列第 3 名','3421003583':'@cosme 2026 總冠軍，VOCE 人氣色第 1 名','3421003576':'@cosme 2026 總冠軍，VOCE 人氣色第 2 名','3401011717':'@cosme 2026 潤色護唇系列第 1 名','3401012117':'MAQUIA 2026 下半期唇釉第 1 名，得獎色就是 100','3421003944':'MAQUIA 2026 下半期唇釉第 2 名，得獎色就是 04'};
+const REC=['3422003588','3422003584','3422003417','3424004420','3424004258','3424004834','3424004702','3404003281','3421003583','3421003576','3428000574','3401011717','3401012117','3421003944'];
+const REVIEW={'3424004834':'https://maquia.hpplus.jp/blog/dome_maquia/121380/','3424004798':'https://maquia.hpplus.jp/blog/shinzu_maquia/124121/'};
+const EN={'3422003588':'RMK シンクロマティック アイシャドウパレット 14 アイメイク','3422003584':'RMK シンクロマティック アイシャドウパレット 10 アイメイク','3422003417':'SUQQU モノ ルック アイズ S-03 アイメイク','3424004420':'SUQQU ブラーリング カラー ブラッシュ 08 透眺','3424004258':'NARS Blush Orgasm 777 on cheeks','3424004834':'NARS Insatiable Liquid Blush Itsy Bitsy on cheeks','3424004702':'SUQQU コンプレクション フェイス カラー 06 艶宿','3404003281':'MAC Mineralize Skinfinish Soft and Gentle on face','3421003583':'RMK デューイーメルト リップカラー 10 サクラ シーン','3421003576':'RMK デューイーメルト リップカラー 03 シャイ ハート','3401011717':'Dior Addict Lip Glow Oil 041 Peachy on lips','3401012117':'Rouge Dior On Stage Ink 100 Nude Look on lips','3421003944':'SUQQU ブラー リクイド リップ 04 唇','E000002123':'Dior Backstage Glow Maximizer Palette 006 Icy Rosy Glow on face','3402005016':'Tom Ford Eye Color Quad 30 Insolent Rose eye look','3424004701':'SUQQU ブラーリング カラー ブラッシュ 10 澄飾','4973167598078':'SUQQU シグニチャー カラー アイズ 14 夕琥箔 アイメイク','4973167068397':'SUQQU ニュアンス マスカラ 101 アメジストパープル','3404006260':'Chanel Les Beiges Water-Fresh Blush Light Peach on cheeks','3402004528':'Dior 5 Couleurs 743 Rose Tulle eye look','3424004798':'SUQQU Eye & Face Compact 103 光詠 メイク','3402005013':'Tom Ford Tiger Eye eye quad eye look'};
 const more=id=>'https://www.google.com/search?udm=2&q='+encodeURIComponent(EN[id]);
-const isLip=id=>id.startsWith('3401');
+const isLip=id=>/^34(01|21)/.test(id);
 const alt=id=>`<a class="look none" href="${REVIEW[id]||more(id)}" target="_blank" rel="noopener">${REVIEW[id]?'看評測上妝照':'搜尋上妝照'}</a>`;
 const look=(id,n)=>!EN[id]?'':LOOK[id]?`<a class="look ${LOOK[id][1]||''}" data-look="${id}" href="${LOOK[id][0]}" target="_blank" rel="noopener"><img src="${LOOK[id][0]}" alt="${n} ${isLip(id)?'上唇':/^(34[02]4|E0)/.test(id)?'上臉':'上眼'}效果" loading="lazy" referrerpolicy="no-referrer"></a>`:alt(id);
 const KEY='kix-shopping-list';let state={};
 try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const yen=n=>'¥'+n.toLocaleString('en-US'),$=id=>document.getElementById(id);
 const all=DATA.flatMap(c=>c[1]);
-all.forEach(p=>{state[p[0]]=Object.assign({q:1,done:false},state[p[0]])});
+all.forEach(p=>{state[p[0]]=Object.assign({q:REC.includes(p[0])?0:1,done:false},state[p[0]])});
 const href=u=>u.startsWith('http')?u:B+u;
 const esc=s=>s.replace(/&/g,'&amp;');
-$('list').innerHTML=DATA.map(([cat,ps,memo])=>`<section><h2>${cat}</h2>${memo?`<p class="memo">${memo}</p>`:''}<ul class="items">${ps.map(([id,b,n,pr,max,u])=>`<li data-id="${id}"${EN[id]?' class="mk"':''}><label class="tick"><input type="checkbox" aria-label="已買 ${esc(b+' '+n)}"></label><div class="pics"><a class="pic" href="${href(u)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${pic(id)}" alt="" width="92" height="92"></a>${look(id,esc(n))}</div><div class="info"><div class="brand">${b}</div><a class="name" href="${href(u)}" target="_blank" rel="noopener">${esc(n)}</a><div class="note${NOTE[id]&&NOTE[id]!=='官網有貨'?' warn':''}">${NOTE[id]||(max?`每人限購 ${max} 件`:'')}</div>${EN[id]?`<a class="more" href="${more(id)}" target="_blank" rel="noopener">更多實擦照</a>`:''}</div><div class="right"><div class="price">${yen(pr)}</div><div class="qty"><button data-d="-1" aria-label="減少數量">−</button><output></output><button data-d="1" aria-label="增加數量">+</button></div></div></li>`).join('')}</ul></section>`).join('');
+$('list').innerHTML=DATA.map(([cat,ps,memo])=>`<section${cat==='人氣眼影'?' id="hot"':''}><h2>${cat}</h2>${memo?`<p class="memo">${memo}</p>`:''}<ul class="items">${ps.map(([id,b,n,pr,max,u])=>`<li data-id="${id}"${EN[id]?' class="mk"':''}><label class="tick"><input type="checkbox" aria-label="已買 ${esc(b+' '+n)}"></label><div class="pics"><a class="pic" href="${href(u)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="${pic(id)}" alt="" width="92" height="92"></a>${look(id,esc(n))}</div><div class="info"><div class="brand">${b}</div><a class="name" href="${href(u)}" target="_blank" rel="noopener">${esc(n)}</a>${WHY[id]?`<div class="why">${WHY[id]}</div>`:''}<div class="note${NOTE[id]&&NOTE[id]!=='官網有貨'?' warn':''}">${NOTE[id]||(max?`每人限購 ${max} 件`:'')}</div>${EN[id]?`<a class="more" href="${more(id)}" target="_blank" rel="noopener">更多實擦照</a>`:''}</div><div class="right"><div class="price">${yen(pr)}</div><div class="qty"><button data-d="-1" aria-label="減少數量">−</button><output></output><button data-d="1" aria-label="增加數量">+</button></div></div></li>`).join('')}</ul></section>`).join('');
 function draw(){
  let sum=0,cnt=0,done=0,shop=0,dior=0;
  all.forEach(([id,,,pr,max])=>{const s=state[id],li=document.querySelector(`[data-id="${id}"]`),[m,p]=li.querySelectorAll('button');
@@ -137,6 +178,7 @@ document.querySelectorAll('[data-look] img').forEach(i=>{const f=()=>{const p=i.
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state[b.closest('li').dataset.id].q+=+b.dataset.d;draw()});
 $('list').addEventListener('change',e=>{state[e.target.closest('li').dataset.id].done=e.target.checked;draw()});
 draw();
+$('jump').addEventListener('click',e=>{e.preventDefault();$('hot').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 </script>
 </body>
 </html>
