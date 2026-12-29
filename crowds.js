@@ -19,7 +19,7 @@ pair(x, zz, L) { return this.sofa(L.map(q => [x + q[0], zz + q[1], q[2], q[3], q
 sofa(L) { return this.talk(L.map(([x, zz, r, job, o]) => this.if(x, zz, r, job, { sit: 1, ...FREE, act: 'sit', ...o })), { gay: .3 }); }
 lounge(L) { for (const [x, zz, r, job] of L) this.if(x + Math.sin(r) * .12, zz, r, job, { sit: 1, ...FREE, act: 'sit' }); }
 edge(L) { this.lounge(L); }
-swim(L, y) { return this.talk(L.map(([x, zz, r, job, act]) => { const p = this.w.person(this.g, x, zz, r, { job, seed: this.n++, lift: 0, ...FREE, act }, y); p.turned = false; p.wet = true; return p; }), { gay: .4 }); }
+swim(L, y) { this.z.bathers = L.map(q => [q[0], q[1]]); return this.talk(L.map(([x, zz, r, job, act, look]) => { const p = this.w.person(this.g, x, zz, r, { job, seed: this.n++, lift: 0, ...FREE, act, ...(job === 'kidboy' ? { pat: 'plain', hairdo: 'short' } : 0), ...look }, y + (job === 'kidboy' ? .36 : 0)); p.turned = false; p.wet = true; return p; }), { gay: .4 }); }
 aboard() { const w = this.w, P = w.people.filter(p => w.under(p.root, this.g) && !p.grp && !p.route), at = p => p.root.position, used = new Set(); for (const p of P) { if (used.has(p)) continue; const L = P.filter(q => !used.has(q) && q.root.parent === p.root.parent && Math.abs(at(q).y - at(p).y) < .5 && Math.hypot(at(q).x - at(p).x, at(q).z - at(p).z) < 2.3); if (L.length > 1) { for (const q of L) used.add(q); this.talk(L, { gay: .35 }); } } }
 cabin() { const w = this.w, a = w.people.find(p => p.job === 'air' && p.act === 'carry' && Math.abs(p.root.position.x - 8.72) < .1); if (!a) return; const g = a.root.parent; if (g.userData.full) return; g.userData.full = true; const P = w.people.filter(p => p.root.parent === g); [[-7, 1.1, 'tee', PHONE], [-7, -1.7, 'uncle'], [-5.6, -1.1, 'maxi'], [-4.2, 1.7, 'kidboy'], [-4.2, 1.1, 'tunic2'], [-2.8, -1.7, 'officeman', PHONE], [2.8, -1.1, 'tank'], [4.2, 1.1, 'grandpa'], [5.6, -1.7, 'tunic'], [7, 1.7, 'backpacker', { hands: ['relax', 'relax'], props: [], act: 'sit' }]].forEach(([x, z, job, o]) => { if (P.some(p => Math.hypot(p.root.position.x - x, p.root.position.z - z) < .45)) return; const p = w.person(g, x + .02, z, E, { job, seed: this.n++, lift: 0, ...FREE, act: 'sit', ...o }, -.28); p.still = p.chair = true; }); }
 table(L) { return this.talk(L.map(([x, zz, r, job, act]) => this.one(x, zz, r, job, { sit: 1, act, ...(act === 'eat' ? { hands: ['relax', 'rod'], props: ['spoon'] } : act === 'drink' ? { hands: ['relax', 'cup'], props: ['cup'] } : FREE) })), { gay: .3 }); }
@@ -93,7 +93,7 @@ s.if(.9, -3.05, PI + .1, 'commuter', { ...FREE, act: 'phone', hands: ['relax', '
 },
 pool4(s) {
 s.lounge([[-10.4, -1.6, E, 'tank'], [-10.4, .95, E, 'uncle']]); s.edge([[-4.6, 7.0, PI, 'sundress2'], [-1.8, 7.0, PI, 'kidboy']]);
-s.swim([[-3.6, 1.6, 1.2, 'tank', 'wave'], [-2.5, 2.3, -2.2, 'kidgirl', 'wave2'], [1.8, 3.6, 2.4, 'tee', 'idle']], -1.12); s.group([[-3.2, -7.9, 'maxi'], [-2.2, -7.7, 'tee', DRINK]], { sight: { x: -20, y: 6, z: 10 } });
+s.swim([[.6, 4.35, 2.2, 'bathew', 'idle', { shirt: '#c8343f' }], [1.5, 4.4, -2.3, 'bathem', 'idle', { pants: '#26324a' }], [-6.35, 3.3, 1.9, 'bathew', 'wave', { shirt: '#1f5f7a' }]], -1.36); s.group([[-3.2, -7.9, 'maxi'], [-2.2, -7.7, 'tee', DRINK]], { sight: { x: -20, y: 6, z: 10 } });
 },
 pier4(s) {
 s.one(18.2, -3, PI, 'fisher'); s.ring([[29.9, 1, 'summer'], [30.8, 1.3, 'tourist']], { sight: { x: 26, y: 2, z: -60 }, gay: .3 });
@@ -115,8 +115,8 @@ day9(s) {
 s.pair(-17, 10.2, [[-.42, .9, PI, 'maxi', EAT], [.42, .9, PI, 'kidboy', EAT], [0, -.9, 0, 'uncle', DRINK]]); s.pair(-21.6, 4.9, [[-.42, .9, PI, 'tunic2', DRINK], [.42, -.9, 0, 'tee', EAT]]); s.pair(-16.4, 3.6, [[-.42, .9, PI, 'granny', DRINK], [.42, .9, PI, 'grandpa', EAT]]);
 s.if(-17.2, 12.9, -E, 'waiter'); s.lounge([[-4.7, -2.75, -E, 'sundress2'], [-2.3, -2.9, E, 'uncle'], [3.9, -2.75, E, 'tank']]); s.sofa([[17.4, 13.62, PI, 'tee', PHONE], [18.6, 13.62, PI, 'tank']]); s.group([[-10.9, 5.6, 'tourist'], [-11.9, 5.9, 'maxi']], { sight: { x: 0, y: 3, z: -60 } }); s.family([[-1.6, 4.2], [2.2, 4.2], [2.2, 10.4], [-1.6, 10.4]], { s: 4 }, 'sundress', 'tee', 'kidgirl');
 },
-pool9(s) { s.swim([[-15.4, -4.4, 2.2, 'tank', 'wave'], [-14.4, -4.7, 1.2, 'kidboy', 'wave2'], [15.2, -4.2, -1.8, 'tee', 'idle'], [16.2, -4.6, -2.0, 'maxi', 'idle']], -1.2); },
-eve9(s) { s.swim([[14.9, -4.5, -1.9, 'tank', 'idle'], [15.8, -5.2, -1.4, 'tee', 'idle'], [-9.8, -6.4, 1.3, 'uncle', 'wave'], [-10.7, -7.0, 1.0, 'kidgirl', 'wave2'], [4.9, -7.0, .4, 'sundress2', 'idle']], -1.2); },
+pool9(s) { s.swim([[-15.4, -4.4, 2.2, 'bathew', 'wave'], [-14.4, -4.7, 1.2, 'kidboy', 'wave2'], [15.2, -4.2, -1.8, 'bathem', 'idle'], [16.2, -4.6, -2.0, 'bathew', 'idle']], -1.32); },
+eve9(s) { s.swim([[14.9, -4.5, -1.9, 'bathew', 'idle'], [15.8, -5.2, -1.4, 'bathem', 'idle'], [-9.8, -6.4, 1.3, 'bathem', 'wave'], [-10.7, -7.0, 1.0, 'kidboy', 'wave2', { face: 'bee', hairdo: 'puffs' }], [4.9, -7.0, .4, 'bathew', 'idle']], -1.32); },
 star9(s) { s.group([[5.4, 3.4, 'gown'], [6.3, 3.6, 'blazer']], { sight: { x: 0, y: 14, z: -40 } }); s.edge([[3.4, 5.2, PI, 'tunic2']]); s.group([[-4.6, 3.3, 'tee', LOOSE], [-3.8, 4.2, 'tank', LOOSE], [-4.9, 4.4, 'kidboy']], { sight: { x: 0, y: 14, z: -40 }, gay: .3 }); },
 cab1(s) { s.cabin(); }, cab2(s) { s.cabin(); },
 };

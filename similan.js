@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leafy } from './leaf.js';
 import { KINDS } from './paint.js';
 import { AIR, AIRDEF } from './look.js';
 import { LITE } from './gpu.js';
@@ -86,7 +87,7 @@ s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <comm
 }
 export function kitSimilan(w, root) {
 w.prepKit({ traverse: f => root.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'granite') o.material = graniteMat(); else if (n === 'canopy') o.material = canopyMat(); else if (n === 'flora') o.material = floraMat(); else f(o); }) }, {});
-const all = [...root.children], by = new Map(all.map(o => [o.name, o])); for (const o of all) { const lo = by.get(o.name + '_lo'); if (lo) o.traverse(k => { if (k.isMesh) lo.traverse(q => { if (q.isMesh) k.geometry.userData.far = q.geometry; }); }); w.kit.add(o); }
+const all = [...root.children], by = new Map(all.map(o => [o.name, o])); for (const o of all) { const lo = by.get(o.name + '_lo'); if (lo) o.traverse(k => { if (k.isMesh) lo.traverse(q => { if (q.isMesh) k.geometry.userData.far = q.geometry; }); }); w.kit.add(o); } leafy(w.kit);
 }
 const BX = -130, BZ = -30, BW = 290, BD = 200;
 function* depthMap() { const n = 232, m = 160, D = new Uint8Array(n * m * 4); for (let j = 0; j < m; j++) { if (j % 20 === 19) yield; for (let i = 0; i < n; i++) { const d = inland(BX + (i + .5) / n * BW, BZ + (j + .5) / m * BD), k = (j * n + i) * 4; D[k] = Math.round(clamp((d + 24) / 32, 0, 1) * 255); D[k + 1] = Math.round(clamp((d + 256) / 256, 0, 1) * 255); D[k + 3] = 255; } } const t = new THREE.DataTexture(D, n, m); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }

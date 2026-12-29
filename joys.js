@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fetchModel, openModel } from './models.js';
+import { DRAW as HEART } from './joys_heart.js';
 const V3 = THREE.Vector3, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a = 0, b = 1) => a + Math.random() * (b - a), smooth = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const SETS = { L01: [() => import('./joys_first.js'), 'joys_first.json'], 'L02': [() => import('./joys_town.js'), 'joys_town.json'], 'L05': [() => import('./joys_sea.js'), 'joys_sea.json'] };
 SETS['L03'] = SETS['L04'] = SETS['L02']; for (const k of ['L06', 'L09', 'L10', 'L11']) SETS[k] = SETS['L05'];
@@ -14,6 +15,7 @@ glow: k => disc(k, [[0, '#fff'], [.12, '#fffc'], [.4, '#fff4'], [1, '#fff0']]),
 bubble: k => { disc(k, [[0, '#fff0'], [.78, '#fff1'], [.92, '#9fe8ff88'], [.965, '#ffc4f0cc'], [.99, '#fff0']]); disc(k, [[0, '#ffffffee'], [1, '#fff0']], 42, 40, 15); disc(k, [[0, '#ffffff99'], [1, '#fff0']], 88, 90, 9); },
 glory: k => { disc(k, [[0, '#0000'], [.30, '#0000'], [.38, '#5a78ff77'], [.46, '#4ad0c088'], [.54, '#ffe27a99'], [.62, '#ff8a5a88'], [.72, '#ff5a7a33'], [.80, '#0000']]); k.fillStyle = '#22405a88'; k.fillRect(54, 62, 20, 4); k.fillRect(62, 52, 4, 24); k.fillRect(54, 59, 3, 10); },
 shade: k => disc(k, [[0, '#000000aa'], [.45, '#00000070'], [1, '#0000']]),
+...HEART,
 }, pics = {}, tex = n => pics[n] ||= pic(DRAW[n]);
 const card = new THREE.MeshBasicMaterial({ map: tex('glow'), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), dark = new THREE.MeshBasicMaterial({ map: tex('shade'), transparent: true, depthWrite: false, side: THREE.DoubleSide });
 const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.setColorAt(0, new THREE.Color(1, 1, 1)); o.frustumCulled = false; o.count = 0; o.visible = false; root.add(o); return o; };
@@ -50,16 +52,17 @@ const glance = (o, at, dt) => { const h = o.getObjectByName('head'); if (h) { co
 const flap = (o, t, rate = 24, amp = .9, rest = .15) => { const w = Math.sin(t * rate) * amp + rest; const l = o.getObjectByName('wingL'), r = o.getObjectByName('wingR'); if (l) l.rotation.z = w; if (r) r.rotation.z = -w; }, wings = (o, on) => { for (const n of ['wingL', 'wingR']) { const w = o.getObjectByName(n); if (w) w.visible = on; } };
 const fly = (o, to, v, dt, bank = 4) => { const p = o.position; A.copy(to).sub(p); const d = A.length(); if (d > 1e-3) { A.divideScalar(d); o.dir ||= A.clone(); o.dir.lerp(A, Math.min(1, dt * bank)).normalize(); p.addScaledVector(o.dir, Math.min(d, v * dt)); o.rotation.set(-Math.asin(clamp(o.dir.y, -1, 1)) * .8, Math.atan2(o.dir.x, o.dir.z), 0, 'YXZ'); } return d; };
 const headOf = (b, o) => { b.p.head.getWorldPosition(o); return root.worldToLocal(o); };
+api.sticker = j => sticker(j);
 const css = document.createElement('style'); css.textContent = `#joy{position:absolute;left:calc(14px + var(--sl));top:44%;max-width:min(58vw,260px);background:#fffaf0;color:#3a2a20;font-weight:700;font-size:15px;line-height:1.25;border-radius:14px 14px 14px 4px;padding:8px 14px 8px 34px;box-shadow:0 2px 10px #0004;transform:translateX(-120%) rotate(-6deg);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;pointer-events:none}#joy.on{transform:rotate(-2deg);opacity:1}#joy:before{content:"";position:absolute;left:11px;top:calc(50% - 8px);width:16px;height:16px;background:#ff9a5a;clip-path:polygon(50% 0,63% 33%,100% 36%,71% 59%,81% 96%,50% 75%,19% 96%,29% 59%,0 36%,37% 33%)}#joy small{display:block;font-weight:500;font-size:12px;opacity:.75}:is(.shot,.film,.chat) #joy{display:none}@media(max-height:460px){#joy{font-size:14px;padding-block:6px}}@media(prefers-reduced-motion:reduce){#joy{transition:opacity .3s;transform:none}}`; document.head.append(css);
 const pill = document.createElement('div'); pill.id = 'joy'; pill.innerHTML = '<span></span><small></small>'; document.getElementById('hud')?.append(pill); let pillT;
 function sticker(j) { const all = save.joys ||= {}, fresh = !all[j.id]; all[j.id] = (all[j.id] || 0) + 1; if (fresh) store(); pill.children[0].textContent = j.name; pill.children[1].textContent = fresh ? `Little moments: ${Object.keys(all).length}` : 'Seen again'; pill.classList.add('on'); clearTimeout(pillT); pillT = setTimeout(() => pill.classList.remove('on'), 3400); if (fresh) api.play('good'); }
 let zid = null, t = 0, next = 1e9, left = 0; const seen = new V3(), near = new V3();
 const K = { THREE, V3, kit, PI, clamp, rnd, smooth, turn, api, world, root, act, get, prop, shape, crowd, bits, bit, show, shade, floor, open, ahead, spot, inView, onLevel, wide, flat, go4, glance, flap, wings, fly, headOf, sing: L => sing(L), std, get e() { return e; },
-get big() { return api.big; }, get cub() { return api.cub; }, wave(b = api.cub, k = .9) { b.wave = Math.max(b.wave, k); }, hop(b = api.cub) { if (b.ground && b.vel && !api.zone.drive) { b.vel.y = 3.1; b.ground = false; } }, look(v) { e.eye = v; }, sticker: j => sticker(j) };
+get big() { return api.big; }, get cub() { return api.cub; }, wave(b = api.cub, k = .9) { b.wave = Math.max(b.wave, k); }, hop(b = api.cub) { if (b.ground && b.vel && !api.zone.drive) { b.vel.y = 3.1; b.ground = false; } }, look(v) { e.eye = v; }, sticker: j => sticker(j), pic(n) { card.map = tex(n); } };
 function stop(leave) { if (leave) { zid = null; api.joyDue = false; } if (!e) return; e.j.end?.(e, K); e = null; for (const o of root.children) o.visible = false; cards.count = shades.count = dots.count = 0; bitsOn = false; for (const b of bits) b.k = 0; card.map = tex('glow'); root.visible = false; api.joy = api.joyDue = false; }
 function go(id) { const j = list.find(q => q.id === id); if (!j || j.need?.some(n => !kit.has(n))) return false; stop(); api.off && root.position.copy(api.off); const q = e = { j, id, t: 0, used: new Set(), eye: null, look: 0 }; root.updateMatrixWorld(); if (j.start(q, K) === false) { e = null; for (const o of root.children) o.visible = false; return false; } if (j.pic) card.map = tex(j.pic); card.blending = j.over ? THREE.NormalBlending : THREE.AdditiveBlending; root.visible = true; api.joy = true; return true; }
-function pick() { const L = list.filter(j => j.zones.includes(zid) && !done.has(j.id) && (!!j.spa === (api.mode === 'spa')) && (!j.when || j.when(K))); L.sort((a, b) => (save.joys?.[a.id] || 0) - (save.joys?.[b.id] || 0) || Math.random() - .5); for (const j of L) if (go(j.id)) { done.add(j.id); return true; } return false; }
-const done = new Set();
+function pick() { const L = list.filter(j => j.zones.includes(zid) && !done.has(j.id) && (!!j.spa === (api.mode === 'spa')) && (!j.when || j.when(K)) && !(j.habit && j.id === habit) && !(j.once && save.joys?.[j.id])); L.sort((a, b) => (save.joys?.[a.id] || 0) - (save.joys?.[b.id] || 0) || Math.random() - .5); for (const j of L) if (go(j.id)) { done.add(j.id); if (j.habit) habit = j.id; return true; } return false; }
+const done = new Set(); let habit = '';
 function tick(dt) {
 const z = api.zone; if (!z) return; if (z.id !== zid) { stop(); zid = z.id; t = 0; left = 2; done.clear(); const L = list.filter(j => j.zones.includes(zid)); next = L.length ? Math.min(...L.map(j => j.from ?? 11)) + rnd(0, 5) : 1e9; pill.classList.remove('on'); }
 if (api.filming) return; const m = api.mode; if (m !== 'play' && m !== 'photo' && !(m === 'spa' && (!e || e.j.spa))) { if (e && m !== 'talk') stop(); return; }
@@ -70,9 +73,9 @@ if (e.eye && m === 'play') { near.copy(e.eye).add(api.off); api.cub.look = near;
 if (over) { stop(); next = t + rnd(24, 40); }
 }
 async function ready(id) {
-if (lv === id) return; lv = id; stop(true); list = []; for (const n of props) { kit.get(n)?.removeFromParent(); kit.delete(n); } props.clear(); const s = SETS[id]; if (!s) return; const m = await s[0](); if (lv !== id) return;
-m.make?.(K); list = Object.entries(m.JOYS).map(([k, j]) => ({ ...j, id: k, zones: [j.zone].flat() })); zid = null;
-if (s[1] && !kit.has(s[1])) { kit.set(s[1], 1); fetchModel(s[1]).then(openModel).then(g => { for (const o of [...g.children]) { o.traverse(k => { if (k.isMesh) k.material = std; if (k !== o) k.name = k.name.replace(/_\d+$/, ''); }); o.name = o.name.slice(2); o.parent.remove(o); kit.set(o.name, o); } }).catch(() => kit.delete(s[1])); }
+if (lv === id) return; lv = id; stop(true); list = []; for (const n of props) { kit.get(n)?.removeFromParent(); kit.delete(n); } props.clear(); const s = SETS[id]; if (!s) return; const m = await s[0](), h = await import('./joys_heart.js'); if (lv !== id) return;
+m.make?.(K); h.make(K); list = Object.entries({ ...m.JOYS, ...h.JOYS }).map(([k, j]) => ({ ...j, id: k, zones: [j.zone].flat() })); zid = null;
+for (const f of [s[1], h.FILES[id]]) if (f && !kit.has(f)) { kit.set(f, 1); fetchModel(f).then(openModel).then(g => { for (const o of [...g.children]) { o.traverse(k => { if (k.isMesh) k.material = std; if (k !== o) k.name = k.name.replace(/_\d+$/, ''); }); o.name = o.name.slice(2); o.parent.remove(o); kit.set(o.name, o); } }).catch(() => kit.delete(f)); }
 }
 return { root, ready, tick, go, stop, K, kit, get list() { return list; }, get now() { return e; }, get seen() { return Object.keys(save.joys || {}).length; } };
 }

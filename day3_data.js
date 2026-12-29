@@ -5,7 +5,7 @@ star3: ['Gentle driving', 'All calm', 'gentle reminders'],
 steps: [
 { id: 'jeep', zone: 'safari', at: T(8, 20), task: 'Meet the safari ranger', hint: 'At the thatched hut by the track', target: 'ranger' },
 { id: 'giraffe', zone: 'safari', task: 'Photograph the giraffes', hint: 'Follow the track. {photo} when you are close', photo: 'giraffe' },
-{ id: 'rhino', zone: 'safari', task: 'Photograph the rhinos', hint: 'They like the mud pool', photo: 'rhino' },
+{ id: 'rhino', zone: 'safari', task: 'Stop and watch the rhinos', hint: 'They like the mud pool', photo: 'rhino', look: 'Engine off. Just look', near: 34 },
 { id: 'lion', zone: 'safari', task: 'Photograph the lions', hint: 'Asleep on the big warm rock', photo: 'lion' },
 { id: 'home', zone: 'safari', task: 'Drive back to the ranger', hint: 'Slow down for anyone crossing', drive: true },
 { id: 'lunch', zone: 'torkor', at: T(14), task: 'Taste three things at Tor Kor', hint: 'Durian, mango and river prawns', target: 'taste', count: ['d3durian', 'd3mango', 'd3prawn'] },

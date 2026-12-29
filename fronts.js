@@ -7,5 +7,8 @@ const L = [[12.5, Y, -2.9], [18.6, Y, -3.1, 1], [28.5, Y, -3.1, 2], [36, Y, 7.4,
 B.many('fest', [[24, Y, 2.35, 0, 1]], true, false); for (const x of [18, 30]) B.col(x, 2.35, .35, .35); B.done();
 }
 export function seaTown(w, g, z) {
-const B = new Block(w, g, z); B.many('klA', [[46, 0, -9, -PI / 2], [62, 0, -34, -PI / 2, 1.05]], false).many('klB', [[48, 0, 25, -PI / 2], [61, 0, 4, -PI / 2, 1.06]], false); B.many('potG', [[43.2, 0, -5.4, 0, 1], [43.4, 0, 16.4, 2, 1.1], [18.2, 0, 16.6, 1, 1]]); B.col(43.2, -5.4, 1.3, 1.2, 1.2).col(43.4, 16.4, 1.4, 1.3, 1.2).col(18.2, 16.6, 1.3, 1.2, 1.2); B.many('trofL', [[36, 0, 17.4, PI], [28.2, 0, -6.6, 0]]); B.col(36, 17.4, 3, .8, 1).col(28.2, -6.6, 3, .8, 1); B.done();
+for (const [x, q] of [[47.2, -6.2], [47.2, 17.6]]) w.put('ha_row', g, x, .02, q, -PI / 2, 1, false).traverse(o => { o.castShadow = false; }); w.scatter('ha_shed', g, [[31, .04, -12.4, 0]], false, false); w.put('ha_truck', g, 38.2, .02, -5.4, -1.9, 1); w.col(z, 38.2, -5.4, 5, 2.4, 1.6);
+w.scatter('ha_pole', g, [[44.2, 0, -14, 0], [44.2, 0, 0, 0], [44.2, 0, 14, 0], [44.2, 0, 28, 0]], false); w.scatter('ha_wire', g, [[44.2, 0, -7, PI / 2], [44.2, 0, 7, PI / 2], [44.2, 0, 21, PI / 2]], false, false); w.col(z, 44.2, 0, .4, .4); w.col(z, 44.2, 14, .4, .4);
+w.put('ha_row~lo', g, 66, .02, 6.6, -PI / 2, 1.04, false).traverse(o => { o.castShadow = false; });
+w.put('ha_crates', g, 24.6, 0, -7.4, .2); w.put('ha_net', g, 27.6, 0, -7.3, 2);
 }

@@ -9,11 +9,11 @@ const S = [
 { id: 'checkHome', zone: 'bkk10', at: T(15), task: 'Check in for Taiwan', hint: 'At the far end of the hall', target: 'checkHome', by: T(15, 50) },
 { id: 'lounge10', zone: 'lounge10', at: T(16), task: 'Try the whole lounge bar', hint: 'Cocktail, bubble tea and sushi', target: 'taste', count: ['cocktail', 'boba', 'sushi'] },
 { id: 'gateHome', zone: 'lounge10', at: T(17, 30), task: 'Go to the gate', hint: 'Departs 18:35', target: 'gateHome', by: T(18, 20) },
-{ id: 'lights', zone: 'cab2', at: T(18, 40), task: 'Photograph the lights of home', hint: 'Wait by the window. Taiwan is a few hours away', photo: 'lights' },
+{ id: 'lights', zone: 'cab2', at: T(18, 40), task: 'Nearly home', hint: 'Somebody is very sleepy', rest: 1 },
 { id: 'unpack', zone: 'home10', at: T(23, 40), task: 'Unpack the suitcase', hint: 'It can all go on the shelf', target: 'taste', count: ['u_jar', 'u_log', 'u_hat'] },
 { id: 'wall', zone: 'home10', task: 'Look at the photos', hint: 'The wall has four new frames', target: 'taste', count: ['w_temple', 'w_canal', 'w_reef', 'w_beach'] },
 { id: 'sofa10', zone: 'home10', task: 'Sit down together', hint: 'The sofa missed you', target: 'sofa', prompt: 'Sit down' },
-{ id: 'lamp10', zone: 'home10', task: 'Say good night', hint: 'Whenever you are ready. There is no hurry now', target: 'lamp', prompt: 'Turn off the lamp', quiet: ['Home', 'Eleven days. Two bears. One very full album.'] },
+{ id: 'lamp10', zone: 'home10', task: 'Say good night', hint: 'Whenever you are ready. There is no hurry now', target: 'lamp', prompt: 'Turn off the lamp', quiet: ['Home', 'Eleven days, two bears, one cat.'] },
 ];
 const ch = list => list.map(([id, ...r]) => [S.findIndex(s => s.id === id), ...r]);
 export const DAY10 = {

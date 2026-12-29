@@ -17,6 +17,7 @@ export function setVol(m, s) { vol.music = m; vol.sfx = s; if (ctx) { mus.gain.v
 export function setMood(id, water) { mood = SCENE[id] || (id in SCENE ? id : 'city'); band?.set(extra || mood); if (ctx) amb.gain.setTargetAtTime(water ? .07 : .018, ctx.currentTime, 1); }
 export function special(name) { if (name === extra) return; extra = name; band?.set(extra || mood, .8); }
 export const song = () => band?.name;
+export const state = () => ctx ? [ctx.state, ctx.currentTime] : ['none', 0];
 export function suspend(b) { if (ctx) (b ? ctx.suspend() : ctx.resume())?.catch?.(() => { }); }
 let seenT = -1, seenAt = 0;
 export function wake() { if (!ctx || document.hidden) return; const now = performance.now(); if (ctx.state !== 'running') { ctx.resume().catch(() => { }); seenT = -1; return; } if (ctx.currentTime !== seenT) { seenT = ctx.currentTime; seenAt = now; } else if (now - seenAt > 400) { seenT = -1; ctx.suspend().then(() => ctx.resume()).catch(() => { }); } }

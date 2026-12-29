@@ -29,7 +29,7 @@ steps: [
 { id: 'omakase3', zone: 'hotaru3', task: 'Sit down for the omakase', hint: 'Two free chairs in front of the chef', target: 'taste', count: ['h_omakase'] },
 { id: 'drinks3', zone: 'skybar3', at: T(21, 30), task: 'Try two night drinks', hint: 'They are on the bar, below the glowing tree', target: 'taste', count: ['d_pine', 'd_red'] },
 { id: 'lights3', zone: 'skybar3', task: 'Photograph the city lights', hint: 'From the glass rail on the left', photo: 'lights3' },
-{ id: 'glow3', zone: 'skybar3', task: 'Photograph the glowing tree', hint: 'From the deck, or from up the stairs', photo: 'glow3' },
+{ id: 'glow3', zone: 'skybar3', task: 'Sit under the glowing tree', hint: 'Stand still and look up', photo: 'glow3', look: 'Nobody says anything', push: .4 },
 ],
 caps: { float: ['Floating market', '8:45 AM, a morning on the water'], ayut: ['Ayutthaya', '4:10 PM, the old capital in warm light'], hotaru3: ['Hotaru 119', '7:30 PM, omakase at the counter'], skybar3: ['Tichuca Rooftop Bar', '9:30 PM, forty-six floors up'] },
 chapters: [[0, 'Hotel breakfast', '06:30', 'Rice soup, fruit and a very early van'], [2, 'Floating market', '08:45', 'Paddle a boat and buy four snacks'], [6, 'Ayutthaya', '16:10', 'Brick towers and the head in the roots'], [11, 'Hotaru 119 omakase', '19:30', 'Six small courses, one at a time'], [13, 'Tichuca Rooftop Bar', '21:30', 'Two drinks, city lights and a glowing tree']],

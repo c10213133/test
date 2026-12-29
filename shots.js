@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 export const SHOTS = {
 hsr: { t: 5.2, p: [[-5.5, 1.05, -21.8], [-5.2, 1.35, -14], [-3.4, 1.9, -8.2]], l: [[-6.6, 2.0, -9], [-3.4, 2.3, 2], [-.6, 1.9, 13]], lens: [44, 50], tall: { p: [[-5.3, 1.05, -23], [-5.0, 1.4, -14.6], [-3.0, 2.0, -8]], l: [[-7.2, 1.9, -9], [-3.6, 2.6, 2], [-.5, 2.0, 13]], lens: [46, 52] } },
-lounge: { t: 4, p: [[-3.5, 1.5, 8], [-2.5, 1.7, 1]], l: [[-16, 2, 12], [-6, 1.6, 12]], lens: [44, 48] },
-hotel: { t: 4.2, p: [[-8, 10, -9], [-4, 6.5, -9]], l: [[6, 3, 14], [1, 2, 8]], lens: [44, 48] },
+lounge: { t: 4.6, p: [[-4.4, 1.5, 8.6], [-3.9, 1.7, 4.4], [-2.2, 1.9, -.4]], l: [[-22, .2, 13], [-13, .8, 14], [-3, 1.5, 12]], lens: [40, 46, 48] },
+hotel: { t: 5, p: [[-6.2, 1.2, 13], [-5.4, 2.2, 6.4], [-3, 2.9, -1.6]], l: [[9.5, 13.5, 27], [7, 7, 24], [1, 2.2, 13]], lens: [46, 48, 48] },
 icon: { t: 6.2, p: [[16, 7, -96], [12, 6.5, -62], [5, 4.6, -26], [1, 2.8, -8]], l: [[2, 30, 30], [2, 24, 24], [1, 13, 18], [.6, 5, 16]], lens: [54, 52, 48], tall: { p: [[13, 8, -128], [10, 7.5, -84], [4, 5, -32], [.6, 2.8, -8]], l: [[2, 34, 30], [2, 27, 24], [1, 14, 18], [.6, 5, 16]], lens: [50, 50, 48] } },
 pier: { t: 4.6, p: [[13, 5.4, 7], [6, 3.4, -1]], l: [[5, 3.6, 34], [2, 2.4, 16]], lens: [44, 48] },
 boat: { t: 5, ride: 1, p: [[-13, -2.1, 11], [-11, -.6, 4], [-6, 2.4, -1.6]], l: [[-176, 26, 172], [-90, 14, 100], [-6, 2, 14]], lens: [30, 42, 50], tall: { lens: [24, 38, 50] } },
 palace: { t: 5.4, p: [[-1.9, .9, 9.2], [-1.5, 1.35, 4.6], [-1.4, 2.2, -1.2]], l: [[-6.4, 3.9, 12.6], [-2.4, 4.6, 18], [0, 3.6, 18]], lens: [34, 42, 50], tall: { lens: [28, 38, 50] } },
 watpho: { t: 4.4, p: [[2.2, 1.3, 6], [1.9, 1.7, 2]], l: [[-1.5, 8, 17], [-1.4, 5, 15]], lens: [40, 50] },
-tien: { t: 5, p: [[-3.6, 7.2, 13], [-2.6, 6.4, 6], [-.8, 4.2, -1.6]], l: [[2, 4.4, 34], [.6, 3, 24], [0, 2, 13]], lens: [40, 46, 50] },
-canal: { t: 5, ride: 1, p: [[3.2, .6, 16], [4.6, 1.0, 8], [3.6, 1.8, 0], [1.2, 2.8, -5.5]], l: [[-.4, 1.4, 0], [-.6, 1.3, -1], [-.4, 1.3, 5], [0, 1.4, 12]], lens: [34, 44, 50] },
+tien: { t: 5, p: [[.6, 7.4, 13], [.4, 6.4, 6], [0, 4.2, -1.6]], l: [[2, 4.4, 34], [.6, 3, 24], [0, 2, 13]], lens: [40, 46, 50] },
+canal: { t: 5, ride: 1, p: [[6.4, 2.3, 17], [5.6, 2.0, 9], [4.2, 2.1, 1], [1.4, 2.8, -5.5]], l: [[-.2, 1.2, 4], [-.4, 1.2, 1], [-.4, 1.3, 5], [0, 1.4, 12]], lens: [34, 44, 50] },
 arun: { t: 6.2, grow: 2.7, p: [[-6.2, 3.3, 71.4], [-4.6, 4.2, 66.5], [-1, 8.5, 48], [1.6, 8, 18], [1.5, 4.4, 1]], l: [[-9.4, 4.2, 78], [-7, 6.5, 80], [-2, 17, 88], [0, 25, 90], [0, 18, 60]], lens: [46, 48, 48], still: .8 },
 dinner: { t: 4.4, p: [[-6, 1.3, 9], [-3, 1.6, 3]], l: [[-14, 20, 158], [-8, 11, 110]], lens: [32, 44] },
 massage: { t: 3.6, p: [[-3.5, .5, 3], [-2.4, 1.2, 0]], l: [[2, .6, 4], [0, 1.2, 4]], lens: [40, 48] },
@@ -23,9 +23,9 @@ float: { t: 4.4, p: [[-10, -.3, 14], [-7.5, 1.2, 3]], l: [[-6, 2, 40], [-3, 2, 2
 ayut: { t: 5.2, p: [[4.4, .35, 16], [3.2, .8, 8.5], [2.4, 1.7, .4]], l: [[-2, 5.5, 40], [-1.4, 5.4, 44], [0, 4.6, 36]], lens: [34, 42, 48], tall: { l: [[-1, 9, 40], [-1, 8, 44], [0, 5, 36]], lens: [30, 40, 48] } },
 skybar3: { t: 5, p: [[.35, 1.5, -11.2], [.1, 1.65, -8.4], [-.5, 2.1, -6.6]], l: [[0, 2.6, 4], [0, 4.4, 14], [0, 4.6, 17]], lens: [50, 48, 50], tall: { lens: [46, 44, 48] } },
 hotaru3: { first: { t: 7.6, p: [[3.7, 1.5, 11.4], [3.0, 1.75, 8.6], [2.2, 1.95, 6.2], [1.45, 2.1, 4.6], [.95, 2.05, 3.1], [.55, 1.76, 1.62]], l: [[3.15, 2.45, 6.4], [3.1, 2.6, 6.0], [2.0, 2.1, 2.5], [.9, 1.9, -3], [.2, 1.4, -.6], [.0, 1.10, .35]], lens: [40, 46, 50, 42] }, t: 3, p: [[-1.5, 1.45, 1.6], [-1.1, 1.9, -1.4]], l: [[-3.2, 1.6, 9], [-1.4, 1.6, 8]], lens: [46, 50] },
-cafe4: { t: 3.6, p: [[-3, 1, 5], [-2.4, 1.4, 0]], l: [[3, 1.4, 8], [1, 1.4, 7]], lens: [40, 48] },
+cafe4: { t: 5, p: [[-1.5, .5, 1.9], [-1.4, 1.0, .3], [-.5, 2.0, -3.2]], l: [[-4.1, .42, -.4], [-3.6, .6, 2.6], [-.7, 1.1, 6]], lens: [42, 46, 48] },
 pool4: { t: 4.2, p: [[8.4, .8, 13], [6.4, 1.3, 5]], l: [[13, 4, 50], [5, 3, 30]], lens: [44, 48] },
-air4: { t: 5, p: [[-7, 1.2, 9], [-13, 2.2, -2], [-20, 3.6, -14]], l: [[-1, 1.2, -3], [0, .6, 0], [2, 0, 2]], lens: [36, 42, 46] },
+air4: { t: 5.4, p: [[12, 1.0, 34], [20, 2.6, 34], [27, 4.6, 32]], l: [[0, .8, 7], [0, .6, 4], [0, .3, 1.5]], lens: [40, 44, 48] },
 din4: { first: { t: 4.2, p: [[-33, 1.6, -15], [-31, 2.4, -14], [-27, 3.4, -12]], l: [[-8, 4.6, 0], [-7, 4.4, 0], [-6, 4.2, 0]], lens: [42, 46] }, t: 2.6, p: [[-1.3, 1.8, 1.6]], l: [[-.6, .9, 8]], lens: [46] },
 pier4: { t: 4.4, p: [[-10, -.3, 0], [-6, 1.6, -4]], l: [[-2, 3, 16], [0, 2, 10]], lens: [42, 48] },
 cabin6: { t: 5, p: [[.55, .92, .30], [1.1, 1.2, .75], [1.75, 1.6, .9]], l: [[.62, .66, -.88], [.5, .72, -1.3], [.35, .8, -1.8]], lens: [30, 38, 46] },
@@ -40,7 +40,7 @@ rich: { t: 4.6, p: [[-3, -1.6, 7], [-3.4, .8, 0]], l: [[4, -3.4, 16], [0, -1, 8]
 tachai: { t: 4.6, p: [[5, .4, 4], [3, 1.4, -2]], l: [[0, -3, 13], [0, -1, 7]], lens: [46, 54] },
 wreck: { t: 5.2, p: [[1.5, 6.4, 7.5], [.6, 5.6, 3], [-.6, 3, -3]], l: [[-.4, -6, 12.5], [0, -4, 13], [0, -1, 10]], lens: [46, 52, 54] },
 deck8: { first: { t: 3.8, p: [[31, 1.3, -3], [33, 2.8, -17], [35, 6.5, -40]], l: [[15, 3.4, 0], [7, 4, 0], [0, 4.4, 0]], lens: [38, 46] }, t: 2.4, p: [[-1.3, 1.8, 1.6]], l: [[-.6, .9, 8]], lens: [44] },
-pier8: { first: { t: 3, p: [[13, 2.0, 1.4], [4, 2.4, 2.9]], l: [[-3, 3, -7], [-10, 3.2, -8]], lens: [46] }, t: 3.4, p: [[9, .3, 4], [6, 1.7, -1]], l: [[-2, 3, 26], [0, 2, 14]], lens: [40, 48] },
+pier8: { first: { t: 3, p: [[13, 2.0, 1.4], [4, 2.4, 2.9]], l: [[-3, 3, -7], [-10, 3.2, -8]], lens: [46] }, t: 3.4, p: [[-1.2, 4.6, 19], [2.3, 2.6, 6]], l: [[1, 4.4, 60], [.4, 2.6, 34]], lens: [42, 48] },
 roof8: { t: 4.8, p: [[1.3, .5, 11], [1.35, .9, 5], [1.2, 1.7, .8]], l: [[-6, 3.4, 90], [-3, 3, 70], [0, 2, 24]], lens: [30, 40, 48] },
 day9: { t: 4.2, p: [[9, 7, -7.4], [4.4, 4.6, -6.4]], l: [[0, 1, 6], [0, 1.5, 6]], lens: [44, 50] },
 pool9: { t: 4.2, p: [[1.5, 1.7, 5], [1.5, 2, .6]], l: [[-2, 1.2, 18], [0, 1.2, 9]], lens: [44, 50], ride: 1 },
@@ -48,8 +48,8 @@ eve9: { t: 4.2, ride: 1, p: [[-3.4, 1.8, 7], [-3, 1.9, 1]], l: [[1, 1.4, 20], [0
 star9: { t: 4.6, p: [[1.7, 1, 4], [1.6, 1.6, 0]], l: [[0, 16, 22], [0, 5, 16]], lens: [48, 50] },
 morn10: { t: 4, p: [[1.5, 1.6, 9], [1.2, 1.7, 2]], l: [[-10, 2, 60], [0, 2, 30]], lens: [40, 48] },
 cab1: { t: 4, p: [[-.3, 1.6, -1], [-.25, 1.75, -2.2]], l: [[-6, 1, 3], [-2, 1.2, 5]], lens: [36, 48] },
-cab2: { t: 4.6, p: [[.14, 1.05, 6.4], [.55, 1.9, 3.0], [.6, 2.05, .6]], l: [[-1.2, 1.3, 12], [0, 1.35, 12], [0, 1.3, 9]], lens: [38, 46, 50] },
-home10: { t: 4, p: [[3.5, 1.5, 3], [2, 1.5, 0]], l: [[7, 1.8, 8], [2, 1.4, 5]], lens: [42, 48] },
+cab2: { t: 5, p: [[1.35, 1.45, 7.2], [1.35, 1.6, 4.4], [1.15, 1.62, 2.6]], l: [[1.3, 1.35, -4], [.9, 1.25, -2], [-.1, 1.05, 0]], lens: [36, 42, 46] },
+home10: { first: { t: 7.6, p: [[.75, .56, -1.24], [.62, .52, .4], [.12, .48, 2.3], [-.62, .52, 3.45]], l: [[-2.9, .85, 3.2], [-2.6, .7, 2.9], [-2.3, .56, 2.88], [-2.34, .58, 2.92]], lens: [48, 46, 42] }, t: 2.4, p: [[1.7, 1.25, -.7]], l: [[.75, .5, 2.4]], lens: [46] },
 };
 export const MOMENTS = {
 'L01photoArun': { near: 330, front: -2, t: 3.4, lens: 14, tall: 21, turn: 1, rise: [-18, 10], push: 7 },
@@ -59,7 +59,7 @@ export const MOMENTS = {
 };
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = k => k * k * (3 - 2 * k), $ = i => document.getElementById(i);
 const A_ = .34, NORM = 1 - A_, ease = s => { const r = x => x / 2 - Math.sin(Math.PI * x / A_) * A_ / (2 * Math.PI); return s <= 0 ? 0 : s >= 1 ? 1 : (s < A_ ? r(s) : s > 1 - A_ ? NORM - r(1 - s) : A_ / 2 + s - A_) / NORM; };
-export function installShots({ camera, calm, save, store, bears, inp, onLook }) {
+export function installShots({ camera, calm, save, store, bears, inp, onLook, people }) {
 const pos = new V3(), quat = new THREE.Quaternion(), P = new V3(), L = new V3(), E = new V3(), base = new V3(), d0 = new V3(), dir = new V3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), M = new THREE.Matrix4(), up = new V3(0, 1, 0), W = new THREE.Euler(), T = new V3();
 const path = new THREE.CatmullRomCurve3([new V3(), new V3()], false, 'centripetal'), eye = new THREE.CatmullRomCurve3([new V3(), new V3()], false, 'centripetal'); path.arcLengthDivisions = 60;
 let fov = 50, on = null, laid = false, k = 0, len = 4, yaw = 0, lens = [], end = null, armed = false, out = 0, veil = null, title = null, waved = false;
@@ -76,9 +76,17 @@ function lay(s, tall) {
 const f = s.then ? own : a => at(a, new V3()); path.points = s.p.map(f); eye.points = s.l.map(f); if (!s.then) { path.points.push(new V3()); eye.points.push(new V3()); } else path.updateArcLengths(); end = null; len = calm.matches ? 2.4 : s.t; on = s; k = 0;
 lens = [...(s.lens || [46])]; if (tall) for (let i = 0; i < lens.length; i++) lens[i] += s.wide ?? 14; if (!s.then) lens.push(0);
 }
+function clear() {
+const L = people?.(); if (!L || calm.matches) return; const Q_ = [], parts = [on, on.then].filter(Boolean); let t0 = 0;
+for (const s of parts) { const f = s.then ? own : a => at(a, new V3()), c = new THREE.CatmullRomCurve3([...s.p.map(f), ...(s.then ? [] : [at([0, 2.6, -4.6], new V3())])], false, 'centripetal'), e = new THREE.CatmullRomCurve3([...s.l.map(f), ...(s.then ? [] : [at([0, 1.6, 2], new V3())])], false, 'centripetal'); for (let i = 0; i <= 10; i++) { const u = i / 10, p = c.getPointAt(ease(u)); if (p.y - base.y > 3.4) continue; const d = e.getPoint(ease(u)).sub(p); d.y = 0; d.normalize(); Q_.push([t0 + u * s.t, p.x, p.z, d.x, d.z]); } t0 += s.t; }
+const hit = (x, z, t) => Q_.some(([T0, a, b, dx, dz]) => { if (Math.abs(T0 - t) > .6) return false; const X = x - a, Z = z - b, k = clamp(X * dx + Z * dz, -.4, 3.4); return Math.hypot(X - dx * k, Z - dz * k) < 1.15; }), done = new Set(), TM = Array.from({ length: Math.ceil(t0 / .5) + 1 }, (_, i) => i * .5);
+for (const p of L) { const R = p.route, G = p.root.parent; if (!R || done.has(R) || !G?.visible) continue; done.add(R); const gx = G.position.x, gz = G.position.z;
+if (R.tick) { const s0 = R.s, W = L.filter(q => q.route === R), bad = s => TM.some(t => { R.s = (s + R.sp * t) % R.len; return W.some(q => { const a = R.at(q.lag || 0, q.lane || 0); return hit(a[0] + gx, a[1] + gz, t); }); }); let s = s0; for (let i = 0; i < 40 && bad(s); i++) s = s0 + (i + 1) * R.len / 40; R.s = s % R.len; }
+else { const [a, b, v] = R, x0 = p.root.position.x, z = p.root.position.z + gz, bad = x => TM.some(t => hit(clamp(x + v * t, a, b) + gx, z, t)); let x = x0; for (let i = 0; i < 24 && bad(x); i++) x = a + (x0 - a + (i + 1) * (b - a) / 24) % (b - a); p.root.position.x = x; } }
+}
 function open(id, zone, name, line, day) {
 let s = SHOTS[id]; const seen = save.shots ||= {}; if (!s || seen[id]) return false; seen[id] = 1; store(true); const tall = innerWidth < innerHeight; if (tall && s.tall) s = { ...s, ...s.tall };
-const lead = bears()[0].root.position; stop(); base.copy(lead); if (zone.floor) base.y = zone.floor; yaw = zone.spawn[3]; d0.copy(lead); home[0] = zone.off?.[0] || 0; home[1] = zone.off?.[1] || 0; lay(s.first && !calm.matches ? { ...s.first, then: s } : s, tall); out = 0; waved = false; armed = !(Math.hypot(inp.x, inp.z) > .1);
+const lead = bears()[0].root.position; stop(); base.copy(lead); if (zone.floor) base.y = zone.floor; yaw = zone.spawn[3]; d0.copy(lead); home[0] = zone.off?.[0] || 0; home[1] = zone.off?.[1] || 0; lay(s.first && !calm.matches ? { ...s.first, then: s } : s, tall); out = 0; waved = false; armed = !(Math.hypot(inp.x, inp.z) > .1); clear();
 title.children[0].textContent = day || ''; title.children[1].textContent = name || ''; title.children[2].textContent = line || ''; title.classList.remove('on'); document.body.classList.add('film'); if (calm.matches) { veil.hidden = false; veil.style.opacity = 0; } return true;
 }
 function moment(s) { if (on?.p || calm.matches) return false; stop(); on = s; k = 0; out = 0; len = s.t || 1.8; armed = !(Math.hypot(inp.x, inp.z) > .1); return true; }

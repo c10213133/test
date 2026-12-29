@@ -4,6 +4,7 @@ import { KINDS, paintByName } from './paint.js';
 import { rnd } from './world.js';
 import { join, mixOf, thin } from './many.js';
 import { beds } from './nature.js';
+import { leafy } from './leaf.js';
 import { LITE } from './gpu.js';
 const PI = Math.PI;
 Object.assign(KINDS, { t_stone: ['stone', { scale: .9 }], t_wall: ['plaster', { scale: .5 }], t_gold: ['metal', { bump: .012 }], t_tile: ['roof', { scale: .8 }], t_brick: ['roof', { scale: 1.15, bump: .02 }], t_flower: ['mosaic', { scale: 1.6 }], t_porc: ['porcelain', { scale: 1.15 }], t_porcL: ['porcelain', { scale: .62 }], t_glaz: ['glazed', { scale: 1 }], t_gilt: ['gilt', { scale: 1.2 }], t_wood: ['wood'], t_cloth: ['cloth', { scale: 1.2 }], t_leaf: ['leaf', { bump: .012 }] });
@@ -24,7 +25,7 @@ const had = new Map(), fresh = [], seen = new Set(); w.kit.traverse(o => { if (o
 root.traverse(o => { if (!o.isMesh) return; const m = o.material, q = m.name; if (had.has(q)) o.material = had.get(q); else if (!seen.has(m)) { seen.add(m); fresh.push(o); } });
 w.prepKit({ traverse: f => fresh.forEach(f) }, { t_gold: [.12, 0], t_flower: [.10, 0], t_porc: [.10, 0], t_porcL: [.10, 0], t_gilt: [.14, 0], t_wall: [.10, 0], t_glow: [2, .5] });
 for (const { material: m } of fresh) if (['t_gold', 't_flower', 't_porc', 't_porcL', 't_gilt', 't_wall', 't_glow'].includes(m.name)) m.emissive.set(m.name === 't_glow' ? '#ff9a48' : m.name === 't_gold' ? '#c98a30' : '#a8703c');
-for (const o of [...root.children]) w.kit.add(o);
+for (const o of [...root.children]) w.kit.add(o); leafy(w.kit);
 }
 const DARK = /^(swimmer|wspan|wpole|ferry|ar_(yak|ling|kin|gar|ind|wall|tiles)|shoph|longtail2|spirit|wp_mural|wp_ceiling|bg|sprang|reed|lotus2|lotuspick|pigeon|rug|medallion|carved|pendant|balus)/;
 export const sow = (w, n, g, l, small = true) => w.scatter(n, g, l.length > 2 ? l : [...l, ...Array.from({ length: 3 - l.length }, () => [l[0][0], -400, l[0][2]])], small, !DARK.test(n));

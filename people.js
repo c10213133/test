@@ -9,6 +9,7 @@ const pieces = new Map(), listeners = new Set();
 export function openPeople(s) {
 const j = typeof s === 'string' ? JSON.parse(s) : s, d = j.data, ready = j.parts; let at = 0, nr = 0; for (const name in j.pieces) { let L = pieces.get(name); if (!L) pieces.set(name, L = [null, null, null]); j.pieces[name].forEach(([n, ni], i) => { const from = at; at += ni + n * K; let v = ready ? ready[nr++] : null; L[(j.first || 0) + i] = { n, ni, get() { return v ||= unpack(d, from, n, ni, j.fine?.[i]); }, ready: () => !!v }; }); }
 if (j.builds) { DATA = j; skin(j.skins, j.grid || [4, 4]); delete j.skins; delete j.data; delete j.pieces; delete j.parts; } for (const n in DATA?.same || {}) if (pieces.has(DATA.same[n])) pieces.set(n, pieces.get(DATA.same[n])); for (const n in DATA?.shapes || {}) { const [b, k] = DATA.shapes[n], B = pieces.get('f_' + b); if (B) pieces.set('f_' + n, B.map((q, l) => { let v = pieces.get('f_' + n)?.[l]; if (v || !q) return v || null; let o = null; return { n: q.n, ni: q.ni, get: () => o ||= shaped(q.get(), k, DATA.push), ready: () => !!o }; })); }
+for (const [n, from, w] of SWIM) { const B = pieces.get('b_' + from); if (!B) continue; const had = pieces.get('b_' + n); pieces.set('b_' + n, B.map((q, l) => { if (had?.[l] || !q) return had?.[l] || null; let o = null; return { n: q.n, ni: q.ni, get: () => o ||= bathing(q.get(), w), ready: () => !!o }; })); if (DATA && !DATA.bodies[n]) { const J = DATA.jobs; DATA.bodies[n] = { ...DATA.bodies[from], is: undefined }; J['bathe' + n[4]] = { ...J[w ? 'divew' : 'divem'], ...J[w ? 'tank' : 'tee'], body: n, from: 'asia', act: 'idle', pat: undefined, pat2: undefined, own: [], hairdo: w ? ['pony', 'bun', 'braids', 'low'] : ['short', 'side', 'fade', 'messy'], tint: { ...J.tank.tint, shirt: ['#c8343f', '#1f5f7a', '#7a3f8a', '#2b2f45', '#d8476a', '#2f7f6a'], pants: ['#2f6f9a', '#d9573a', '#26324a', '#3f8f6f', '#e0a23c'] } }; } }
 for (const f of listeners) f(); return DATA;
 }
 const skins = { value: null }, grid = { value: new THREE.Vector2(4, 4) };
@@ -23,6 +24,13 @@ for (let i = 0; i < n; i++) { const q = i * K, o = i * 4; P[i * 3] = c[q] * sp *
 let x = (c[q + 3] - nq) / nq, y = (c[q + 4] - nq) / nq; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = x; x = (1 - Math.abs(y)) * (a >= 0 ? 1 : -1); y = (1 - Math.abs(a)) * (y >= 0 ? 1 : -1); } const l = 127 / Math.hypot(x, y, z); N[o] = Math.round(x * l); N[o + 1] = Math.round(y * l); N[o + 2] = Math.round(z * l);
 C[o] = c[q + 5] * 4 * sc; C[o + 1] = c[q + 6] * 4 * sc; C[o + 2] = c[q + 7] * 4 * sc; C[o + 3] = c[q + 8] >> 6; B[o] = c[q + 11] >> 4; B[o + 1] = c[q + 11] & 15; B[o + 2] = c[q + 12] * 4 * sw; B[o + 3] = c[q + 13] * 4 * sw; U[o] = (c[q + 9] * su + 2048) % 4096 - 2048; U[o + 1] = (c[q + 10] * su + 2048) % 4096 - 2048; U[o + 2] = c[q + 8] & 63; T[i * 2] = c[q + 14] * 16 * st; T[i * 2 + 1] = c[q + 15] * 16 * st; }
 return { n, ni, P, N, C, B, U, T, i: ix };
+}
+const SWIM = [['swimw', 'wetw', 1], ['swimm', 'diver', 0]];
+function bathing(v, w) {
+const C = new Uint8Array(v.C), U = new Int16Array(v.U), I = [], out = new Uint8Array(v.n);
+for (let i = 0; i < v.n; i++) { const o = i * 4, x = Math.abs(v.P[i * 3]), y = v.P[i * 3 + 1], z = v.P[i * 3 + 2], k = v.U[o + 2], arm = v.B[o] >= 3 && v.B[o] <= 8, leg = v.B[o] >= 9; if (k === 12 || !arm && (w ? k === 17 && !leg : k === 17 && y < .945 && y > .3 || z > .125 && y < .97 && y > .6)) { out[i] = 1; continue; } if (C[o + 3] === 3) continue;
+const suit = w ? !arm && x < .165 && y < (z > 0 ? 1.315 : 1.25) + (x > .055 && x < .10 ? .20 : 0) && y > .79 + .9 * Math.max(0, x - .03) : y > .60 && y < 1.02, s = 150 + 22 * v.N[o + 1] / 127 + 10 * v.N[o + 2] / 127; C[o + 3] = suit ? (w ? 1 : 2) : 3; C[o] = C[o + 1] = C[o + 2] = suit ? s : 164; U[o + 2] = suit ? (w ? 50 : 11) : 1; }
+for (let i = 0; i < v.ni; i += 3) { const a = v.i[i], b = v.i[i + 1], c = v.i[i + 2]; if (!(out[a] || out[b] || out[c])) I.push(a, b, c); else I.push(a, a, a); } return { ...v, C, U, i: new v.i.constructor(I) };
 }
 function shaped(v, k, T) {
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, e = Math.exp, n = v.n, O = v.P, P = new Float32Array(O), N = new Int8Array(v.N), F = v.i, L = Object.keys(k).filter(a => T[a]).map(a => [k[a], ...T[a]]), wide = k.wide || 0, long = k.long || 0, full = k.fuller || 0;

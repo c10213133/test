@@ -212,11 +212,11 @@ vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w
 fragmentShader: `#include <common>
 uniform vec4 uAir[10];
 uniform sampler2D wn;uniform float t,night;uniform vec3 deep,top,hor,sun,sd;uniform vec4 lamp[6];varying vec3 w;
-void main(){vec3 d=w-cameraPosition;float l=length(d);d/=l;float k=1./(1.+l*.03),k2=1./(1.+l*.006);vec2 a1=texture2D(wn,w.xz*vec2(.13,.19)+vec2(t*.02,t*.014)).xy-.5,a2=texture2D(wn,w.zx*vec2(.021,.037)+vec2(-t*.009,t*.011)).xy-.5,a=a1*k+a2*k2;
- vec3 n=normalize(vec3(a.x*.46,1.,a.y*.72));vec3 r=reflect(d,n);r.y=abs(r.y);float f=.04+.86*pow(1.-max(dot(-d,n),0.),3.6);vec3 sky=mix(hor,top,pow(smoothstep(-.02,.72,r.y),.62));
- vec3 c=mix(deep*(1.+a.y*1.4)*mix(1.,.55,night),sky*mix(.92,1.1,night),clamp(f,0.,.94));c=mix(c,c*vec3(1.16,1.12,1.04)+hor*.05,smoothstep(.16,.42,a.x+a.y*.6));
+void main(){vec3 d=w-cameraPosition;float l=length(d);d/=l;float k=1./(1.+l*.05),k2=1./(1.+l*.016),fa=smoothstep(8.,90.,l);vec2 a1=texture2D(wn,w.xz*vec2(.13,.19)+vec2(t*.02,t*.014)).xy-.5,a2=texture2D(wn,w.zx*vec2(.021,.037)+vec2(-t*.009,t*.011)).xy-.5,a=(a1*k+a2*k2)*(1.-.58*fa);
+ vec3 n=normalize(vec3(a.x*.46,1.,a.y*.72));vec3 r=reflect(d,n);r.y=abs(r.y);float f0=.04+.86*pow(1.-max(-d.y,0.),3.6),f=mix(.04+.86*pow(1.-max(dot(-d,n),0.),3.6),f0,.35+.5*fa); /* far off the ripples melt into one sheet */ vec3 sky=mix(hor,top,pow(smoothstep(-.02,.72,r.y),.62));
+ vec3 c=mix(deep*(1.+a.y*1.4)*mix(1.,.55,night),sky*mix(.92,1.1,night),clamp(f,0.,.94));c=mix(c,c*vec3(1.16,1.12,1.04)+hor*.05,smoothstep(.16,.42,a.x+a.y*.6)*(1.-fa));
  vec3 q=normalize(vec3(r.x,r.y*.55,r.z)),s=normalize(vec3(sd.x,sd.y*.55,sd.z));float g=max(dot(q,s),0.);c+=sun*(pow(g,240.)*8.+pow(g,26.)*.55)*mix(1.,.55,night);
- for(int i=0;i<6;i++){if(lamp[i].w>0.){vec3 v=lamp[i].xyz-w;float m=dot(v,v);v*=inversesqrt(m);v.y*=.5;c+=vec3(1.,.62,.26)*pow(max(dot(q,normalize(v)),0.),70.)*min(lamp[i].w*.10,2.2)/(1.+m*.004);}}
+float hl=0.;for(int i=0;i<6;i++){if(lamp[i].w>0.){vec3 v=lamp[i].xyz-w;float m=dot(v,v);v*=inversesqrt(m);v.y*=.5;hl+=pow(max(dot(q,normalize(v)),0.),240.)*min(lamp[i].w*.10,1.8)/(1.+m*.004);}}c+=vec3(1.,.62,.26)*.34*(1.-exp(-hl*1.1)); /* many lamps never add up to daylight */
  c=mix(c,mix(uAir[1].rgb,uAir[0].rgb,.6),(1.-exp2(-l*.0035))*uAir[3].w*.6); // water keeps more of its depth than the land in the same air
  gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LITE } from './gpu.js';
 import { paint } from './paint.js';
+import { leafy } from './leaf.js';
 const V3 = THREE.Vector3, PI = Math.PI;
 export const natU = { t: { value: 0 }, wind: { value: 1 } };
 let flora = null;
@@ -90,6 +91,7 @@ const all = [...root.children], by = new Map(all.map(o => [o.name, o]));
 for (const o of all) o.traverse(k => { if (!k.isMesh) return; const n = k.material.name; if (n === 'flora') k.material = floraMat(); else if (n === 'karst') k.material = karstMat(); else if (['plain', 'gir', 'zeb', 'rhi', 'tig'].includes(n)) k.material = beastMat(o.name.replace('_lo', ''), n); k.geometry.computeBoundingBox(); });
 for (const o of all) { const lo = by.get(o.name + '_lo'); if (lo) { const a = [], b = []; o.traverse(k => k.isMesh && a.push(k)); lo.traverse(k => k.isMesh && b.push(k)); a.forEach((k, i) => { if (b[i]) { k.geometry.userData.far = b[i].geometry; if (o.name.startsWith('litter') || o.name.startsWith('petals')) k.geometry.userData.flat = true; } }); }
 const old = kit.children.find(q => q.name === o.name); if (old) kit.remove(old); kit.add(o); const twin = ALSO[o.name]; if (twin) { const t = o.clone(); t.name = twin; kit.add(t); } }
+leafy(kit);
 }
 const ALSO = { h_islet1: 'a_islet1', h_islet2: 'a_islet2', h_headland: 'a_headland' };
 export const TURNS = { palm: ['palm', 'palmb', 'palmc'], raintree: ['raintree', 'raintreeb'], topiary: ['topiary', 'topiaryb'], acacia: ['acacia', 'acaciab'] };

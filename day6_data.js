@@ -23,7 +23,7 @@ const S9 = [
 { id: 'lazy9', zone: 'noon9', at: T(13), task: 'Do three lazy things', hint: 'Shade, breeze and a good book', target: 'taste', count: ['z_shade', 'z_breeze', 'z_book'] },
 { id: 'nap9', zone: 'noon9', task: 'Take a nap', hint: 'Under the umbrella by the pool', target: 'nap', prompt: 'Close your eyes', quiet: ['Zzz', 'One umbrella, one breeze, no plans.'] },
 { id: 'pool9', zone: 'eve9', at: T(17), task: 'Float up to the swim-up bar', hint: 'No need to get out of the water', target: 'taste', count: ['q_coconut', 'q_melon', 'q_sunset'] },
-{ id: 'sunset9', zone: 'eve9', task: 'Photograph the sunset', hint: 'Straight over the edge of the pool', photo: 'sunset' },
+{ id: 'sunset9', zone: 'eve9', task: 'Watch the sun go down', hint: 'Float to the edge of the pool and stay', photo: 'sunset', look: 'Same sun, no hurry' },
 { id: 'dinner9', zone: 'din9', at: T(19), task: 'Have dinner on the roof', hint: 'Three dishes on the poolside tables', target: 'taste', count: ['e_curry', 'e_rice', 'e_fish'] },
 { id: 'dip9', zone: 'star9', at: T(20, 20), task: 'Visit the starry pool', hint: 'It only shows its lights after dark', target: 'dip', prompt: 'Dip your paws in', quiet: ['The starry pool', 'Eight hundred little lights, and four warm paws.'] },
 { id: 'stars9', zone: 'star9', task: 'Photograph the bears in the stars', hint: 'Look down into the water', photo: 'stars' },

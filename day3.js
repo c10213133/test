@@ -4,6 +4,7 @@ import { paint } from './paint.js';
 import { rnd } from './world.js';
 import { LITE } from './gpu.js';import * as MK from './chatu.js';
 import * as YA from './yao.js';
+import { marketFront } from './edges.js';
 import { Herd, Meadow } from './nature.js';
 import { park, soil, treeline, ways, GRAZE, BARE, CARS } from './safari.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -79,7 +80,7 @@ w.person(g, .2, 3, 0, { job: 'fruit', seed: 12 }); [-12.4, -6, 6, 12.4].forEach(
 [[-1.5, -8.6], [1.9, -9.4], [16.2, 9.2]].forEach(a => w.col(z, a[0], a[1], 1.7, 1.7, .75)); w.col(z, -16.7, 9.2, .9, 1.5, .68); yield;
 [[-13, -3, 7.2, 1.1], [-14, 14, -.9, -1], [-6, 15, -8.3, .9], [14, 3, 6.8, .8], [-13, 13, -.4, .9]].forEach((a, i) => { const p = w.person(g, rnd(a[0], a[1]), a[2], 0, look(i + 2)); p.route = [a[0], a[1], a[3]]; });
 yield* YA.torKor(w, g, z); { const Z = z, base = z.play; z.play = (dt, api) => { Z.rows.look(w.cam.position, 8400); return base(dt, api); }; } w.box(g, 20, -.05, 3.6, 12, .1, 6, stone, false);
-{ const { bld, done } = w.builder(g); for (let i = 0; i < 9; i++) bld(-46 + i * 11.5, 40, 10, rnd(9, 16), 12, 1); for (let i = 0; i < 6; i++) bld(48, -28 + i * 13, 12, rnd(9, 22), 12, 1); done(); } w.floor(g, 0, 0, 160, 120, T.pave, 8, -.06); w.scatter('palm', g, [[-12, 0, 17], [0, 0, 18, 2], [12, 0, 17, 4], [27, 0, 0, 1], [27, 0, 9, 3]], false); w.stamps(z, [[-16.7, .68, 9.2], [16.4, 0, -9.2]]); yield;
+{ const { bld, done } = w.builder(g); for (let i = 0; i < 9; i++) bld(-46 + i * 11.5, 40, 10, rnd(9, 16), 12, 1); for (let i = 0; i < 6; i++) bld(48, -28 + i * 13, 12, rnd(9, 22), 12, 1); done(); } w.floor(g, 0, 0, 160, 120, T.pave, 8, -.09); yield* marketFront(w, g); w.scatter('palm', g, [[-12, 0, 13.4], [12, 0, 13.6, 4], [27, 0, 0, 1], [27, 0, 9, 3]], false); w.stamps(z, [[-16.7, .68, 9.2], [16.4, 0, -9.2]]); yield;
 yield 1;
 g = at(8750); g.userData.cell = 60; yield;
 z = w.zone('chatu', { group: g, off: [0, 8750], spawn: [0, 0, 16.6, PI], rects: MK.LN, label: 'Chatuchak', thrift: .54, rate: .4, capT: 958, verb: 'Buy the', spots: { tukdriver: [1.3, 0, 19.4] }, indoor: 1, lights: [[0, 3.3, -9.6, 20], [-5.9, 3.3, -9.6, 20], [5.9, 3.3, -9.6, 20], [0, 3.3, -16.6, 20], [-4.6, 3.3, -22, 20], [4.6, 3.3, -22, 20]] }); yield;
@@ -96,7 +97,7 @@ w.person(g, -1.95, 11.2, 1.2, { job: 'musician', seed: 2 }); w.col(z, -1.95, 11.
 { const { bld, done } = w.builder(g); for (let i = 0; i < 8; i++) { bld(-22, -34 + i * 10, 12, rnd(9, 18), 9.6, 1); if (i < 2 || i > 3) bld(27 - (i > 3 ? 9 : 0), -34 + i * 10, 12, rnd(9, 14), 9.6, 1); } bld(0, -36, 30, 16, 12, 1); bld(0, 42, 40, 14, 12, 1); done(); } yield;
 yield 1;
 g = at(9450); g.userData.cell = 60; w.floor(g, 0, 0, 200, 220, null, 1, -.02, { color: '#2a2a32', roughness: .5 }); yield;
-z = w.zone('yao', { group: g, off: [0, 9450], spawn: [-1.4, 0, 20, PI - .12], rects: [[-6.6, 3.7, -33, 23]], label: 'Yaowarat', thrift: .5, hour: () => 20.6, rate: .9, capT: 1199, spots: {}, aims: { neon: ['The neon street', V(0, 7.5, 9425), 70] }, lights: [[-3.4, 3.6, 9, 24], [1.6, 3.6, 1, 24], [-3.4, 3.6, -8, 24], [1.6, 3.6, -16, 26], [-3.4, 4.2, 17.5, 20], [-1, 4.4, -26, 30]], camOk: (x, y, zz) => x > -6.4 && x < 4.4 && zz < 27 && zz > -36 && y < 4.7 && !(y < 3.3 && x < -3.7) && !(y < 3.1 && x > 1.7) }); z.taste = {}; yield* YA.yaowaratNight(w, g, z); yield;
+z = w.zone('yao', { group: g, off: [0, 9450], spawn: [-1.4, 0, 20, PI - .12], rects: [[-6.6, 3.7, -33, 23]], label: 'Yaowarat', thrift: .5, hour: () => 20.6, rate: .9, capT: 1199, spots: {}, aims: { neon: ['The neon street', V(0, 7.5, 9425), 70] }, lights: [[-3.4, 3.6, 9, 24], [1.6, 3.6, 1, 24], [-3.4, 3.6, -8, 24], [1.6, 3.6, -16, 26], [-2.2, 4.2, 21.5, 22], [-1, 4.4, -26, 30]], camOk: (x, y, zz) => x > -6.4 && x < 4.4 && zz < 27 && zz > -36 && y < 4.7 && !(y < 3.3 && x < -3.7) && !(y < 3.1 && x > 1.7) }); z.taste = {}; yield* YA.yaowaratNight(w, g, z); yield;
 { const CT = [[-4.9, 14.6, 1], [-4.9, 8, 1, 'd3roll', 'f_roll'], [-4.9, -4.6, 1], [-4.9, -10, 1, 'd3toast', 'f_toast'], [-4.9, -21.6, 1], [-4.9, -27.4, 1], [2.8, 14.4, -1], [2.8, 0, -1, 'd3oyster', 'f_oyster'], [2.8, -12.6, -1], [2.8, -25.4, -1]]; CT.forEach(([x, q, s, k, f], i) => { w.person(g, x - s * .95, q + .3, s * PI / 2, { job: ['cook', 'chef', 'cook2', 'fruit', 'seller'][i % 5], seed: 40 + i }).flat = true; if (k) z.taste[k] = { p: [x + s * 2.0, 0, q], items: [w.put(f, g, x + s * .62, .83, q, s * PI / 2, 1.1)] }; });
 w.stamps(z, [[-5.9, .69, 11.4], [-1, 0, -31.6]]); w.col(z, -5.9, 11.4, .8, 1.4, .69); const Z = z; z.play = dt => { Z.cars(dt); Z.rows.look(w.cam.position, 9450); return false; }; } yield;
 yield 1;
@@ -145,7 +146,7 @@ const fv = (photo ? 46 : 54) + (innerWidth < innerHeight ? 14 : 0); if (Math.abs
 const W = api.world(); api.prompt(''); W.update(dt, T, api.act.root.position); W.setTime(run.clock / 60); if (photo) api.checkAim(); api.marker(); api.clock();
 if (play) {
 const aim = step.photo && z.aims[step.photo], dd = aim ? Math.hypot(aim[1].x - jx, aim[1].z - 8000 - jz) : Math.max(0, TR.L - D.s), near = aim && dd < aim[2] * .55, k5 = Math.round(dd / 5) * 5, key = D.wait ? -1 : near ? -2 : k5 + (aim ? 0 : 1e4);
-if (key !== D.key || D.hs !== step) { D.key = key; D.hs = step; api.hint(D.wait ? 'Slow down and let them cross' : near ? (api.touch ? 'Close enough. Tap Photo!' : 'Close enough. Press F for the camera') : aim ? `${aim[0]}: ${k5} m away` : `Station: ${k5} m`); }
+if (key !== D.key || D.hs !== step) { D.key = key; D.hs = step; api.hint(D.wait ? 'Slow down and let them cross' : near && api.step.look ? (D.v > 1.2 ? 'Close enough. Stop the jeep' : api.step.look) : near ? (api.touch ? 'Close enough. Tap Photo!' : 'Close enough. Press F for the camera') : aim ? `${aim[0]}: ${k5} m away` : `Station: ${k5} m`); }
 if (D.s >= TR.L) { if (step.id === 'home') { api.finish(); } else { D.s -= TR.L; api.toast(`One more slow lap. Still looking for the ${aim[0].toLowerCase()}!`, 3000); } }
 }
 return true;

@@ -8,7 +8,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Person, Crowd } from './people.js';
 import { crowds, tickGift } from './crowds.js';
 import { casts, Thicket, Thickets, mixOf, join, plain, Halos, haloU, sunAxes, thin, plainly } from './many.js';
-import { restRoom } from './streets.js';
 import { paint, paintByName, paintU, plainPaint, facade } from './paint.js';
 const PI = Math.PI, C = h => new THREE.Color(h);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Euler(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _fr = new THREE.Frustum(), _bx = new THREE.Box3();
@@ -192,18 +191,17 @@ const g = new THREE.Group(); g.position.z = 900; this.scene.add(g); const T = th
 this.floor(g, 0, 0, 34, 17, null, 1, 0, { color: '#8d8474', roughness: .9 });
 this.box(g, 0, 2.6, 8.2, 34, 5.2, .3, wal, false); this.box(g, -17, 2.6, 0, .3, 5.2, 17, wal, false); this.box(g, 17, 2.6, 0, .3, 5.2, 17, wal, false); this.box(g, 0, 5.2, 0, 34, .2, 17, this.std({ color: '#efe9de', roughness: .9 }), false);
 this.box(g, 0, .2, -8, 34, .4, .25, frame); this.box(g, 0, 4.9, -8, 34, .5, .25, frame);
-this.floor(g, 0, -160, 700, 300, null, 1, -6, { color: '#a9aba6', roughness: .9 }); this.put('plane', g, 4, -2.2, -34, .35, 1, false); this.put('plane', g, -48, -2.2, -60, .5, 1, false); for (const [x, zz] of [[9, -31], [-2, -31], [2, -39]]) this.box(g, x, -5, zz, .5, 2.4, .8, frame);
 const z = this.zone('lounge', { group: g, off: [0, 900], spawn: [-11.6, 0, -1, PI / 2], rects: [[-16, 16, -7.2, 7.4]], label: 'Airport lounge', dip: .5, indoor: 1, spots: { gate: [13.4, 0, -3] }, lights: [[-9, 4.2, 4, 26], [0, 4.2, 4, 26], [9, 4.2, 4, 26], [13, 4, -4, 22]] }); z.taste = {};
 [['cocktail', -9, 'Cocktail bar', '#7a2430'], ['boba', 0, 'Bubble tea', '#8a5a2e'], ['sushi', 9, 'Sushi bar', '#157a80']].forEach(([k, x, n, c], i) => { this.col(z, x, 5.6, 5.2, 1, 1.12); this.person(g, x + 1, 6.7, PI, { job: ['bartender', 'barista', 'sushi'][i], seed: 12 + i }); z.taste[k] = { p: [x, 0, 4.2], items: [-.7, 0, .7].map(q => this.put('f_' + k, g, x + q, 1.11, 5.35, PI, 1.2)) }; });
 const so = [[-6, 0, -5.4, 0], [-4.4, 0, -5.4, 0], [-6, 0, -1.4, PI], [-4.4, 0, -1.4, PI], [3, 0, -5.4, 0], [4.6, 0, -5.4, 0], [3, 0, -1.4, PI], [4.6, 0, -1.4, PI]]; so.forEach(a => this.col(z, a[0], a[2], 1.2, 1.1, .5)); this.col(z, -14.6, -6.6, 2.4, 1.1, 1.1); this.col(z, 10, -6.8, 2.4, 1.1, 1.1); this.col(z, 13.4, -4.6, 3.4, 1, 1.15); z.npc = { gate: this.person(g, 13.4, -5.7, 0, { job: 'air', shirt: '#3f5c9a', face: 'dao', seed: 15 }) }; this.person(g, 7.4, -.4, 2.8, { job: 'traveller', shirt: '#e0b04c', seed: 16 });
-this.stamps(z, [[-6, .5, -5.4], [15, 0, 3]]); restRoom(this, g, z);
+this.stamps(z, [[-6, .5, -5.4], [15, 0, 3]]); this.restRoom(g, z);
 }
 cloudMat() {
 if (this.puff) return this.puff;
 const was = seed, t = this.tex(128, 128, k => { for (let i = 0; i < 26; i++) { const x = rnd(34, 94), y = rnd(46, 84), r = rnd(14, 32), q = k.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,255,255,.34)'); q.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = q; k.fillRect(0, 0, 128, 128); } }); t.colorSpace = THREE.SRGBColorSpace; const m = this.puff = new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false, opacity: .85, color: '#fff1e2' }); this.cloudSeed = seed; seed = was; return m;
 }
 flight() {
-const g = new THREE.Group(); g.position.set(0, 300, 1500); this.scene.add(g); this.zone('sky', { group: g, off: [0, 1500], lights: [] }); this.flyer = this.put('plane', g, 0, 0, 0, 0, 1, false);
+const g = new THREE.Group(); g.position.set(0, 300, 1500); this.scene.add(g); this.zone('sky', { group: g, off: [0, 1500], lights: [] }); this.flyer = this.put('l6_jet', g, 0, 0, 0, 0, 1, false);
 const m = this.cloudMat(); seed = this.cloudSeed;
 this.clouds = Array.from({ length: 130 }, () => { const s = new THREE.Sprite(m); s.position.set(rnd(-230, 230), rnd(-34, -20), rnd(-230, 90)); s.scale.set(rnd(40, 90), rnd(22, 40), 1); g.add(s); return s; });
 }

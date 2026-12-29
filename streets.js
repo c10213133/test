@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint } from './paint.js';
+import { panelArt, stripPanel } from './pictures.js';
 const PI = Math.PI, GLOW = new Map(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 const place = (x, y, z, r = 0, s = 1) => _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(Y, r), _s.set(s, s, s));
 export const glowOf = n => GLOW.get(n);
@@ -16,8 +17,9 @@ kit(n) {
 if (!this.warm) return n; const { w } = this, id = n + '~warm', M = w.warmMats ||= {}; if (w.kit.children.some(o => o.name === id)) return id; const o = w.get(n).clone(); o.name = id;
 o.traverse(k => { if (!k.isMesh) return; const m = k.material; k.material = M[m.name] ||= Object.assign(paint(w.std({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: '#ff8c40', emissiveIntensity: this.warm }), m.name === 'st_s' ? 'metal' : 'plain', { bump: .004 }), { name: m.name + '~warm' }); }); w.kit.add(o); return id;
 }
-many(n, list, small = true, cast = this.cast) { this.w.scatter(this.kit(n), this.g, list, small, cast); for (const [x, y, z, r, s] of list) this.glow(n, x, y, z, r, s); return this; }
-put(n, x, y, z, r = 0, s = 1, small = true, flat = false) {
+many(n, list, small = true, cast = this.cast) { if (n === 'panelW') this.panels(list); this.w.scatter(this.kit(n), this.g, list, small, cast); for (const [x, y, z, r, s] of list) this.glow(n, x, y, z, r, s); return this; }
+panels(list) { stripPanel(this.w); (this.art ||= []).push(...list); }
+put(n, x, y, z, r = 0, s = 1, small = true, flat = false) { if (n === 'panelW') this.panels([[x, y, z, r, s]]);
 const src = this.w.get(n); let t = 0; src.traverse(k => { if (k.isMesh) t += (k.geometry.index || k.geometry.attributes.position).count / 3; }); if (t > 900 && !flat) return this.many(n, [[x, y, z, r, s]], small);
 const o = this.w.get(this.kit(n)).clone(); o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); o.traverse(k => { if (k.isMesh) { k.castShadow = this.cast; k.receiveShadow = true; if (small) k.layers.set(1); } }); this.g.add(o); this.glow(n, x, y, z, r, s); return o; }
 col(x, z, w, d, top = 9) { this.w.col(this.z, x, z, w, d, top); return this; }
@@ -26,7 +28,7 @@ steam(x, y, z, s = 1) { this.fog.push([x, y, z, s]); return this; }
 done() {
 const { w, g } = this;
 if (this.lit.length) { const L = this.lit.map(([q, m]) => { const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) o.setAttribute(k, q.attributes[k]); o.setIndex(q.index); const c = o.clone().applyMatrix4(m); c.deleteAttribute('normal'); return c; }), m = new THREE.MeshBasicMaterial({ vertexColors: true, name: 'glow' }); Object.defineProperty(m, 'emissiveIntensity', { set(v) { this.color.setScalar(v); }, get() { return this.color.r; } }); w.nightMats.push({ m, base: 1.75, min: .62 }); const o = new THREE.Mesh(mergeGeometries(L), m); o.name = 'glow'; o.userData.live = true; o.layers.set(1); g.add(o); }
-if (this.S.length) this.sheet(); if (this.fog.length) g.add(steam(this.fog));
+if (this.art) panelArt(w, g, this.art, (this.w.artN = (this.w.artN ?? 3) + 2) % 6); if (this.S.length) this.sheet(); if (this.fog.length) g.add(steam(this.fog));
 }
 sheet() {
 const { w, g, S } = this, RH = 128, k0 = document.createElement('canvas').getContext('2d'), F = '800 76px "Noto Sans",system-ui,sans-serif'; k0.font = F; const W = 2048; let x = 0, y = 0; const rows = new Map();
@@ -57,17 +59,4 @@ export function tiles(w, g, x0, x1, z0, z1, size, colour, y = .006, rough = .55,
 const nx = Math.round((x1 - x0) / size), nz = Math.round((z1 - z0) / size), P = [], N = [], K = [], I = [], c = new THREE.Color(), e = size * joint; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = colour(i, j, x0 + (i + .5) * size, z0 + (j + .5) * size); if (!q) continue; const o = P.length / 3, a = x0 + i * size + e, b = a + size - 2 * e, d = z0 + j * size + e, f = d + size - 2 * e; P.push(a, y, d, b, y, d, b, y, f, a, y, f); I.push(o, o + 2, o + 1, o, o + 3, o + 2); c.set(q).multiplyScalar(.90 + .2 * r()); for (let k = 0; k < 4; k++) { const v = .95 + .1 * r(); N.push(0, 1, 0); _c.copy(c).multiplyScalar(v); tint?.(_c, k === 1 || k === 2 ? b : a, k > 1 ? f : d); K.push(_c.r, _c.g, _c.b); } }
 const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); const m = new THREE.Mesh(q, paint(w.std({ vertexColors: true, roughness: rough }), kind, { bump: .008 })); m.receiveShadow = true; g.add(m); return m;
-}
-const H_ = PI / 2;
-export function restRoom(w, g, z) {
-const B = new Block(w, g, z, { cast: false }), cf = w.std({ color: '#fff6e6', emissive: '#ffe9c4', emissiveIntensity: .85 }); w.box(g, 0, 5.02, 0, 33.6, .04, 16.6, w.std({ color: '#f1ece2', emissive: '#14120f', roughness: .9 }), false); for (const q of [-6, -2, 2, 5.6]) w.box(g, 0, 4.98, q, 32, .03, .16, cf, false); { const wd = paint(w.std({ color: '#b98a56', roughness: .6 }), 'wood'); for (let x = -16; x <= 16; x += 4) w.box(g, x, 4.93, 0, .10, .16, 16.4, wd, false); } B.many('mullion', [-16, -12, -8, -4, 0, 4, 8, 12, 16].map(x => [x, 0, -8]), false); B.many('panelW', [[-14, 0, 8.05, PI], [-4.6, 0, 8.05, PI], [4.6, 0, 8.05, PI], [14, 0, 8.05, PI], [-16.85, 0, 6, PI / 2], [-16.85, 0, 2, PI / 2], [-16.85, 0, -2, PI / 2], [-16.85, 0, -6, PI / 2], [16.85, 0, 6, -PI / 2], [16.85, 0, 2, -PI / 2], [16.85, 0, -2, -PI / 2], [16.85, 0, -6, -PI / 2]], false);
-tiles(w, g, -16.8, 16.8, -8, 8.2, .9, (i, j) => { const q = (i * 7 + j * 13 + i * j * 5) % 11; return q < 2 ? '#d8cab2' : q < 6 ? '#e8decb' : '#e2d6c1'; }, .012, .3, 'skin', { joint: .008 });
-{ const rug = (x, q, a, b, c, d) => { for (const [k, col, y] of [[0, c, .016], [.12, '#efe6d4', .019], [.2, c, .022], [.62, d, .025]]) { const m = w.floor(g, x, q, a - k * 2, b - k * 2, null, 1, y, { color: col, roughness: .95 }); paint(m.material, 'skin', { scale: .5, bump: .004 }); } }; rug(-5.2, -3.4, 5, 6, '#3f7478', '#5b8f90'); rug(3.8, -3.4, 5, 6, '#b8674a', '#cf8a66'); rug(10, -3.2, 4, 5.6, '#4a5a78', '#6a7c9a'); rug(-10.9, -5.2, 4, 3.6, '#a8843c', '#c8a45c'); }
-{ const X = [-6.6, -4.9, -1.2, .5, 4.2, 5.9]; B.many('chairB', X.map(x => [x, 0, .15, 0])); X.forEach(x => B.col(x, .15, 1.05, 1.05, .5)); B.many('loTable', [[-5.75, 0, .2], [-.35, 0, .2, 1], [5.05, 0, .2, 2]]); [[-4.9, 'traveller', 31], [.5, 'officelady', 32], [4.2, 'officeman', 33]].forEach(([x, job, seed]) => { const p = w.person(g, x, .15, 0, { job, act: 'sit', hands: ['relax', 'relax'], props: [], seed }, -.28); p.still = p.flat = true; }); }
-[['barWine', -9, 'Cocktail bar', '#6a2028'], ['barTea', 0, 'Bubble tea', '#7a4e26'], ['barFish', 9, 'Sushi bar', '#1f6068']].forEach(([n, x, t, c]) => { B.put(n, x, 0, 5.6, PI); B.sign(t, x, 3.62, 7.28, .7, { bg: c, r: PI }); for (const s of sides) B.col(x + s * 1.9, 4.65, .42, .42, .8); });
-B.many('chairA', [[-6, 0, -5.4, 0], [-4.4, 0, -1.4, PI], [3, 0, -5.4, 0], [4.6, 0, -1.4, PI], [-11.6, 0, -5.6, .5], [9.0, 0, -5.0, .4], [-13.9, 0, 3.0, H_], [10.4, 0, -1.2, PI]]); B.many('chairB', [[-4.4, 0, -5.4, 0], [-6, 0, -1.4, PI], [4.6, 0, -5.4, 0], [3, 0, -1.4, PI], [-9.8, 0, -6, -.2], [10.6, 0, -5.2, -.3], [-13.9, 0, 4.6, H_], [9.0, 0, -1.3, PI]]); B.many('loTable', [[-5.2, 0, -3.4, .3], [3.8, 0, -3.4, 1.2], [-10.7, 0, -4.2, 2], [9.8, 0, -3.2, .5]]); B.col(9.8, -3.2, .95, .95, .45); for (const [x, q] of [[9, -5], [10.6, -5.2], [-13.9, 3], [-13.9, 4.6], [10.4, -1.2], [9, -1.3]]) B.col(x, q, 1.05, 1.05, .5); for (const x of [-5.2, 3.8]) B.col(x, -3.4, .95, .95, .45); B.col(-10.7, -4.2, .95, .95, .45).col(-11.6, -5.6, 1.1, 1.1, .5).col(-9.8, -6, 1.1, 1.1, .5);
-B.many('bigPlant', [[-14.6, 0, -6.6], [9.4, 0, -6.8]]); B.many('palmPot', [[-15.8, 0, 6.9, 1], [-4.5, 0, 7.1, 2], [4.5, 0, 7.1, 3], [15.8, 0, 6.9, 4], [.2, 0, -6.9, 5], [15.9, 0, -6.9, 2], [-1.0, 0, -5.4, 3], [-7.6, 0, -6.9, 4], [6.9, 0, -1.3, 1]]); for (const [x, q] of [[-1, -5.4], [-7.6, -6.9], [6.9, -1.3]]) B.col(x, q, .7, .7, 1.2); for (const [x, q] of [[-15.8, 6.9], [15.8, 6.9], [.2, -6.9]]) B.col(x, q, .7, .7, 1.2);
-B.put('infoDesk', 13.4, 0, -4.6, 0); B.put('bags', -7.6, 0, -4.4, .6); B.put('bags', 7.0, 0, -4.7, 2); B.put('depBoard', 6.6, 4.85, .2, -PI / 2, .9); B.put('depBoard', 6.8, 4.85, .2, PI / 2, .9); B.sign('Bangkok 10:05', 13.4, 3.2, -7.3, .62, { bg: '#1c2a34', fg: '#ffcf80', hang: 1.3 }); B.col(7, -4.7, 1.4, .6, .8);
-B.put('benchS', 15.7, 0, .9, -PI / 2); B.col(15.7, .9, .8, 3); B.put('bags', 1.6, 0, -5.4, .4); B.col(1.6, -5.4, 1.4, .6, .8);
-B.many('apron', [[-8, -6, -20, .3], [14, -6, -24, -.4]], false); B.done();
 }

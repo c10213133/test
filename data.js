@@ -73,7 +73,7 @@ steps: [
 { id: 'ferry2', zone: 'arun', task: 'Take the ferry back', hint: 'Dinner is at 17:30', target: 'ferry2', by: T(17, 30) },
 { id: 'host', zone: 'dinner', at: T(17, 30), task: 'Meet the host at Horsamut', hint: 'By the terrace entrance', target: 'host' },
 { id: 'dinner', zone: 'dinner', task: 'Try three dishes', hint: 'They are on the river tables', target: 'taste', count: ['pomelo', 'crab', 'tomyum'] },
-{ id: 'sunset', zone: 'dinner', task: 'Photograph Wat Arun at dusk', hint: 'Straight across the river', photo: 'sunset' },
+{ id: 'sunset', zone: 'dinner', task: 'Watch the evening come', hint: 'Stand at the rail and look across the river', photo: 'sunset', look: 'Nothing to do. Just look' },
 { id: 'spa', zone: 'massage', at: T(20), task: 'Enjoy a Thai massage', hint: 'Talk to the therapist', target: 'therapist', spa: true },
 ],
 caps: { watpho: ['Wat Pho', '11:00 AM, the Reclining Buddha'], tien: ['Tha Tien', '12:00 PM, lunch by the river'], canal: ['Thonburi canals', '2:30 PM, you have the tiller'], arun: ['Wat Arun', '4:00 PM, the Temple of Dawn'], dinner: ['Horsamut', '5:30 PM, a table on the water'], massage: ['Thai massage', '8:00 PM, for eight tired paws'] },

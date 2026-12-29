@@ -19,7 +19,7 @@ steps: [
 { id: 'stars6', zone: 'sun6', at: T(21, 30), task: 'Find three star pictures', hint: 'Follow the bright stars', drive: true },
 { id: 'manta', zone: 'bon', at: T(11), task: 'Photograph a manta ray', hint: 'They glide above the ridge', photo: 'manta' },
 { id: 'stop2', zone: 'bon', task: 'Make a safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true },
-{ id: 'garden', zone: 'rich', at: T(14), task: 'Photograph the purple soft corals', hint: 'They cover the tall pinnacle', photo: 'garden' },
+{ id: 'garden', zone: 'rich', at: T(14), task: 'Drift past the purple corals', hint: 'They cover the tall pinnacle', photo: 'garden', look: 'Breathe slowly. Just look' },
 { id: 'seahorse', zone: 'rich', task: 'Find the tiger tail seahorse', hint: 'It holds on to a pink sea fan', photo: 'seahorse' },
 { id: 'whale', zone: 'rich', task: 'Something big is coming...', hint: 'Look out into the blue', photo: 'whale' },
 { id: 'stop3', zone: 'rich', task: 'One last safety stop', hint: 'Go up to 5 metres and hold', stop: true, drive: true, quiet: ['Back on deck', 'Hot tea, dry towels and one very full log book.'] },
