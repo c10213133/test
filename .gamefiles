@@ -130,6 +130,15 @@ temples0.json
 temples2.json
 temples4.json
 terrace.json
+three.core.min.js
+three.module.min.js
+three_bloom.js
+three_bright.js
+three_copy.js
+three_geometry.js
+three_gltf.js
+three_pass.js
+three_water.js
 town2.json
 unpack.js
 wardrobe.js

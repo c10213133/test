@@ -1,6 +1,5 @@
-const T3 = 'https://cdn.jsdelivr.net/npm/three@0.180.0/', LIBS = ['build/three.module.min.js', 'build/three.core.min.js', ...['loaders/GLTFLoader', 'utils/BufferGeometryUtils', 'objects/Water', 'postprocessing/Pass', 'postprocessing/UnrealBloomPass', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader'].map(f => 'examples/jsm/' + f + '.js')].map(f => T3 + f);
 const NAME = 'bears-1', page = new URL('./', location.href).href, b = document.getElementById('mOff'), say = s => { b.textContent = s; };
-const files = own => [page, ...own.filter(u => u.startsWith(page)), ...LIBS];
+const files = own => [page, ...own.filter(u => u.startsWith(page))];
 let list = [], busy = false;
 const missing = async () => { const have = new Set((await (await caches.open(NAME)).keys()).map(q => q.url)); return list.filter(u => !have.has(u)); };
 async function look() { const m = await missing(); b.disabled = !m.length; say(!m.length ? 'Saved. All days play offline.' : m.length < list.length * .25 ? 'Save the rest for offline' : 'Save for offline (10 MB)'); b.classList.toggle('ok', !m.length); return m; }

@@ -17,7 +17,7 @@ REG.streets = { json: 'streets2.json', size: 452971, build: () => import('./stre
 REG.lanes = { json: 'lanes2.json', size: 164559, build: () => import('./streets.js').then(m => m.buildStreets) };
 REG.market = { json: 'chatu.json', size: 116666, build: () => import('./chatu.js').then(m => m.kitChatu) };
 REG.yao = { json: 'yao.json', size: 77609, build: () => import('./yao.js').then(m => m.kitYao) };
-REG.float = { json: 'float.json', size: 182669, needs: ['market'], build: () => import('./float.js').then(m => m.kitFloat) };
+REG.float = { json: 'float.json', size: 181821, needs: ['market'], build: () => import('./float.js').then(m => m.kitFloat) };
 REG.ayut = { json: 'ayut.json', size: 171086, needs: ['temples4'], build: () => import('./ayut.js').then(m => m.kitAyut) };
 REG.halls = { json: 'halls2.json', size: 200188, build: () => import('./streets.js').then(m => m.buildStreets) };
 REG.icon = { json: 'icon.json', size: 197807, build: () => import('./streets.js').then(m => m.buildStreets) };

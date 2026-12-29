@@ -1,4 +1,4 @@
-const OFF = false, NAME = 'bears-1', PAGE = new URL('./', self.registration.scope).href, LIB = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/;
+const OFF = false, NAME = 'bears-1', PAGE = new URL('./', self.registration.scope).href, LIB = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const wipe = keep => caches.keys().then(L => Promise.all(L.filter(k => k.startsWith('bears-') && k !== keep).map(k => caches.delete(k))));
 const lasting = u => LIB.test(u) || (u.startsWith(PAGE) && /\.(js|json)\?v=\w+$/.test(u) && !u.includes('/version.json'));
 self.addEventListener('install', e => { self.skipWaiting(); });
@@ -14,7 +14,7 @@ if (!lasting(u)) return;
 e.respondWith((async () => { const c = await caches.open(NAME).catch(() => null), hit = await c?.match(u).catch(() => null); if (hit) return hit; const r = await fetch(q); e.waitUntil(keep(u, r.clone())); return r; })());
 });
 self.addEventListener('message', e => { if (!OFF && e.data?.now) e.waitUntil((async () => {
-const c = await caches.open(NAME), now = new Set(e.data.now); for (const q of await c.keys()) if (q.url.startsWith(PAGE) && q.url !== PAGE && !now.has(q.url)) await c.delete(q);
+const c = await caches.open(NAME), now = new Set(e.data.now); for (const q of await c.keys()) if ((q.url.startsWith(PAGE) && q.url !== PAGE && !now.has(q.url)) || q.url.startsWith('https://cdn.jsdelivr.net/')) await c.delete(q);
 for (const u of e.data.have || []) if (lasting(u) && (LIB.test(u) || now.has(u)) && !await c.match(u)) try { await keep(u, await fetch(u, { mode: 'cors', credentials: 'omit' })); } catch { }
 if (!await c.match(PAGE)) try { await keep(PAGE, await fetch(PAGE, { cache: 'no-store' })); } catch { }
 })()); });
