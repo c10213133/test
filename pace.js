@@ -9,7 +9,8 @@ return { mp: /Intel|Radeon\(TM\) Graphics|Vega/i.test(name) ? 2.2 : 6, lvl: 2 };
 }
 export class Pace {
 constructor({ touch, apply, level, keep }) { this.touch = touch; this.apply = apply; this.level = level; this.keep = keep; this.t = new Float32Array(N); this.s = new Float32Array(N); this.n = 0; this.pr = 1; this.min = .8; this.max = 2; this.goal = 1 / 60; this.period = 1 / 60; this.good = 0; this.need = 5; this.wait = 0; this.from = 0; this.tries = 0; this.was = 0; this.up = -99; this.now = 0; this.want = 0; this.on = false; this.last = 0; this.ask = 0; this.blank = false; this.gaps = 0; this.asked = -99; this.k = 0; this.odd = false; this.resting = false; }
-set(pr, min, max) { this.min = Math.min(min, max); this.max = max; this.pr = Math.min(max, Math.max(this.min, pr)); this.reset(); }
+set(pr, min, max) { if (this.full) { this.full = max; max *= .78; } this.min = Math.min(min, max); this.max = max; this.pr = Math.min(max, Math.max(this.min, pr)); this.reset(); }
+brace(on) { if (!this.on || on === !!this.full) return; if (on) { this.full = this.max; this.max = Math.max(this.min, this.max * .78); this.want = 0; if (this.pr > this.max) this.go(this.max); } else { this.max = this.full; this.full = 0; } }
 reset(all = true) { this.n = 0; this.wait = 20; if (all) this.tries = 0; }
 rest(on) { if (this.resting !== on) { this.resting = on; this.n = 0; this.wait = Math.max(this.wait, 8); } }
 empty() { this.blank = true; return true; }

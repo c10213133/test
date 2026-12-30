@@ -295,7 +295,7 @@ pre() {
 { const u = haloU(); if (u) u.h.value = this.renderer.domElement.height; }
 this.fresh = true; if (this.pend?.length && (!this.gate || this.pend.length !== this.pendN)) { this.plant(); this.pendN = this.pend.length; } aim(this.cam, this.dir); lamps(this);
 for (const q of this.parts().mix) q.update(this.lost ||= m => this.unmix(m));
-{ const T = this.parts().thick; if (T.length) { for (const G of this.parts().groups) G.updateMatrixWorld(); sunAxes(this.dir); this.thick.update(T, this.cam, this.fp, this.renderer.domElement.height, this.water.visible, this.zone_.rel); } }
+{ const T = this.parts().thick; if (T.length) { for (const G of this.parts().groups) G.updateMatrixWorld(); sunAxes(this.dir); this.thick.update(T, this.cam, this.fp, this.renderer.domElement.height, this.water.visible, this.zone_.rel && (this.relN = (this.relN || 0) + 1) % 5 === 0); } }
 const c = this.cam, sh = this.sun.shadow, n = Math.max(1, Math.min(4, Math.round(.034 / this.fdt))), f = ++this.fn, hot = this.stir > 0 || !this.ticked; this.ticked = false;
 if (hot || sh.map === null || f % n === (n >> 1)) sh.needsUpdate = true;
 this.mirrorNow = f % n === 0 || c.position.distanceToSquared(this.cp) > 2.5e-5 || 1 - Math.abs(c.quaternion.dot(this.cq)) > 5e-7;
@@ -324,7 +324,7 @@ const n = this.n = 9000; this.i = 0; this.b = []; const g = this.g = new THREE.I
 this.a = {}; for (const [k, s] of [['at', 3], ['vel', 3], ['col', 3], ['info', 4], ['seg', 3]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.a[k] = a; }
 this.a.info.array.fill(-99);
 this.u = { t: { value: 0 }, px: { value: 1 }, res: { value: new THREE.Vector2(1, 1) }, wy: { value: -1 } };
-const mat = mirror => new THREE.ShaderMaterial({ uniforms: this.u, defines: mirror ? { MIRROR: 1 } : {}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+const mat = mirror => new THREE.ShaderMaterial({ uniforms: this.u, defines: { ...(mirror && { MIRROR: 1 }), ...(mirror && SMALL && { HALF: 1 }), PUFF: SMALL ? '.17' : '.24' }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
 vertexShader: `attribute vec3 at,vel,col,seg;attribute vec4 info;uniform float t,px,wy;uniform vec2 res;varying vec3 c;varying vec2 q,b;varying float a,s,L,r;
       vec3 way(float k){vec3 p=at+vel*(1.-exp(-1.7*k))/1.7;p.y-=2.1*k*k*info.z;return p;}
       #ifdef MIRROR
@@ -333,8 +333,11 @@ vertexShader: `attribute vec3 at,vel,col,seg;attribute vec4 info;uniform float t
       #define water(p) (p)
       #endif
       void main(){float k=t-info.x,l=k/info.y;s=info.w;gl_Position=vec4(2.,2.,2.,1.);if(k<0.||l>1.)return;
+      #ifdef HALF
+      if(s<0.||(gl_InstanceID&1)==1)return;/* on phones every second spark is mirrored, brighter, and no smoke */
+      #endif
       vec3 h0=way(k);vec4 H=projectionMatrix*viewMatrix*vec4(water(h0),1.),B=projectionMatrix*viewMatrix*vec4(water(way(max(0.,k-seg.x))),1.);if(H.w<.2||B.w<.2)return;float D=max(1.,-(viewMatrix*vec4(h0,1.)).z);
-      if(s<0.){a=smoothstep(0.,.10,l)*pow(1.-l,1.5)*(.34+.60*exp(-k*2.2));c=col;r=min(res.y*.24,px*310./D*-s*(.6+.4*l));}
+      if(s<0.){a=smoothstep(0.,.10,l)*pow(1.-l,1.5)*(.34+.60*exp(-k*2.2));c=col;r=min(res.y*PUFF,px*310./D*-s*(.6+.4*l));}
       else{a=pow(1.-l,1.25)*(l>.6?.62+.38*sin(k*46.+at.x*9.+vel.x*50.):1.);c=mix(vec3(1.,.93,.80),col,smoothstep(.0,.07,l));a*=mix(.34,1.,smoothstep(0.,.45,k));r=px*310./D*(1.-l*.4)*s;if(seg.x>0.){float w=max(r,1.15);a*=r/w;r=w;}
       #ifdef MIRROR
       r*=1.9;
@@ -344,6 +347,9 @@ vertexShader: `attribute vec3 at,vel,col,seg;attribute vec4 info;uniform float t
       gl_Position=vec4((Q+e*q.y+vec2(-e.y,e.x)*q.x)*2./res,mix(B.z/B.w,H.z/H.w,position.y),1.);}`,
 fragmentShader: `uniform float t;varying vec3 c;varying vec2 q,b;varying float a,s,L,r;void main(){float y=clamp(q.y,0.,L),d=length(vec2(q.x,q.y-y))/r;if(d>1.)discard;float f=smoothstep(1.,0.,d),k=a*(L>.5?mix(b.x,b.y,y/L):b.y);
       #ifdef MIRROR
+      #ifdef HALF
+      k*=1.6;
+      #endif
       k*=.85*(.55+.45*sin(gl_FragCoord.y*.55+gl_FragCoord.x*.06+t*3.));
       #endif
       vec3 o=s<0.?c*(f*f*(3.-2.*f)):c*(f*f*2.5)+(c*.75+vec3(.25,.23,.20))*pow(f,7.)*1.5;gl_FragColor=vec4(o*k,1.);}` });
@@ -362,7 +368,7 @@ else if (kind === 2) { arm(130, 1, c, 2.8, .9, z, 1, .6, c); arm(90, .56, c2, 3,
 else if (kind === 5) { arm(120, .95, c, 2.2, .9, z, 1, .55, c); for (let i = 0; i < 100; i++) { v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(sp * rnd(.55, 1)); const l = rnd(1, 2.1); _u.copy(p).addScaledVector(v, (1 - Math.exp(-1.7 * l)) / 1.7); _u.y -= 1.9 * l * l; this.emit(_u, _r.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), HOT, .26, .2, z * 1.7, l, .08, .3, 1); } }
 else { arm(90, 1.2, WARM, 3.4, 1.2, z * 1.1, 3, .42, GOLD, .12); arm(80, .5, c, 2.6, .9, z, 1, .5, c); }
 _c.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); _r.set(0, 0, 0); this.emit(p, _r, HOT, .55, 0, z * 11);
-for (let i = b.far ? 1 : 0; i < 2; i++) this.emit(_u.set(p.x + rnd(-7, 7) * b.size, p.y + rnd(-6, 4) * b.size, p.z - 4), _r.set(rnd(1, 4), rnd(-1, 1), 0), _c, 3.8, .02, -b.size * 34, .04);
+for (let i = b.far || SMALL ? 1 : 0; i < 2; i++) this.emit(_u.set(p.x + rnd(-7, 7) * b.size, p.y + rnd(-6, 4) * b.size, p.z - 4), _r.set(rnd(1, 4), rnd(-1, 1), 0), SMALL && !b.far ? _c.multiplyScalar(1.6) : _c, 3.8, .02, -b.size * 34, .04);
 if (b.far) return; this.lastAt.copy(p); this.flash.position.copy(p); if (this.front) this.flash.position.lerp(this.front, .45); this.flash.color.copy(kind === 3 || kind === 4 ? GOLD : c).lerp(HOT, .15); this.lit = 330 * Math.min(1.4, b.size); this.flash.distance = 480; this.flash.decay = 1.1;
 }
 update(dt) {
